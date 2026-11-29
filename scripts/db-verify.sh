@@ -26,9 +26,14 @@ fail=0
 check() { # name expected actual
   if [ "$2" = "$3" ]; then printf 'PASS  %s\n' "$1"; else printf 'FAIL  %s (expected %s, got %s)\n' "$1" "$2" "$3"; fail=1; fi
 }
+check_contains() { # name expected_substring actual
+  case "$3" in
+    *"$2"*) printf 'PASS  %s\n' "$1" ;;
+    *) printf 'FAIL  %s (expected substring %q, got %q)\n' "$1" "$2" "$3"; fail=1 ;;
+  esac
+}
 run() {
-  sqlite3 "$DB" "PRAGMA foreign_keys=ON; $1" 2>&1 |
-    sed -E 's/^(Error in [0-9a-z]+ command line argument: |Error: )//'
+  sqlite3 "$DB" "PRAGMA foreign_keys=ON; $1" 2>&1
 }
 sql() { run "$1" | tail -1; }
 
@@ -43,14 +48,14 @@ check "expired code cannot consume" "0" \
   "$(sql "SELECT COUNT(*) FROM auth_codes WHERE email='pareja1@example.com' AND consumed_at IS NULL AND expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now');")"
 
 # PP-29 · deleting an invitation with children fails; deactivation keeps data.
-check "DELETE parent is blocked" "FOREIGN KEY constraint failed" \
+check_contains "DELETE parent is blocked" "FOREIGN KEY constraint failed" \
   "$(run "DELETE FROM invitations WHERE id=4;")"
 run "UPDATE invitations SET active=0 WHERE id=4;" >/dev/null
 check "RSVP survives deactivation" "1" "$(sql "SELECT COUNT(*) FROM rsvps WHERE invitation_id=4;")"
 check "attendee survives deactivation" "1" "$(sql "SELECT COUNT(*) FROM attendees WHERE invitation_id=4;")"
 
 # PP-25 · only one primary guest per invitation.
-check "second primary rejected" "UNIQUE constraint failed: guests.invitation_id" \
+check_contains "second primary rejected" "UNIQUE constraint failed: guests.invitation_id" \
   "$(run "INSERT INTO guests (invitation_id, name, is_primary) VALUES (1, 'Dos', 1);")"
 check "second non-primary allowed" "1" \
   "$(sql "INSERT INTO guests (invitation_id, name, is_primary) VALUES (1, 'Dos', 0); SELECT changes();")"
@@ -71,7 +76,7 @@ check "same-millisecond sync inserts twice" "2" \
   "$(sql "INSERT INTO sync_log (run_at, rows, invitations) VALUES ('2027-01-01T00:00:00.000Z', 2, 2); SELECT COUNT(*) FROM sync_log WHERE run_at='2027-01-01T00:00:00.000Z';")"
 
 # PP-12 groundwork · source_key unique when present, many NULLs allowed.
-check "duplicate source_key rejected" "UNIQUE constraint failed: invitations.source_key" \
+check_contains "duplicate source_key rejected" "UNIQUE constraint failed: invitations.source_key" \
   "$(run "INSERT INTO invitations (label, source_key) VALUES ('Duplicada', 'grupo:ana-sola');")"
 check "extra NULL source_key allowed" "1" \
   "$(sql "INSERT INTO invitations (label, source_key) VALUES ('Sin clave', NULL); SELECT changes();")"
