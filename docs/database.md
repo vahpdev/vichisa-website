@@ -11,16 +11,17 @@ through the `DB` binding (`env.DB`).
 
 ## Schema
 
-| Table               | Columns                                                                      | Notes                                                          |
-| ------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `invitations`       | `id`, `label`, `max_seats`, `active`, `updated_at`                           | One row per group. `active = 0` means removed from the sheet.  |
-| `invitation_emails` | `email` (PK), `invitation_id`                                                | One email belongs to exactly one invitation.                   |
-| `guests`            | `id`, `invitation_id`, `name`, `is_primary`                                  | Guest names derived from the sheet.                            |
-| `rsvps`             | `invitation_id` (PK), `attending`, `drinks`, `song`, `message`, `updated_at` | The PK enforces **one RSVP per invitation**. No row = pending. |
-| `attendees`         | `id`, `invitation_id`, `name`, `allergies`, `intolerances`, `diet`           | Who actually comes; replaced on every RSVP edit.               |
-| `auth_codes`        | `email` (PK), `code_hmac`, `expires_at`, `attempts`                          | One active code per email; single use by deleting the row.     |
-| `login_throttle`    | `key` (PK), `window_start`, `count`                                          | `key` is `email:…` or `ip:…`.                                  |
-| `sync_log`          | `run_at` (PK), `rows`, `invitations`, `errors`                               | `errors` is `NULL` or a JSON array.                            |
+| Table               | Columns                                                                      | Notes                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `invitations`       | `id`, `label`, `max_seats`, `active`, `updated_at`, `source_key`             | One row per group. `active = 0` means removed from the CSV. `source_key` is the stable CSV key (nullable, unique when set). |
+| `invitation_emails` | `email` (PK), `invitation_id`                                                | One email belongs to exactly one invitation.                                                                                |
+| `guests`            | `id`, `invitation_id`, `name`, `is_primary`                                  | Guest names derived from the CSV. At most one primary per invitation.                                                       |
+| `rsvps`             | `invitation_id` (PK), `attending`, `drinks`, `song`, `message`, `updated_at` | The PK enforces **one RSVP per invitation**. No row = pending.                                                              |
+| `attendees`         | `id`, `invitation_id`, `name`, `allergies`, `intolerances`, `diet`           | Who actually comes; replaced on every RSVP edit.                                                                            |
+| `auth_codes`        | `email` (PK), `code_hmac`, `expires_at`, `attempts`, `consumed_at`           | One active code per email. Single use via `consumed_at`.                                                                    |
+| `login_throttle`    | `key` (PK), `window_start`, `count`                                          | `key` is `email:…` or `ip:…`.                                                                                               |
+| `sync_log`          | `id` (PK), `run_at`, `rows`, `invitations`, `errors`                         | `errors` is `NULL` or a JSON array.                                                                                         |
+| `sessions`          | `token_hash` (PK), `email`, `created_at`, `expires_at`, `revoked_at`         | Opaque cookie token; only its SHA-256 hash is stored.                                                                       |
 
 Conventions:
 
@@ -29,11 +30,15 @@ Conventions:
 - Booleans are `INTEGER` `0`/`1` with `CHECK` constraints.
 - Emails are stored trimmed and lowercase; email columns use `COLLATE NOCASE`.
 - Foreign keys are always enforced by D1 (no `PRAGMA` needed, and `PRAGMA` is
-  not allowed in migrations). Deleting an invitation cascades to its emails,
-  guests, RSVP and attendees.
-- Every writer sets `updated_at` explicitly.
-- Indexes exist for reverse lookups by `invitation_id` and for expiring auth
-  codes.
+  not allowed in migrations). Child rows use `ON DELETE RESTRICT`: a DELETE on
+  an invitation with RSVPs, guests, attendees or emails **fails**. Removing a
+  sheet row means `active = 0`, never `DELETE`.
+- `updated_at` is refreshed by an `AFTER UPDATE` trigger unless the writer sets
+  it explicitly in the same statement.
+- `auth_codes` is single-use through `consumed_at`, so verification must be one
+  atomic statement (see below) and treat "0 rows changed" as a failed attempt.
+- Indexes exist for reverse lookups by `invitation_id`, sync timestamps, and
+  session expiry.
 
 ## Migrations
 
@@ -47,6 +52,7 @@ npm run db:migrate:local            # apply pending migrations locally
 npm run db:migrate:remote           # apply pending migrations to production
 npm run db:seed:local               # load fixtures/edge-cases.sql
 npm run db:reset:local              # wipe local state, migrate and seed
+npm run db:verify                   # hardening + constraint checks (sqlite3)
 npm run db:query:local -- "SELECT * FROM invitations"
 ```
 
@@ -63,13 +69,14 @@ the repository or the fixtures. It is loaded with `npm run db:seed:local` and
 covers:
 
 - 1-seat, 2-seat and 4-seat invitations, including two emails for one group.
-- An invitation with no email and no guests (incomplete sheet row).
-- An inactive invitation that still has an RSVP (sync deactivation must not
+- An invitation with no email and no guests (incomplete CSV row).
+- An inactive invitation that still has an RSVP (import deactivation must not
   delete answers).
 - An "attending" RSVP with fewer attendees than seats and a "not attending"
   RSVP with zero attendees.
 - Accented, quoted and emoji names plus every diet field.
-- Fresh and expired auth codes, both throttle keys, a clean and a partial sync.
+- Fresh, expired and already consumed auth codes, both throttle keys, a clean
+  and a partial sync.
 
 Expected counts after seeding locally:
 
@@ -80,14 +87,38 @@ Expected counts after seeding locally:
 | `guests`            | 9    |
 | `rsvps`             | 5    |
 | `attendees`         | 7    |
-| `auth_codes`        | 2    |
+| `auth_codes`        | 3    |
 | `login_throttle`    | 2    |
 | `sync_log`          | 2    |
+| `sessions`          | 0    |
 
-The remote database must stay empty until the sheet sync (PP-12) runs. Do not
+The remote database must stay empty until the CSV import (PP-12) runs. Do not
 seed it.
 
+## Auth contracts (PP-13 / PP-14)
+
+- **Verifying a code** is one atomic statement; `consumed_at` makes it
+  single-use:
+  ```sql
+  UPDATE auth_codes
+     SET consumed_at = :now, attempts = attempts + 1
+   WHERE email = :email AND code_hmac = :hmac
+     AND consumed_at IS NULL AND expires_at > :now;
+  ```
+  If `meta.changes !== 1`, the attempt failed (expired, wrong or replayed).
+  Compare the HMAC in constant time and always return the same response shape.
+- **Sessions** store only `sha256(token)`. The cookie is
+  `HttpOnly; Secure; SameSite=Lax` and holds the raw token. On every gated
+  request, look up the hash with `revoked_at IS NULL AND expires_at > :now`,
+  then resolve the invitation through `invitation_emails` and require
+  `invitations.active = 1`. This is what makes logout and revocation real.
+- **Cleanup** can delete `sessions WHERE expires_at < :now` and
+  `auth_codes WHERE expires_at < :now` on a cron; no PII is needed to keep.
+
 ## Constraints to check by hand
+
+`npm run db:verify` runs all of these against a copy of the seeded database
+(requires the `sqlite3` CLI) and exits non-zero on failure.
 
 Each of these must fail after seeding locally:
 
@@ -103,6 +134,18 @@ npm run db:query:local -- "INSERT INTO invitation_emails (email, invitation_id) 
 
 # Boolean guard -> CHECK constraint failed
 npm run db:query:local -- "INSERT INTO invitations (label, active) VALUES ('Mala', 5)"
+
+# Removing an invitation with data is blocked -> FOREIGN KEY constraint failed
+npm run db:query:local -- "DELETE FROM invitations WHERE id = 4"
+
+# Only one primary guest -> UNIQUE constraint failed: guests.invitation_id
+npm run db:query:local -- "INSERT INTO guests (invitation_id, name, is_primary) VALUES (1, 'Dos', 1)"
+
+# Stable CSV key is unique -> UNIQUE constraint failed: invitations.source_key
+npm run db:query:local -- "INSERT INTO invitations (label, source_key) VALUES ('Duplicada', 'grupo:ana-sola')"
+
+# A consumed code cannot be consumed twice -> changes() = 0
+npm run db:query:local -- "UPDATE auth_codes SET consumed_at = '2027-01-01T00:00:00.000Z' WHERE email = 'ana@example.com' AND consumed_at IS NULL AND expires_at > '2027-01-01T00:00:00.000Z'"
 ```
 
 `npm run db:reset:local` after the checks, so the fixtures are clean again.
@@ -121,7 +164,9 @@ runbook belongs to PP-19.
 
 ## Next steps (PP-12)
 
-The sync task will add a stable `source_key` column to match sheet rows
-idempotently, and it will use this schema as-is. When the app starts reading
-`env.DB`, type the binding (for example with `npx wrangler types` or a small
-`Env` declaration in `src/env.d.ts`).
+The CSV import task (PP-12) fills `invitations.source_key` to match groups
+idempotently; the column and its unique index already exist. `sync_log` already
+has an `id` primary key; PP-12 only adds its remaining columns (`source`,
+`filename`, `content_hash`, `deactivated`, `actor`) in a new migration. When the
+app starts reading `env.DB`, type the binding (for example with
+`npx wrangler types` or a small `Env` declaration in `src/env.d.ts`).

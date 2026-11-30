@@ -10,5 +10,9 @@ export default defineConfig({
   session: false,
   adapter: cloudflare({
     platformProxy: { enabled: true },
+    // No astro:assets usage: serve images unchanged. Avoids the /_image
+    // transformation endpoint (unbounded params, Cloudflare Images cost/quota)
+    // and the injected IMAGES binding.
+    imageService: "passthrough",
   }),
 });

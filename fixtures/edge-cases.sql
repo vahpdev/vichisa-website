@@ -1,13 +1,15 @@
 -- Synthetic edge-case fixtures for local development only. Not real guests.
 
-INSERT INTO invitations (id, label, max_seats, active) VALUES
-  (1, 'Ana Sola',              1, 1),
-  (2, 'Pareja Ejemplo',        2, 1),
-  (3, 'Familia Núñez "Los 4"', 4, 1),
-  (4, 'Invitación Retirada',   2, 0),   -- removed from the sheet, RSVP must survive
-  (5, 'Sin Correo',            2, 1),
-  (6, 'Fila Incompleta',       1, 1),
-  (7, 'Cancelación',           2, 1);
+-- source_key is NULL for rows the sync could not match (5, 6) and duplicate
+-- NULLs are allowed by the partial unique index.
+INSERT INTO invitations (id, label, max_seats, active, source_key) VALUES
+  (1, 'Ana Sola',              1, 1, 'grupo:ana-sola'),
+  (2, 'Pareja Ejemplo',        2, 1, 'grupo:pareja-ejemplo'),
+  (3, 'Familia Núñez "Los 4"', 4, 1, 'grupo:familia-nunez-los-4'),
+  (4, 'Invitación Retirada',   2, 0, 'grupo:invitacion-retirada'),   -- removed from the sheet, RSVP must survive
+  (5, 'Sin Correo',            2, 1, NULL),
+  (6, 'Fila Incompleta',       1, 1, NULL),
+  (7, 'Cancelación',           2, 1, 'grupo:cancelacion');
 
 INSERT INTO invitation_emails (email, invitation_id) VALUES
   ('ana@example.com',    1),
@@ -39,10 +41,12 @@ INSERT INTO attendees (invitation_id, name, allergies, intolerances, diet) VALUE
   (3, 'Pablo Núñez',           NULL,            'Fructosa',NULL),
   (4, 'Retirado Ejemplo', NULL, NULL, NULL);
 
--- One fresh code and one already expired (PP-13 replaces the row on resend).
-INSERT INTO auth_codes (email, code_hmac, expires_at, attempts) VALUES
-  ('ana@example.com',    'hmac-fresh-code', strftime('%Y-%m-%dT%H:%M:%fZ','now','+10 minutes'), 0),
-  ('pareja1@example.com','hmac-expired',    strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 hour'),      5);
+-- Fresh, expired and already consumed codes (PP-13 replaces the row on resend).
+-- A consumed code must never verify again, even before its expires_at.
+INSERT INTO auth_codes (email, code_hmac, expires_at, attempts, consumed_at) VALUES
+  ('ana@example.com',    'hmac-fresh-code', strftime('%Y-%m-%dT%H:%M:%fZ','now','+10 minutes'), 0, NULL),
+  ('pareja1@example.com','hmac-expired',    strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 hour'),      5, NULL),
+  ('nunez@example.com',  'hmac-consumed',   strftime('%Y-%m-%dT%H:%M:%fZ','now','+10 minutes'), 1, strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minute'));
 
 -- Both throttle dimensions: per email and per IP.
 INSERT INTO login_throttle (key, window_start, count) VALUES
