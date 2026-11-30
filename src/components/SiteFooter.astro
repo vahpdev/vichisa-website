@@ -1,5 +1,7 @@
 ---
 import { CONTACT_EMAIL, HASHTAG, PHONE_ISABEL, PHONE_VICENTE, telUri } from "../config";
+
+const session = Astro.locals.session;
 ---
 
 <footer class="wrap">
@@ -32,4 +34,34 @@ import { CONTACT_EMAIL, HASHTAG, PHONE_ISABEL, PHONE_VICENTE, telUri } from "../
     </div>
   </div>
   <p>ISABEL Y VICENTE · 09 · 07 · 2027 · VIGO</p>
+  {session && (
+    <form class="session" method="post" action="/api/auth/logout">
+      <span class="muted">{session.email}</span>
+      <button type="submit">Cerrar sesión</button>
+      {session.isAdmin && <a href="/admin">Panel</a>}
+    </form>
+  )}
 </footer>
+
+<style>
+  .session {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    margin-top: 16px;
+  }
+
+  .session button {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--olive-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+</style>
