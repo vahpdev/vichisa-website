@@ -23,8 +23,9 @@ panel. The site is in Spanish.
 
 ## Stack
 
-Astro 5 on Cloudflare Workers (SSR), D1 for data, Resend for email, Turnstile
-on login. Spanish only, no analytics.
+Astro 7 on Cloudflare Workers (SSR), D1 for data, Resend for email, Turnstile
+on login. Spanish only, no analytics. Bindings are read from
+`cloudflare:workers` (Astro 6 removed `Astro.locals.runtime.env`).
 
 ## Repository
 
@@ -44,3 +45,46 @@ npm run db:reset:local     # wipe local state, migrate and seed
 ```
 
 The local database is separate from production; never seed the remote one.
+
+## Auth (PP-13 / PP-14)
+
+Every route except `/login`, `/api/auth/*` and the static assets requires a
+session; the middleware in `src/middleware.ts` redirects anonymous visitors to
+`/login?next=…` and answers `401` to API/fetch calls. `/admin` additionally
+requires an `ADMIN_EMAILS` address and returns `403` otherwise.
+
+Login is a 6-digit code emailed through Resend (10 minutes, single use, five
+attempts, throttled to 5/hour per email and 20/hour per IP). The session cookie
+is opaque and only its SHA-256 hash is stored, so logout and deactivating an
+invitation both revoke access. `docs/database.md` has the SQL contracts.
+
+```bash
+cp .dev.vars.example .dev.vars   # then fill in SESSION_SECRET
+npm run dev
+```
+
+Local development conveniences (never active in a production build):
+
+- Empty `TURNSTILE_SECRET` skips the widget verification; Cloudflare's test key
+  pair is documented in `.dev.vars.example` if you want the real widget.
+- Empty `RESEND_API_KEY` prints the login code to `npx astro dev logs` instead
+  of sending email, so the whole flow works without any external account.
+
+Admins receive a code even when they are not on the guest list. Fixtures give
+you `ana@example.com` (guest) and `admin1@example.com` (admin, if listed in
+`ADMIN_EMAILS`) to try both paths.
+
+## Tests
+
+`npm test` builds the site and runs the suite inside workerd (Miniflare) against
+the real Worker, the real middleware and a migrated local D1. Turnstile and
+Resend are stubbed in `tests/helpers.ts`; no network or secrets are needed.
+
+```bash
+npm test            # build + 36 tests
+npm run test:watch  # rebuild manually after changing src/
+```
+
+Coverage: identical responses for known/unknown addresses, code expiry,
+single-use and attempt limits, replay, safe `next`, session revocation,
+deactivation, the admin gate and the security headers.

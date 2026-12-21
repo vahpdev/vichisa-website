@@ -5,18 +5,32 @@
 # The D1 database is not a secret: it is the `DB` binding in `wrangler.jsonc`
 # and local dev uses the local database automatically. See docs/database.md.
 
-# HMAC key for signing auth codes and session cookies (task 7).
+# HMAC key for signing login codes (PP-13). Required, at least 32 characters.
+# Generate one with: openssl rand -base64 48
+# Without it the login endpoints fail closed (no codes, no sessions).
 SESSION_SECRET=""
 
 # Comma-separated couple emails allowed into /admin (task 11).
 # Keep real addresses only in `.dev.vars` and `wrangler secret put`, never here.
+# These accounts can log in even if they are not in the guest list.
 ADMIN_EMAILS="admin1@example.com,admin2@example.com"
 
-# Cloudflare Turnstile (task 7).
+# Cloudflare Turnstile (PP-13). The site key is public and rendered on /login;
+# the secret is only used server-side against siteverify.
+# Local development can use Cloudflare's always-pass test pair:
+#   TURNSTILE_SITE_KEY="1x00000000000000000000AA"
+#   TURNSTILE_SECRET="1x0000000000000000000000000000000AA"
+# Leaving the secret empty skips verification in `astro dev` and fails closed
+# in production builds.
 TURNSTILE_SECRET=""
+TURNSTILE_SITE_KEY=""
 
-# Resend API key (task 7).
+# Resend API key (PP-13) and sender identity. `vichisa.com` must be verified in
+# Resend (SPF/DKIM/DMARC) for real delivery.
+# Without a key, `astro dev` prints the login code to the console instead of
+# sending email; production builds refuse to send.
 RESEND_API_KEY=""
+EMAIL_FROM="Isabel y Vicente <boda@vichisa.com>"
 
 # Google Sheet published-CSV URL (task 6).
 SHEET_CSV_URL=""
