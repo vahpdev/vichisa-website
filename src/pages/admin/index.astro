@@ -1,0 +1,21 @@
+---
+import MinimalLayout from "../../layouts/MinimalLayout.astro";
+
+// The middleware only lets ADMIN_EMAILS reach this page; everyone else gets 403.
+const session = Astro.locals.session;
+---
+
+<MinimalLayout title="Panel de los novios">
+  <p class="muted">
+    Sesión iniciada como <strong>{session?.email}</strong>.
+  </p>
+  <p>
+    La importación del CSV de invitados llega con la siguiente tarea. Aquí verás el resumen de
+    invitaciones, respuestas y dietas.
+  </p>
+  <form method="post" action="/api/auth/logout">
+    <button class="cta ghost" type="submit">
+      Cerrar sesión
+    </button>
+  </form>
+</MinimalLayout>

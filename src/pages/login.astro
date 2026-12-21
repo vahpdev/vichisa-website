@@ -1,0 +1,106 @@
+---
+import MinimalLayout from "../layouts/MinimalLayout.astro";
+import { normalizeEmail } from "../lib/auth/email";
+import { safeNext } from "../lib/auth/next";
+import { getEnv } from "../lib/env";
+
+const params = Astro.url.searchParams;
+const next = safeNext(params.get("next"));
+const email = normalizeEmail(params.get("email"));
+const sent = params.get("enviado") === "1";
+const expired = params.get("expirada") === "1";
+const loggedOut = params.get("salida") === "1";
+const siteKey = getEnv().TURNSTILE_SITE_KEY ?? "";
+const showTurnstile = !sent && siteKey.length > 0;
+
+const ERRORS: Record<string, string> = {
+  turnstile: "No hemos podido verificar que no eres un robot. Inténtalo de nuevo.",
+  codigo: "Ese código no es válido o ha caducado. Si lo necesitas, pide uno nuevo.",
+  origen: "No hemos podido validar la solicitud. Vuelve a intentarlo desde esta página.",
+};
+const errorMessage = ERRORS[params.get("error") ?? ""];
+---
+
+<MinimalLayout title={sent ? "Revisa tu correo" : "Entra en la web"}>
+  {expired && <p class="notice">Tu sesión ha caducado. Entra de nuevo para continuar.</p>}
+  {loggedOut && <p class="notice">Has cerrado la sesión. ¡Hasta pronto!</p>}
+
+  {sent ? (
+    <>
+      <p>
+        Si esa dirección está en la lista de invitados, acabamos de enviarle un código de 6 dígitos.
+        Caduca en 10 minutos.
+      </p>
+      <p class="muted small">Si no llega en un par de minutos, revisa la carpeta de spam.</p>
+      {errorMessage && (
+        <p class="error" role="alert">
+          {errorMessage}
+        </p>
+      )}
+      <form method="post" action="/api/auth/verify">
+        <input type="hidden" name="next" value={next} />
+        <label class="field">
+          Correo electrónico
+          <input type="email" name="email" required value={email} autocomplete="email" />
+        </label>
+        <label class="field">
+          Código de acceso
+          <input
+            type="text"
+            name="code"
+            required
+            inputmode="numeric"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            autocomplete="one-time-code"
+            placeholder="000000"
+          />
+        </label>
+        <button class="cta" type="submit">
+          Entrar
+        </button>
+      </form>
+      <p class="small">
+        <a href="/login">Usar otro correo</a>
+      </p>
+    </>
+  ) : (
+    <>
+      <p>
+        Esta web es privada. Escribe el correo al que llegó tu invitación y te enviaremos un código
+        para entrar.
+      </p>
+      {errorMessage && (
+        <p class="error" role="alert">
+          {errorMessage}
+        </p>
+      )}
+      <form method="post" action="/api/auth/request">
+        <input type="hidden" name="next" value={next} />
+        <label class="field">
+          Correo electrónico
+          <input
+            type="email"
+            name="email"
+            required
+            value={email}
+            autocomplete="email"
+            placeholder="tu@correo.com"
+          />
+        </label>
+        {showTurnstile ? (
+          <div class="cf-turnstile" data-sitekey={siteKey} data-theme="light" data-action="login" />
+        ) : (
+          <p class="muted small">Verificación anti-spam desactivada en desarrollo.</p>
+        )}
+        <button class="cta" type="submit">
+          Enviar código
+        </button>
+      </form>
+    </>
+  )}
+</MinimalLayout>
+
+{showTurnstile && (
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
+)}

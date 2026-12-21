@@ -1,0 +1,14 @@
+/// <reference types="@cloudflare/vitest-plugin/types" />
+
+import type { D1Migration } from "@cloudflare/vitest-plugin";
+
+// Module augmentation (this file is a module, so these merge with the real
+// declarations instead of replacing them).
+declare module "vitest" {
+  interface ProvidedContext {
+    /** Read once by tests/global-setup.ts from ./migrations. */
+    d1Migrations: D1Migration[];
+  }
+}
+
+export {};

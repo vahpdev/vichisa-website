@@ -115,6 +115,25 @@ seed it.
 - **Cleanup** can delete `sessions WHERE expires_at < :now` and
   `auth_codes WHERE expires_at < :now` on a cron; no PII is needed to keep.
 
+### Implemented in PP-13 / PP-14
+
+- Endpoints: `POST /api/auth/request`, `POST /api/auth/verify`,
+  `POST /api/auth/logout`. All three are native form POSTs; the first two always
+  redirect to the same `/login` state so the guest list cannot be enumerated.
+- Codes are HMAC-SHA256 over `email:expires_at:code` with `SESSION_SECRET`
+  (required, ≥32 chars), compared in constant time. Five wrong submissions kill
+  the code (`attempts`), and requesting a new code resets the counter.
+- Throttling is 5/hour per `email:` key and 20/hour per `ip:` key in
+  `login_throttle`, counted for every request, known address or not.
+- The cookie is `vichisa_session`, `HttpOnly; SameSite=Lax; Path=/`, 30 days,
+  plus `Secure` whenever the request is HTTPS (so local HTTP dev still works).
+- **Admin bypass:** an `ADMIN_EMAILS` address may request a code and hold a
+  session without being a guest, otherwise the couple could lock themselves
+  out. Guests still need `invitations.active = 1`.
+- The middleware fails closed: a D1 error while resolving a session returns 500
+  instead of anonymous access, and HTML/JSON responses are `Cache-Control:
+no-store`.
+
 ## Constraints to check by hand
 
 `npm run db:verify` runs all of these against a copy of the seeded database
@@ -168,5 +187,5 @@ The CSV import task (PP-12) fills `invitations.source_key` to match groups
 idempotently; the column and its unique index already exist. `sync_log` already
 has an `id` primary key; PP-12 only adds its remaining columns (`source`,
 `filename`, `content_hash`, `deactivated`, `actor`) in a new migration. When the
-app starts reading `env.DB`, type the binding (for example with
-`npx wrangler types` or a small `Env` declaration in `src/env.d.ts`).
+app reads `env.DB`, the binding is typed in `src/env.d.ts` through
+`Cloudflare.Env` + `@cloudflare/workers-types`.
