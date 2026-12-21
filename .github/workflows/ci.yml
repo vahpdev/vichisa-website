@@ -34,6 +34,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Test auth and session gate (workerd + D1)
+        run: npx vitest run
+
       - name: Seed local D1 and verify schema hardening
         run: |
           npm run db:reset:local
