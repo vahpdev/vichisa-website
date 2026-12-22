@@ -1,9 +1,13 @@
 ---
 import MinimalLayout from "../../layouts/MinimalLayout.astro";
 import { getEnv } from "../../lib/env";
+import { listRsvpOverview, statusLabel } from "../../lib/panel";
 
 // The middleware only lets ADMIN_EMAILS reach this page; everyone else gets 403.
 const session = Astro.locals.session;
+const env = getEnv();
+
+const overview = await listRsvpOverview(env.DB);
 
 // Latest import run, for the "last synced" summary. Rows written before the
 // PP-12 migration have NULL deactivated/actor; the counts tolerate that.
@@ -15,12 +19,10 @@ interface LastSync {
   errors: string | null;
   actor: string | null;
 }
-const lastSync = await getEnv()
-  .DB.prepare(
-    `SELECT run_at, rows, invitations, deactivated, errors, actor
-       FROM sync_log ORDER BY id DESC LIMIT 1`,
-  )
-  .first<LastSync>();
+const lastSync = await env.DB.prepare(
+  `SELECT run_at, rows, invitations, deactivated, errors, actor
+     FROM sync_log ORDER BY id DESC LIMIT 1`,
+).first<LastSync>();
 
 const outcome = Astro.url.searchParams.get("sync");
 const errorCount = lastSync?.errors ? (JSON.parse(lastSync.errors) as unknown[]).length : 0;
@@ -31,9 +33,12 @@ const syncedAt = lastSync
       timeZone: "Europe/Madrid",
     }).format(new Date(lastSync.run_at))
   : null;
+
+const statusClass = (attending: boolean | null) =>
+  attending === null ? "pendiente" : attending ? "si" : "no";
 ---
 
-<MinimalLayout title="Panel de los novios">
+<MinimalLayout title="Panel de los novios" wide>
   <p class="muted">
     Sesión iniciada como <strong>{session?.email}</strong>.
   </p>
@@ -46,8 +51,42 @@ const syncedAt = lastSync
     <p class="error">No se pudo sincronizar. Revisa la hoja e inténtalo de nuevo.</p>
   )}
 
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Confirmaciones</h2>
+      <a class="cta ghost" href="/admin/export" download>
+        Descargar CSV
+      </a>
+    </div>
+
+    {overview.totalInvitations === 0 ? (
+      <p class="muted small">Aún no hay invitados. Sincroniza la hoja para importarlos.</p>
+    ) : (
+      <>
+        <p class="stats">
+          <strong>{overview.headcount}</strong> personas confirmadas · {overview.responded} de{" "}
+          {overview.totalInvitations} invitaciones han respondido ({overview.attending} sí ·{" "}
+          {overview.declined} no · {overview.pending} pendientes)
+        </p>
+        <ul class="rsvp-list">
+          {overview.rows.map((row) => (
+            <li class={`rsvp-row ${statusClass(row.attending)}`}>
+              <div class="rsvp-main">
+                <strong>{row.label}</strong>
+                {row.attending === true && row.attendees.length > 0 && (
+                  <span class="rsvp-names">{row.attendees.join(", ")}</span>
+                )}
+              </div>
+              <span class="rsvp-status">{statusLabel(row.attending)}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
+  </section>
+
   <section class="sync">
-    <h2>Invitados</h2>
+    <h2>Sincronización</h2>
     {lastSync ? (
       <p class="muted small">
         Última sincronización: {syncedAt}
@@ -73,16 +112,73 @@ const syncedAt = lastSync
 </MinimalLayout>
 
 <style>
+  .panel,
   .sync {
     display: grid;
     gap: 12px;
   }
+  .panel h2,
   .sync h2 {
     font-family: var(--f-display);
     font-size: 1.3rem;
     margin: 0;
   }
+  .panel p,
   .sync p {
     margin: 0;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .stats {
+    font-size: 0.95rem;
+    color: var(--ink);
+    border-left: 2px solid var(--olive-text);
+    padding-left: 12px;
+  }
+  .rsvp-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .rsvp-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .rsvp-main {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .rsvp-names {
+    font-size: 0.88rem;
+    color: var(--muted-ink, #6b7256);
+  }
+  .rsvp-status {
+    flex-shrink: 0;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .rsvp-row.si .rsvp-status {
+    color: var(--olive-text);
+  }
+  .rsvp-row.no .rsvp-status {
+    color: var(--err);
+  }
+  .rsvp-row.pendiente .rsvp-status {
+    color: #8a8f76;
   }
 </style>
