@@ -134,6 +134,24 @@ seed it.
   instead of anonymous access, and HTML/JSON responses are `Cache-Control:
 no-store`.
 
+## RSVP (PP-15)
+
+One response per invitation (`rsvps.invitation_id` is the PK), editable until
+the deadline in `src/config.ts` (`RSVP_DEADLINE`).
+
+- The form asks only **attending (sí/no)** and, on "sí", **who is coming**: a
+  checklist of the invitation's `guests`, pre-filled from the CSV import. No
+  diets/allergies, drinks, song or message, so `rsvps.drinks`/`song`/`message`
+  stay NULL.
+- Saving upserts `rsvps.attending` and replaces `attendees` (one row per
+  confirmed name). A "no" clears the attendee list.
+- `POST /api/rsvp` resolves the invitation from the session email (an admin
+  without an invitation gets `error=invitacion`), enforces the deadline
+  server-side (`error=cerrado`), requires at least one name on "sí"
+  (`error=nadie`), and rejects more names than `max_seats` (`error=plazas`).
+  It redirects back to `/rsvp?guardado=1` (or `?error=…`), so the flow works
+  without JavaScript; `GET /rsvp` server-renders the pre-filled form.
+
 ## Constraints to check by hand
 
 `npm run db:verify` runs all of these against a copy of the seeded database
