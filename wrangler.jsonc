@@ -3,7 +3,16 @@
   "name": "vichisa-worker",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
-  // The Astro adapter provides the worker entrypoint and the ASSETS binding.
+  // Custom entry (src/worker.ts): wraps the Astro handler for HTTP and adds the
+  // `scheduled` handler the cron trigger below invokes. The ASSETS binding
+  // still comes from the Astro adapter.
+  "main": "./src/worker.ts",
+  // PP-12: re-sync the guest sheet every 6 hours (UTC). An unchanged sheet is
+  // skipped via content hash, so a no-change run is cheap. The admin "Sync now"
+  // button covers immediate re-syncs.
+  "triggers": {
+    "crons": ["0 */6 * * *"],
+  },
   // D1: local state lives in .wrangler/ (git-ignored), --remote targets production.
   "observability": {
     "enabled": true,

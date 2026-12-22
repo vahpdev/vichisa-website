@@ -25,6 +25,8 @@ declare namespace Cloudflare {
     RESEND_API_KEY?: string;
     /** Optional override, defaults to "Isabel y Vicente <boda@vichisa.com>". */
     EMAIL_FROM?: string;
+    /** Published Google Sheet CSV the PP-12 import syncs invitations from. */
+    SHEET_CSV_URL?: string;
   }
 }
 
