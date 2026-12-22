@@ -11,17 +11,17 @@ through the `DB` binding (`env.DB`).
 
 ## Schema
 
-| Table               | Columns                                                                      | Notes                                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `invitations`       | `id`, `label`, `max_seats`, `active`, `updated_at`, `source_key`             | One row per group. `active = 0` means removed from the CSV. `source_key` is the stable CSV key (nullable, unique when set). |
-| `invitation_emails` | `email` (PK), `invitation_id`                                                | One email belongs to exactly one invitation.                                                                                |
-| `guests`            | `id`, `invitation_id`, `name`, `is_primary`                                  | Guest names derived from the CSV. At most one primary per invitation.                                                       |
-| `rsvps`             | `invitation_id` (PK), `attending`, `drinks`, `song`, `message`, `updated_at` | The PK enforces **one RSVP per invitation**. No row = pending.                                                              |
-| `attendees`         | `id`, `invitation_id`, `name`, `allergies`, `intolerances`, `diet`           | Who actually comes; replaced on every RSVP edit.                                                                            |
-| `auth_codes`        | `email` (PK), `code_hmac`, `expires_at`, `attempts`, `consumed_at`           | One active code per email. Single use via `consumed_at`.                                                                    |
-| `login_throttle`    | `key` (PK), `window_start`, `count`                                          | `key` is `email:…` or `ip:…`.                                                                                               |
-| `sync_log`          | `id` (PK), `run_at`, `rows`, `invitations`, `errors`                         | `errors` is `NULL` or a JSON array.                                                                                         |
-| `sessions`          | `token_hash` (PK), `email`, `created_at`, `expires_at`, `revoked_at`         | Opaque cookie token; only its SHA-256 hash is stored.                                                                       |
+| Table               | Columns                                                                                                            | Notes                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `invitations`       | `id`, `label`, `max_seats`, `active`, `updated_at`, `source_key`                                                   | One row per group. `active = 0` means removed from the CSV. `source_key` is the stable CSV key (nullable, unique when set).                                                                |
+| `invitation_emails` | `email` (PK), `invitation_id`                                                                                      | One email belongs to exactly one invitation.                                                                                                                                               |
+| `guests`            | `id`, `invitation_id`, `name`, `is_primary`                                                                        | Guest names derived from the CSV. At most one primary per invitation.                                                                                                                      |
+| `rsvps`             | `invitation_id` (PK), `attending`, `drinks`, `song`, `message`, `updated_at`                                       | The PK enforces **one RSVP per invitation**. No row = pending.                                                                                                                             |
+| `attendees`         | `id`, `invitation_id`, `name`, `allergies`, `intolerances`, `diet`                                                 | Who actually comes; replaced on every RSVP edit.                                                                                                                                           |
+| `auth_codes`        | `email` (PK), `code_hmac`, `expires_at`, `attempts`, `consumed_at`                                                 | One active code per email. Single use via `consumed_at`.                                                                                                                                   |
+| `login_throttle`    | `key` (PK), `window_start`, `count`                                                                                | `key` is `email:…` or `ip:…`.                                                                                                                                                              |
+| `sync_log`          | `id` (PK), `run_at`, `rows`, `invitations`, `errors`, `source`, `filename`, `content_hash`, `deactivated`, `actor` | One row per import run. `errors` is `NULL` or a JSON array. `content_hash` lets the next run skip an unchanged sheet. The five PP-12 columns are nullable so pre-import rows keep working. |
+| `sessions`          | `token_hash` (PK), `email`, `created_at`, `expires_at`, `revoked_at`                                               | Opaque cookie token; only its SHA-256 hash is stored.                                                                                                                                      |
 
 Conventions:
 
@@ -181,11 +181,35 @@ Restore into a scratch database first; restoring over production means running
 the exported SQL against the remote DB explicitly. The full backup/restore
 runbook belongs to PP-19.
 
-## Next steps (PP-12)
+## CSV import (PP-12)
 
-The CSV import task (PP-12) fills `invitations.source_key` to match groups
-idempotently; the column and its unique index already exist. `sync_log` already
-has an `id` primary key; PP-12 only adds its remaining columns (`source`,
-`filename`, `content_hash`, `deactivated`, `actor`) in a new migration. When the
-app reads `env.DB`, the binding is typed in `src/env.d.ts` through
-`Cloudflare.Env` + `@cloudflare/workers-types`.
+The CSV import lives in `src/lib/sync/` and reconciles the database with the
+published Google Sheet (`SHEET_CSV_URL`). It runs two ways: the admin
+"Sincronizar ahora" button (`POST /admin/sync`, actor = the admin email) and a
+Cloudflare Cron Trigger (`scheduled` in `src/worker.ts`, actor = `cron`,
+wired as `main` in `wrangler.jsonc`).
+
+Sheet shape — one row per guest; rows sharing an `ID` form one group, first row
+is the primary guest:
+
+```
+ID,Invitado,Correo,Plazas
+3,María Núñez,mar@example.com,4
+3,Pedro Núñez,,4
+```
+
+Behaviour:
+
+- `ID` → `invitations.source_key`, `Invitado` → `guests.name` and the group
+  `label` (first row), `Correo` → `invitation_emails.email`, `Plazas` →
+  `max_seats` (first row's value; a mismatch is flagged).
+- Matching is by `source_key`; guests and emails are replaced to mirror the
+  sheet. Re-running on an unchanged sheet is a no-op (`content_hash`) and
+  writes no `sync_log` row.
+- A group that vanishes from the sheet is deactivated (`active = 0`), never
+  deleted, so its RSVPs survive. Manual invitations (NULL `source_key`) are
+  never touched.
+- Row problems (missing ID/name, invalid email, mismatched Plazas) go into
+  `sync_log.errors` and never abort the run.
+- Each run writes one `sync_log` row (`source`, `filename`, `content_hash`,
+  `deactivated`, `actor` were added in migration `0003`).

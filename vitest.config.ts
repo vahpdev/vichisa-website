@@ -21,6 +21,7 @@ export default defineConfig({
           TURNSTILE_SECRET: "test-turnstile-secret",
           TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
           RESEND_API_KEY: "test-resend-key",
+          SHEET_CSV_URL: "https://sheet.example.com/invites.csv",
         },
       },
     }),
