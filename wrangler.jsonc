@@ -13,6 +13,12 @@
   "triggers": {
     "crons": ["0 */6 * * *"],
   },
+  // PP-18: serve the site on the wedding domain. vichisa.com is a zone on this
+  // Cloudflare account, so the custom domains attach automatically on deploy.
+  "routes": [
+    { "pattern": "vichisa.com", "custom_domain": true },
+    { "pattern": "www.vichisa.com", "custom_domain": true },
+  ],
   // D1: local state lives in .wrangler/ (git-ignored), --remote targets production.
   "observability": {
     "enabled": true,

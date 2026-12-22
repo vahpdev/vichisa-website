@@ -9,6 +9,7 @@
     "build": "astro build",
     "preview": "wrangler dev",
     "deploy": "astro build && wrangler deploy",
+    "deploy:secrets": "bash scripts/deploy-secrets.sh",
     "check": "astro check",
     "lint": "eslint .",
     "format": "prettier --write .",
