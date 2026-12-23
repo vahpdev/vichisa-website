@@ -14,11 +14,12 @@
     "crons": ["0 */6 * * *"],
   },
   // PP-18: serve the site on the wedding domain. vichisa.com is a zone on this
-  // Cloudflare account, so the custom domains attach automatically on deploy.
-  "routes": [
-    { "pattern": "vichisa.com", "custom_domain": true },
-    { "pattern": "www.vichisa.com", "custom_domain": true },
-  ],
+  // Cloudflare account, so the custom domain attaches automatically on deploy.
+  // www.vichisa.com is handled by a Redirect Rule to the apex (not a serving
+  // custom domain), so it is deliberately NOT listed here — listing it made the
+  // deploy fail (error 100117, existing DNS records) and is redundant with the
+  // redirect.
+  "routes": [{ "pattern": "vichisa.com", "custom_domain": true }],
   // D1: local state lives in .wrangler/ (git-ignored), --remote targets production.
   "observability": {
     "enabled": true,
