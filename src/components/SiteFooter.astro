@@ -36,7 +36,7 @@ const session = Astro.locals.session;
   <p>ISABEL Y VICENTE · 09 · 07 · 2027 · VIGO</p>
   {session && (
     <form class="session" method="post" action="/api/auth/logout">
-      <span class="muted">{session.email}</span>
+      <span class="muted">{session.email ?? "Enlace de invitación"}</span>
       <button type="submit">Cerrar sesión</button>
       {session.isAdmin && <a href="/admin">Panel</a>}
     </form>

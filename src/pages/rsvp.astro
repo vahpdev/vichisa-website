@@ -2,14 +2,14 @@
 import Pager from "../components/Pager.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { CONTACT_EMAIL } from "../config";
-import { findActiveInvitationId } from "../lib/auth/invitations";
 import { getEnv } from "../lib/env";
 import { readRsvp, rsvpOpen } from "../lib/rsvp";
 
 // Session-gated by the middleware; only guests with an invitation can RSVP.
+// The invitation comes from the session itself, so email and link logins agree.
 const session = Astro.locals.session;
 const env = getEnv();
-const invitationId = session ? await findActiveInvitationId(env.DB, session.email) : null;
+const invitationId = session?.invitationId ?? null;
 
 const open = rsvpOpen();
 const outcome = Astro.url.searchParams.get("guardado") === "1" ? "guardado" : null;
