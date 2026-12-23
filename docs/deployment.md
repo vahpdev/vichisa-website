@@ -38,8 +38,9 @@ stays private). The code reads them identically from `env`.
 
 ## 2. Deploy + attach the domain
 
-Merging to `main` deploys and, because `wrangler.jsonc` declares the custom
-domains (`vichisa.com` + `www.vichisa.com`), attaches them. Set the secrets
+Merging to `main` deploys and, because `wrangler.jsonc` declares the
+`vichisa.com` custom domain, attaches it. `www.vichisa.com` is handled by the
+existing redirect rule to the apex, not by the Worker. Set the secrets
 **before** merging so the site works on first deploy.
 
 ```bash
@@ -77,7 +78,7 @@ then log in and RSVP.
       without email; a revoked link stops working (PP-16).
 - [ ] A second sync on an unchanged sheet reports "no ha cambiado" (content-hash
       skip).
-- [ ] `https://www.vichisa.com` also serves the site.
+- [ ] `https://www.vichisa.com` redirects to the apex.
 
 ## Security checklist (the "revisión de seguridad")
 
