@@ -51,6 +51,15 @@ const statusClass = (attending: boolean | null) =>
     <p class="error">No se pudo sincronizar. Revisa la hoja e inténtalo de nuevo.</p>
   )}
 
+  <nav class="admin-nav" aria-label="Gestión">
+    <a class="cta ghost" href="/admin/rsvp">
+      Responder por un invitado
+    </a>
+    <a class="cta ghost" href="/admin/enlaces">
+      Enlaces de invitación
+    </a>
+  </nav>
+
   <section class="panel">
     <div class="panel-head">
       <h2>Confirmaciones</h2>
@@ -112,6 +121,11 @@ const statusClass = (attending: boolean | null) =>
 </MinimalLayout>
 
 <style>
+  .admin-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
   .panel,
   .sync {
     display: grid;

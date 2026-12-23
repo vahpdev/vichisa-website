@@ -1,8 +1,16 @@
 import { env, SELF } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { parseAttendees, readRsvp, rsvpOpen, saveRsvp } from "../src/lib/rsvp";
-import { ADMIN, getPage, loginAs } from "./helpers";
+import { ADMIN, getPage, loginAs, mockOutbound, restoreFetch, type SentEmail } from "./helpers";
+
+// Saving an RSVP now also sends notifications (PP-16); keep Resend mocked.
+const sentEmails: SentEmail[] = [];
+beforeEach(() => {
+  sentEmails.length = 0;
+  mockOutbound(sentEmails);
+});
+afterEach(() => restoreFetch());
 
 /** Seeds an active invitation with an email and a guest list. */
 async function seedInvitation(options: {

@@ -1,0 +1,188 @@
+---
+import MinimalLayout from "../../layouts/MinimalLayout.astro";
+import {
+  createInvitationLink,
+  listInvitationLinks,
+  revokeInvitationLink,
+} from "../../lib/auth/invitation-links";
+import { getEnv } from "../../lib/env";
+import { isSameOriginRequest } from "../../lib/http";
+
+// PP-16 · revocable invitation links for guests without email. Admin-only by
+// the middleware. Creating shows the raw link once (only its hash is stored);
+// revoking flips revoked_at and the link stops working immediately.
+const env = getEnv();
+const back = (params: Record<string, string>) => {
+  const target = new URL("/admin/enlaces", Astro.url);
+  for (const [key, value] of Object.entries(params)) target.searchParams.set(key, value);
+  return Astro.redirect(`${target.pathname}${target.search}`, 303);
+};
+
+if (Astro.request.method === "POST") {
+  if (!isSameOriginRequest(Astro.request)) return back({ error: "origen" });
+  const form = await Astro.request.formData();
+  const action = form.get("action");
+
+  if (action === "create") {
+    const invitationId = Number.parseInt(String(form.get("invitation") ?? ""), 10);
+    const invitation = Number.isInteger(invitationId)
+      ? await env.DB.prepare("SELECT id FROM invitations WHERE id = ?1 AND active = 1")
+          .bind(invitationId)
+          .first()
+      : null;
+    if (!invitation) return back({ error: "invitacion" });
+
+    const token = await createInvitationLink(env.DB, invitationId);
+    const link = new URL("/invitacion", Astro.url);
+    link.searchParams.set("token", token);
+    return back({ nuevo: link.toString() });
+  }
+
+  if (action === "revoke") {
+    const id = Number.parseInt(String(form.get("id") ?? ""), 10);
+    if (Number.isInteger(id)) await revokeInvitationLink(env.DB, id);
+    return back({ revocado: "1" });
+  }
+
+  return back({ error: "accion" });
+}
+
+interface InvitationOption {
+  id: number;
+  label: string;
+  emails: string | null;
+}
+const { results: invitations } = await env.DB.prepare(
+  `SELECT i.id AS id, i.label AS label,
+          (SELECT GROUP_CONCAT(email, ', ') FROM invitation_emails ie WHERE ie.invitation_id = i.id) AS emails
+     FROM invitations i
+    WHERE i.active = 1
+    ORDER BY i.label COLLATE NOCASE`,
+)
+  .bind()
+  .all<InvitationOption>();
+
+const links = await listInvitationLinks(env.DB);
+const params = Astro.url.searchParams;
+const expectedPrefix = new URL("/invitacion", Astro.url).toString();
+const newLink = (params.get("nuevo") ?? "").startsWith(expectedPrefix) ? params.get("nuevo") : null;
+const created = links.length > 0 ? new Intl.DateTimeFormat("es-ES", { dateStyle: "medium" }) : null;
+---
+
+<MinimalLayout title="Enlaces de invitación" wide>
+  <p class="muted small">
+    Para invitados sin correo: el enlace abre su invitación directamente. Solo guardamos su hash; si
+    se pierde, crea uno nuevo y revoca el anterior.
+  </p>
+
+  {newLink && (
+    <p class="notice">
+      Enlace creado. Cópialo ahora; no volverá a mostrarse:
+      <br />
+      <code class="new-link">{newLink}</code>
+    </p>
+  )}
+  {params.get("revocado") === "1" && <p class="notice">Enlace revocado.</p>}
+  {params.get("error") && (
+    <p class="error" role="alert">
+      No se pudo completar la acción. Inténtalo de nuevo.
+    </p>
+  )}
+
+  <section class="panel">
+    <h2>Crear enlace</h2>
+    {invitations && invitations.length > 0 ? (
+      <form method="post">
+        <input type="hidden" name="action" value="create" />
+        <label class="field">
+          Invitación
+          <select name="invitation" required>
+            {invitations.map((invitation) => (
+              <option value={invitation.id}>
+                {invitation.label}
+                {invitation.emails ? ` · ${invitation.emails}` : " · sin correo"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button class="cta" type="submit">
+          Crear enlace
+        </button>
+      </form>
+    ) : (
+      <p class="muted small">No hay invitaciones activas. Sincroniza la hoja primero.</p>
+    )}
+  </section>
+
+  <section class="panel">
+    <h2>Enlaces existentes</h2>
+    {links.length === 0 ? (
+      <p class="muted small">Todavía no hay enlaces.</p>
+    ) : (
+      <ul class="link-list">
+        {links.map((link) => (
+          <li class="link-row">
+            <span>
+              <strong>{link.label}</strong>
+              <br />
+              <small class="muted">
+                {created?.format(new Date(link.createdAt))}
+                {link.revokedAt ? " · revocado" : " · activo"}
+              </small>
+            </span>
+            {!link.revokedAt && (
+              <form method="post">
+                <input type="hidden" name="action" value="revoke" />
+                <input type="hidden" name="id" value={link.id} />
+                <button class="cta ghost" type="submit">
+                  Revocar
+                </button>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <p class="small">
+    <a href="/admin">Volver al panel</a>
+  </p>
+</MinimalLayout>
+
+<style>
+  .panel {
+    display: grid;
+    gap: 12px;
+  }
+  .panel h2 {
+    font-family: var(--f-display);
+    font-size: 1.3rem;
+    margin: 0;
+  }
+  .new-link {
+    display: block;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+  .link-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .link-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .link-row form {
+    margin: 0;
+  }
+</style>

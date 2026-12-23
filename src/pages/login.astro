@@ -17,6 +17,7 @@ const ERRORS: Record<string, string> = {
   turnstile: "No hemos podido verificar que no eres un robot. Inténtalo de nuevo.",
   codigo: "Ese código no es válido o ha caducado. Si lo necesitas, pide uno nuevo.",
   origen: "No hemos podido validar la solicitud. Vuelve a intentarlo desde esta página.",
+  enlace: "Ese enlace de invitación no es válido o ha sido revocado. Pídenos uno nuevo.",
 };
 const errorMessage = ERRORS[params.get("error") ?? ""];
 ---

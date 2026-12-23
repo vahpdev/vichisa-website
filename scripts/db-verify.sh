@@ -89,6 +89,18 @@ run "UPDATE sessions SET revoked_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE t
 check "revoked session not found" "0" \
   "$(sql "SELECT COUNT(*) FROM sessions WHERE token_hash='hash-1' AND revoked_at IS NULL AND expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now');")"
 
+# PP-16 · invitation links are revocable; link sessions need no email.
+run "INSERT INTO invitation_tokens (invitation_id, token_hash) VALUES (5, 'hash-link');" >/dev/null
+check "live invitation link resolves" "1" \
+  "$(sql "SELECT COUNT(*) FROM invitation_tokens t JOIN invitations i ON i.id=t.invitation_id WHERE t.token_hash='hash-link' AND t.revoked_at IS NULL AND i.active=1;")"
+run "UPDATE invitation_tokens SET revoked_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE token_hash='hash-link';" >/dev/null
+check "revoked invitation link does not resolve" "0" \
+  "$(sql "SELECT COUNT(*) FROM invitation_tokens WHERE token_hash='hash-link' AND revoked_at IS NULL;")"
+check "link session without email is allowed" "1" \
+  "$(sql "INSERT INTO sessions (token_hash, invitation_id, expires_at) VALUES ('hash-link-session', 5, strftime('%Y-%m-%dT%H:%M:%fZ','now','+30 days')); SELECT changes();")"
+check_contains "session without email or invitation rejected" "CHECK constraint failed" \
+  "$(run "INSERT INTO sessions (token_hash, expires_at) VALUES ('hash-empty', strftime('%Y-%m-%dT%H:%M:%fZ','now','+30 days'));")"
+
 if [ "$fail" -eq 0 ]; then
   echo "All schema hardening checks passed."
 else

@@ -26,6 +26,8 @@ import { normalizePath } from "./config";
  */
 const PUBLIC_PATHS = new Set([
   "/login",
+  // PP-16 · invitation-link exchange; the token itself is the credential.
+  "/invitacion",
   "/api/auth/request",
   "/api/auth/verify",
   "/api/auth/logout",

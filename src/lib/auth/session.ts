@@ -5,7 +5,8 @@ export const SESSION_COOKIE = "vichisa_session";
 export const SESSION_TTL_MS = 30 * DAY_MS;
 
 export interface SessionUser {
-  email: string;
+  /** Null for invitation-link sessions, which belong to no mailbox. */
+  email: string | null;
   /** Null for admin accounts that are not guests themselves. */
   invitationId: number | null;
   isAdmin: boolean;
@@ -40,19 +41,22 @@ export function sessionCookieOptions(url: URL, maxAge = SESSION_TTL_MS / 1000) {
 
 export async function createSession(
   db: D1Database,
-  email: string,
+  email: string | null,
+  invitationId: number | null = null,
 ): Promise<{ token: string; expiresAt: string }> {
   const token = generateSessionToken();
   const expiresAt = toIso(Date.now() + SESSION_TTL_MS);
   await db
-    .prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?1, ?2, ?3)")
-    .bind(await sha256Hex(token), email, expiresAt)
+    .prepare(
+      "INSERT INTO sessions (token_hash, email, invitation_id, expires_at) VALUES (?1, ?2, ?3, ?4)",
+    )
+    .bind(await sha256Hex(token), email, invitationId, expiresAt)
     .run();
   return { token, expiresAt };
 }
 
 interface SessionRow {
-  email: string;
+  email: string | null;
   invitation_id: number | null;
   active: number | null;
 }
@@ -71,17 +75,19 @@ export async function resolveSession(
   if (token.length < 20 || token.length > 128) return null;
   const row = await db
     .prepare(
-      `SELECT s.email AS email, ie.invitation_id AS invitation_id, i.active AS active
+      `SELECT s.email AS email,
+              COALESCE(ie.invitation_id, s.invitation_id) AS invitation_id,
+              i.active AS active
          FROM sessions s
          LEFT JOIN invitation_emails ie ON ie.email = s.email
-         LEFT JOIN invitations i ON i.id = ie.invitation_id
+         LEFT JOIN invitations i ON i.id = COALESCE(ie.invitation_id, s.invitation_id)
         WHERE s.token_hash = ?1 AND s.revoked_at IS NULL AND s.expires_at > ?2`,
     )
     .bind(await sha256Hex(token), nowIso())
     .first<SessionRow>();
 
   if (!row) return null;
-  const isAdmin = isAdminEmail(row.email, admins);
+  const isAdmin = isAdminEmail(row.email ?? "", admins);
   const invitationId = row.active === 1 ? row.invitation_id : null;
   if (!isAdmin && invitationId === null) return null;
   return { email: row.email, invitationId, isAdmin };

@@ -1,0 +1,202 @@
+---
+import MinimalLayout from "../../layouts/MinimalLayout.astro";
+import { getEnv, waitUntil } from "../../lib/env";
+import { isSameOriginRequest } from "../../lib/http";
+import { readRsvp } from "../../lib/rsvp";
+import { notifyRsvpChange } from "../../lib/rsvp-notify";
+import { submitRsvp } from "../../lib/rsvp-submit";
+
+// PP-16 · answer on a guest's behalf. The write goes through submitRsvp, the
+// exact path the guest form uses, so deadline, empty-selection and seat-limit
+// validation cannot drift between the two. Notifications are the same too.
+const env = getEnv();
+const back = (invitation: string, params: Record<string, string>) => {
+  const target = new URL("/admin/rsvp", Astro.url);
+  if (invitation) target.searchParams.set("invitacion", invitation);
+  for (const [key, value] of Object.entries(params)) target.searchParams.set(key, value);
+  return Astro.redirect(`${target.pathname}${target.search}`, 303);
+};
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const invitationRaw = String(form.get("invitation") ?? "");
+  if (!isSameOriginRequest(Astro.request)) return back(invitationRaw, { error: "origen" });
+
+  const invitationId = Number.parseInt(invitationRaw, 10);
+  const invitation = Number.isInteger(invitationId)
+    ? await env.DB.prepare("SELECT id FROM invitations WHERE id = ?1 AND active = 1")
+        .bind(invitationId)
+        .first()
+    : null;
+  if (!invitation) return back("", { error: "invitacion" });
+
+  const result = await submitRsvp(
+    env.DB,
+    invitationId,
+    form.get("attending"),
+    form.getAll("attendee"),
+  );
+  if (!result.ok) return back(invitationRaw, { error: result.error });
+
+  waitUntil(
+    notifyRsvpChange(env, invitationId, result.previous, result.next, import.meta.env.DEV).catch(
+      (error: unknown) => console.error("[rsvp] admin notification failed", error),
+    ),
+  );
+  return back(invitationRaw, { guardado: "1" });
+}
+
+const { results: invitations } = await env.DB.prepare(
+  "SELECT id, label FROM invitations WHERE active = 1 ORDER BY label COLLATE NOCASE",
+)
+  .bind()
+  .all<{ id: number; label: string }>();
+
+const params = Astro.url.searchParams;
+const selectedRaw = params.get("invitacion") ?? "";
+const selectedId = Number.parseInt(selectedRaw, 10);
+const selected = (invitations ?? []).find((invitation) => invitation.id === selectedId);
+
+let maxSeats = 1;
+let guests: string[] = [];
+let attending: boolean | null = null;
+let savedAttendees: string[] = [];
+if (selected) {
+  const invitation = await env.DB.prepare("SELECT max_seats FROM invitations WHERE id = ?1")
+    .bind(selected.id)
+    .first<{ max_seats: number }>();
+  maxSeats = invitation?.max_seats ?? 1;
+  const { results } = await env.DB.prepare(
+    "SELECT name FROM guests WHERE invitation_id = ?1 ORDER BY is_primary DESC, id",
+  )
+    .bind(selected.id)
+    .all<{ name: string }>();
+  guests = (results ?? []).map((row) => row.name);
+  const state = await readRsvp(env.DB, selected.id);
+  attending = state.attending;
+  savedAttendees = state.attendees;
+}
+
+const checklist = [...guests];
+for (const name of savedAttendees) {
+  if (!checklist.includes(name)) checklist.push(name);
+}
+const isChecked = (name: string) => (attending === true ? savedAttendees.includes(name) : true);
+
+const ERROR_MESSAGES: Record<string, string> = {
+  asistencia: "Indica si podrán venir.",
+  nadie: "Marca al menos una persona de la invitación.",
+  plazas: "Has marcado más personas que plazas tiene la invitación.",
+  cerrado: "El plazo para confirmar asistencia ha terminado.",
+  invitacion: "Esa invitación no existe o está desactivada.",
+  origen: "No se pudo guardar. Inténtalo de nuevo.",
+};
+const errorMessage = params.get("error")
+  ? (ERROR_MESSAGES[params.get("error") ?? ""] ?? ERROR_MESSAGES.origen)
+  : null;
+---
+
+<MinimalLayout title="Responder por un invitado" wide>
+  <p class="muted small">
+    Para confirmaciones por teléfono o en persona. Se guarda y se notifica igual que si lo hiciera
+    el invitado.
+  </p>
+
+  <form method="get" action="/admin/rsvp">
+    <label class="field">
+      Invitación
+      <select name="invitacion" required>
+        <option value="" disabled selected={!selected}>
+          Elige una invitación
+        </option>
+        {(invitations ?? []).map((invitation) => (
+          <option value={invitation.id} selected={selected?.id === invitation.id}>
+            {invitation.label}
+          </option>
+        ))}
+      </select>
+    </label>
+    <button class="cta ghost" type="submit">
+      Abrir
+    </button>
+  </form>
+
+  {params.get("guardado") === "1" && <p class="notice">Respuesta guardada y notificada.</p>}
+  {errorMessage && (
+    <p class="error" role="alert">
+      {errorMessage}
+    </p>
+  )}
+
+  {selected && (
+    <section class="panel">
+      <h2>{selected.label}</h2>
+      <p class="muted small">
+        {maxSeats} {maxSeats === 1 ? "plaza" : "plazas"} · puedes corregir la respuesta hasta el 15
+        de mayo de 2027.
+      </p>
+      <form method="post">
+        <input type="hidden" name="invitation" value={selected.id} />
+        <fieldset>
+          <legend>¿Podrán venir?</legend>
+          <div class="choices">
+            <label class="choice">
+              <input type="radio" name="attending" value="si" checked={attending === true} />
+              <span>Sí</span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="attending" value="no" checked={attending === false} />
+              <span>No</span>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>¿Quién viene? (solo si la respuesta es sí)</legend>
+          <div class="choices">
+            {checklist.map((name) => (
+              <label class="choice">
+                <input type="checkbox" name="attendee" value={name} checked={isChecked(name)} />
+                <span>{name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <button class="cta" type="submit">
+          Guardar respuesta
+        </button>
+      </form>
+    </section>
+  )}
+
+  <p class="small">
+    <a href="/admin">Volver al panel</a>
+  </p>
+</MinimalLayout>
+
+<style>
+  .panel {
+    display: grid;
+    gap: 12px;
+  }
+  .panel h2 {
+    font-family: var(--f-display);
+    font-size: 1.3rem;
+    margin: 0;
+  }
+  fieldset {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    display: grid;
+    gap: 8px;
+  }
+  .choices {
+    display: grid;
+    gap: 8px;
+  }
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+</style>

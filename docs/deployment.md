@@ -38,8 +38,9 @@ stays private). The code reads them identically from `env`.
 
 ## 2. Deploy + attach the domain
 
-Merging to `main` deploys and, because `wrangler.jsonc` declares the custom
-domains (`vichisa.com` + `www.vichisa.com`), attaches them. Set the secrets
+Merging to `main` deploys and, because `wrangler.jsonc` declares the
+`vichisa.com` custom domain, attaches it. `www.vichisa.com` is handled by the
+existing redirect rule to the apex, not by the Worker. Set the secrets
 **before** merging so the site works on first deploy.
 
 ```bash
@@ -49,7 +50,7 @@ npm run deploy   # manual alternative: astro build && wrangler deploy
 
 ## 3. Apply the remote migration
 
-The remote D1 stays empty until now. Apply the schema (0001–0003):
+The remote D1 stays empty until now. Apply the schema (0001–0004):
 
 ```bash
 npm run db:migrate:remote
@@ -70,9 +71,14 @@ then log in and RSVP.
       panel with the right headcount.
 - [ ] A guest email from the sheet can log in and submit an RSVP; it appears in
       the panel and in the **Descargar CSV** export.
+- [ ] That RSVP emails the guest a confirmation and the couple a notification;
+      editing and cancelling each send exactly one more (PP-16).
+- [ ] **Responder por un invitado** saves an answer on someone's behalf with the
+      same seat-limit validation, and **Enlaces de invitación** logs in a guest
+      without email; a revoked link stops working (PP-16).
 - [ ] A second sync on an unchanged sheet reports "no ha cambiado" (content-hash
       skip).
-- [ ] `https://www.vichisa.com` also serves the site.
+- [ ] `https://www.vichisa.com` redirects to the apex.
 
 ## Security checklist (the "revisión de seguridad")
 
