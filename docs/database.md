@@ -189,15 +189,11 @@ npm run db:query:local -- "UPDATE auth_codes SET consumed_at = '2027-01-01T00:00
 
 ## Backups
 
-Export before risky changes and before the wedding:
+Run `npm run db:backup` to export the remote database to a timestamped,
+git-ignored file in `backups/`. Do this before risky changes and before the
+wedding. The full backup/restore runbook and the retention policy (backup files
 
-```bash
-npx wrangler d1 export vichisa-db --remote --output backup-vichisa.sql
-```
-
-Restore into a scratch database first; restoring over production means running
-the exported SQL against the remote DB explicitly. The full backup/restore
-runbook belongs to PP-19.
+- the cron data cleanup) are in **`docs/backup-restore.md`**.
 
 ## CSV import (PP-12)
 

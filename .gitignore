@@ -31,6 +31,9 @@ Thumbs.db
 !.vscode/extensions.json
 *.swp
 
+# Backups (contain guest data — never commit)
+backups/
+
 # Logs
 *.log
 npm-debug.log*
