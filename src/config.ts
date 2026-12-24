@@ -41,7 +41,7 @@ export interface RouteInfo {
 export const ROUTES: readonly RouteInfo[] = [
   { id: "inicio", path: "/", label: "Inicio", title: "Inicio" },
   { id: "boda", path: "/boda", label: "La boda", title: "La boda" },
-  { id: "rsvp", path: "/rsvp", label: "Confirmar", title: "Confirmar asistencia" },
+  { id: "rsvp", path: "/rsvp", label: "RSVP", title: "RSVP" },
   { id: "viaje", path: "/viaje", label: "Viaje y alojamiento", title: "Viaje y alojamiento" },
   {
     id: "belleza",

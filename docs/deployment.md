@@ -50,7 +50,7 @@ npm run deploy   # manual alternative: astro build && wrangler deploy
 
 ## 3. Apply the remote migration
 
-The remote D1 stays empty until now. Apply the schema (0001–0004):
+The remote D1 stays empty until now. Apply the schema (0001–0005):
 
 ```bash
 npm run db:migrate:remote

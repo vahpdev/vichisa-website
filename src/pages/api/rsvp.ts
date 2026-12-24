@@ -33,6 +33,7 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
     invitationId,
     form?.get("attending") ?? null,
     form?.getAll("attendee") ?? [],
+    form?.get("dietaryNotes") ?? null,
   );
   if (!result.ok) return back({ error: result.error });
 

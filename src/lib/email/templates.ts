@@ -67,6 +67,7 @@ export interface RsvpEmailContent {
   kind: "nueva" | "actualizada" | "cancelada";
   attending: boolean;
   attendees: string[];
+  dietaryNotes: string | null;
 }
 
 const KIND_LABEL = {
@@ -147,7 +148,7 @@ export function rsvpGuestEmail(content: RsvpEmailContent): EmailContent {
   return { subject, html, text };
 }
 
-/** Couple notification: new answer, edit or cancellation, with the names. */
+/** Couple notification: names plus private dietary details for catering. */
 export function rsvpCoupleEmail(content: RsvpEmailContent): EmailContent {
   const answer = answerText(content);
   const subject = `${KIND_LABEL[content.kind]} · ${content.label}`;
@@ -155,12 +156,17 @@ export function rsvpCoupleEmail(content: RsvpEmailContent): EmailContent {
     `${KIND_LABEL[content.kind]}: ${content.label}`,
     "",
     answer,
+    ...(content.dietaryNotes ? ["", `Alergias e intolerancias: ${content.dietaryNotes}`] : []),
     "",
     "Panel: https://vichisa.com/admin",
   ].join("\n");
+  const dietaryNotesHtml = content.dietaryNotes
+    ? `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;"><strong>Alergias e intolerancias:</strong> ${escapeHtml(content.dietaryNotes).replace(/\r?\n/g, "<br>")}</p>`
+    : null;
   const html = shell(KIND_LABEL[content.kind], [
     `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;"><strong>${escapeHtml(content.label)}</strong></p>`,
     `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">${escapeHtml(answer)}</p>`,
+    ...(dietaryNotesHtml ? [dietaryNotesHtml] : []),
     `<p style="margin:0;font-size:14px;line-height:1.6;"><a href="https://vichisa.com/admin" style="color:#6b801c;">Abrir el panel</a></p>`,
   ]);
   return { subject, html, text };
