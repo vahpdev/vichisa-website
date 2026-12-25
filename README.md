@@ -3,9 +3,9 @@
 Private wedding website for **Isabel y Vicente** — 9 July 2027, Vigo.
 
 The site is invite-only: only email addresses registered in the guest list can
-sign in. Guests confirm attendance, dietary needs, drinks and song requests
-through the site, and the couple manages every response from a private admin
-panel. The site is in Spanish.
+sign in. Guests confirm attendance and dietary needs through the site, and the
+couple manages every response from a private admin panel. The site is in
+Spanish.
 
 ## Pages
 
@@ -82,10 +82,18 @@ the real Worker, the real middleware and a migrated local D1. Turnstile and
 Resend are stubbed in `tests/helpers.ts`; no network or secrets are needed.
 
 ```bash
-npm test            # build + 36 tests
+npm test            # build + the full suite
 npm run test:watch  # rebuild manually after changing src/
 ```
 
 Coverage: identical responses for known/unknown addresses, code expiry,
 single-use and attempt limits, replay, safe `next`, session revocation,
 deactivation, the admin gate and the security headers.
+
+## Handover
+
+[`docs/guia-novios.md`](docs/guia-novios.md) is the non-technical guide for the
+couple: how to sync the guest sheet, read and export the RSVPs, answer on
+someone's behalf, resend a login code, use invitation links and publish a text
+change. `docs/deployment.md` holds the production runbook and
+[`docs/database.md`](docs/database.md) the schema and SQL contracts.
