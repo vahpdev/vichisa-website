@@ -46,19 +46,27 @@ describe("admin manual RSVP entry", () => {
       invitation: "1",
       attending: "si",
       attendee: ["Ana", "Pedro"],
+      dietaryNotes: "Frutos secos",
     });
     expect(response.status).toBe(303);
     expect(response.headers.get("Location")).toBe("/admin/rsvp?invitacion=1&guardado=1");
 
     expect(
-      await env.DB.prepare("SELECT attending FROM rsvps WHERE invitation_id = 1").first(),
-    ).toEqual({ attending: 1 });
+      await env.DB.prepare(
+        "SELECT attending, dietary_notes FROM rsvps WHERE invitation_id = 1",
+      ).first(),
+    ).toEqual({ attending: 1, dietary_notes: "Frutos secos" });
     await vi.waitFor(() => expect(sentEmails).toHaveLength(2));
     expect(sentEmails[0]?.to).toEqual(["ana@example.com"]);
     expect(sentEmails[1]?.subject).toContain("Nueva respuesta");
 
     // Editing on someone's behalf replaces attendees and notifies once more.
-    await postAdminRsvp(cookie, { invitation: "1", attending: "si", attendee: ["Ana"] });
+    await postAdminRsvp(cookie, {
+      invitation: "1",
+      attending: "si",
+      attendee: ["Ana"],
+      dietaryNotes: "Lactosa",
+    });
     const { results } = await env.DB.prepare(
       "SELECT name FROM attendees WHERE invitation_id = 1",
     ).all<{ name: string }>();
@@ -67,7 +75,9 @@ describe("admin manual RSVP entry", () => {
 
     const page = await getPage("/admin/rsvp?invitacion=1", cookie);
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain("Familia Prueba");
+    const html = await page.text();
+    expect(html).toContain("Familia Prueba");
+    expect(html).toContain("Lactosa");
   });
 
   it("enforces the seat limit and rejects an unknown invitation", async () => {

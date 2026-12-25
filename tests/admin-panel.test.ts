@@ -12,6 +12,7 @@ async function seed(options: {
   active?: number;
   attending?: boolean | null;
   attendees?: string[];
+  dietaryNotes?: string;
 }): Promise<void> {
   await env.DB.prepare(
     "INSERT INTO invitations (id, label, max_seats, active, source_key) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -25,8 +26,10 @@ async function seed(options: {
     )
     .run();
   if (options.attending !== undefined && options.attending !== null) {
-    await env.DB.prepare("INSERT INTO rsvps (invitation_id, attending) VALUES (?1, ?2)")
-      .bind(options.id, options.attending ? 1 : 0)
+    await env.DB.prepare(
+      "INSERT INTO rsvps (invitation_id, attending, dietary_notes) VALUES (?1, ?2, ?3)",
+    )
+      .bind(options.id, options.attending ? 1 : 0, options.dietaryNotes ?? null)
       .run();
   }
   for (const name of options.attendees ?? []) {
@@ -38,7 +41,13 @@ async function seed(options: {
 
 describe("listRsvpOverview", () => {
   it("counts statuses, sums headcount and sorts pending first", async () => {
-    await seed({ id: 1, label: "Zeta Viene", attending: true, attendees: ["Zeta", "Compañero"] });
+    await seed({
+      id: 1,
+      label: "Zeta Viene",
+      attending: true,
+      attendees: ["Zeta", "Compañero"],
+      dietaryNotes: "Frutos secos",
+    });
     await seed({ id: 2, label: "Beta Pendiente" }); // no RSVP
     await seed({ id: 3, label: "Alfa No", attending: false });
     await seed({
@@ -62,6 +71,7 @@ describe("listRsvpOverview", () => {
     // Order: pendiente → sí → no.
     expect(overview.rows.map((r) => r.label)).toEqual(["Beta Pendiente", "Zeta Viene", "Alfa No"]);
     expect(overview.rows[1]?.attendees).toEqual(["Zeta", "Compañero"]);
+    expect(overview.rows[1]?.dietaryNotes).toBe("Frutos secos");
   });
 
   it("handles an empty guest list", async () => {
@@ -74,19 +84,25 @@ describe("listRsvpOverview", () => {
 
 describe("buildRsvpCsv", () => {
   it("emits a header, one row per invitation, CRLF, and escapes commas", async () => {
-    await seed({ id: 1, label: 'Núñez, "Los 4"', attending: true, attendees: ["María", "Pedro"] });
+    await seed({
+      id: 1,
+      label: 'Núñez, "Los 4"',
+      attending: true,
+      attendees: ["María", "Pedro"],
+      dietaryNotes: "Frutos secos, lactosa",
+    });
     await seed({ id: 2, label: "Ana Sola" });
     const csv = buildRsvpCsv(await listRsvpOverview(env.DB));
 
     const lines = csv.split("\r\n");
-    expect(lines[0]).toBe("Invitación,Estado,Plazas,Confirmados,Nombres");
+    expect(lines[0]).toBe("Invitación,Estado,Plazas,Confirmados,Nombres,Alergias e intolerancias");
     expect(csv.endsWith("\r\n")).toBe(true);
 
     const nunez = lines.find((l) => l.includes("Núñez"));
-    expect(nunez).toBe('"Núñez, ""Los 4""",Sí,2,2,María; Pedro');
+    expect(nunez).toBe('"Núñez, ""Los 4""",Sí,2,2,María; Pedro,"Frutos secos, lactosa"');
 
     const ana = lines.find((l) => l.includes("Ana Sola"));
-    expect(ana).toBe("Ana Sola,Pendiente,2,0,");
+    expect(ana).toBe("Ana Sola,Pendiente,2,0,,");
   });
 
   it("statusLabel maps the three states", () => {
@@ -98,7 +114,13 @@ describe("buildRsvpCsv", () => {
 
 describe("/admin panel", () => {
   it("shows the stats and rows to an admin", async () => {
-    await seed({ id: 1, label: "Familia Prueba", attending: true, attendees: ["María", "Pedro"] });
+    await seed({
+      id: 1,
+      label: "Familia Prueba",
+      attending: true,
+      attendees: ["María", "Pedro"],
+      dietaryNotes: "Frutos secos",
+    });
     await seed({ id: 2, label: "Ana Pendiente" });
     const cookie = await loginAs(ADMIN);
 
@@ -110,6 +132,8 @@ describe("/admin panel", () => {
     expect(html).toContain("1 de 2 invitaciones han respondido");
     expect(html).toContain("Familia Prueba");
     expect(html).toContain("María, Pedro");
+    expect(html).toContain("Alergias e intolerancias:");
+    expect(html).toContain("Frutos secos");
     expect(html).toContain("Ana Pendiente");
     expect(html).toContain("Pendiente");
     expect(html).toContain("/admin/export");
@@ -125,7 +149,13 @@ describe("/admin panel", () => {
 
 describe("/admin/export", () => {
   it("downloads the CSV for an admin", async () => {
-    await seed({ id: 1, label: "Familia Prueba", attending: true, attendees: ["María"] });
+    await seed({
+      id: 1,
+      label: "Familia Prueba",
+      attending: true,
+      attendees: ["María"],
+      dietaryNotes: "Sin gluten",
+    });
     const cookie = await loginAs(ADMIN);
 
     const response = await getPage("/admin/export", cookie);
@@ -135,8 +165,10 @@ describe("/admin/export", () => {
     expect(response.headers.get("Content-Disposition")).toContain("confirmaciones-");
 
     const body = await response.text();
-    expect(body.split("\r\n")[0]).toBe("Invitación,Estado,Plazas,Confirmados,Nombres");
-    expect(body).toContain("Familia Prueba,Sí,2,1,María");
+    expect(body.split("\r\n")[0]).toBe(
+      "Invitación,Estado,Plazas,Confirmados,Nombres,Alergias e intolerancias",
+    );
+    expect(body).toContain("Familia Prueba,Sí,2,1,María,Sin gluten");
   });
 
   it("forbids a guest and redirects an anonymous caller to login", async () => {

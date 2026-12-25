@@ -15,11 +15,18 @@ import type { RsvpState } from "./rsvp";
  */
 export type RsvpChangeKind = "nueva" | "actualizada" | "cancelada";
 
-/** The answer itself, canonicalized: order of the checked names is irrelevant. */
+/**
+ * The answer itself, canonicalized: checklist order is irrelevant and dietary
+ * edits count as real changes. The no-notes shape stays compatible with PP-16,
+ * so deploying this does not re-notify existing unchanged answers.
+ */
 export function rsvpFingerprint(state: RsvpState): string {
   if (state.attending === null) return "pendiente";
   if (state.attending === false) return "no";
-  return `si:${[...state.attendees].sort((a, b) => a.localeCompare(b, "es")).join("|")}`;
+  const attendees = [...state.attendees].sort((a, b) => a.localeCompare(b, "es")).join("|");
+  const dietaryNotes =
+    state.dietaryNotes === null ? "" : `|dieta:${JSON.stringify(state.dietaryNotes)}`;
+  return `si:${attendees}${dietaryNotes}`;
 }
 
 export function rsvpChangeKind(previous: RsvpState, next: RsvpState): RsvpChangeKind | null {
@@ -70,7 +77,13 @@ export async function notifyRsvpChange(
     .bind(invitationId)
     .first<{ label: string }>();
   const label = invitation?.label ?? "Invitación";
-  const content = { label, kind, attending: next.attending === true, attendees: next.attendees };
+  const content = {
+    label,
+    kind,
+    attending: next.attending === true,
+    attendees: next.attendees,
+    dietaryNotes: next.dietaryNotes,
+  };
 
   const { results } = await env.DB.prepare(
     "SELECT email FROM invitation_emails WHERE invitation_id = ?1 ORDER BY email",

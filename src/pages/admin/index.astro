@@ -85,6 +85,11 @@ const statusClass = (attending: boolean | null) =>
                 {row.attending === true && row.attendees.length > 0 && (
                   <span class="rsvp-names">{row.attendees.join(", ")}</span>
                 )}
+                {row.dietaryNotes && (
+                  <span class="rsvp-dietary">
+                    <strong>Alergias e intolerancias:</strong> {row.dietaryNotes}
+                  </span>
+                )}
               </div>
               <span class="rsvp-status">{statusLabel(row.attending)}</span>
             </li>
@@ -175,9 +180,14 @@ const statusClass = (attending: boolean | null) =>
     gap: 2px;
     min-width: 0;
   }
-  .rsvp-names {
+  .rsvp-names,
+  .rsvp-dietary {
     font-size: 0.88rem;
     color: var(--muted-ink, #6b7256);
+  }
+  .rsvp-dietary {
+    margin-top: 4px;
+    white-space: pre-wrap;
   }
   .rsvp-status {
     flex-shrink: 0;

@@ -12,6 +12,7 @@ export interface RsvpOverviewRow {
   /** true = sí · false = no · null = pendiente. */
   attending: boolean | null;
   attendees: string[];
+  dietaryNotes: string | null;
 }
 
 export interface RsvpOverview {
@@ -28,13 +29,20 @@ export interface RsvpOverview {
 export async function listRsvpOverview(db: D1Database): Promise<RsvpOverview> {
   const { results: invitations } = await db
     .prepare(
-      `SELECT i.id AS id, i.label AS label, i.max_seats AS maxSeats, r.attending AS attending
+      `SELECT i.id AS id, i.label AS label, i.max_seats AS maxSeats,
+              r.attending AS attending, r.dietary_notes AS dietaryNotes
          FROM invitations i
          LEFT JOIN rsvps r ON r.invitation_id = i.id
         WHERE i.active = 1`,
     )
     .bind()
-    .all<{ id: number; label: string; maxSeats: number; attending: number | null }>();
+    .all<{
+      id: number;
+      label: string;
+      maxSeats: number;
+      attending: number | null;
+      dietaryNotes: string | null;
+    }>();
 
   const { results: attendeeRows } = await db
     .prepare("SELECT invitation_id, name FROM attendees ORDER BY id")
@@ -54,6 +62,7 @@ export async function listRsvpOverview(db: D1Database): Promise<RsvpOverview> {
     maxSeats: inv.maxSeats,
     attending: inv.attending === null ? null : inv.attending === 1,
     attendees: attendeesByInvitation.get(inv.id) ?? [],
+    dietaryNotes: inv.dietaryNotes,
   }));
 
   // Pending first (they need a nudge), then sí, then no; alphabetical in each.
@@ -86,7 +95,7 @@ function csvField(value: string): string {
 
 /** One row per invitation; names joined with "; " so commas in names are safe. */
 export function buildRsvpCsv(overview: RsvpOverview): string {
-  const header = "Invitación,Estado,Plazas,Confirmados,Nombres";
+  const header = "Invitación,Estado,Plazas,Confirmados,Nombres,Alergias e intolerancias";
   const lines = overview.rows.map((row) =>
     [
       csvField(row.label),
@@ -94,6 +103,7 @@ export function buildRsvpCsv(overview: RsvpOverview): string {
       String(row.maxSeats),
       String(row.attendees.length),
       csvField(row.attendees.join("; ")),
+      csvField(row.dietaryNotes ?? ""),
     ].join(","),
   );
   // CRLF + trailing newline, matching what spreadsheets expect.

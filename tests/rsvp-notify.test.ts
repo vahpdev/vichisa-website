@@ -12,9 +12,9 @@ beforeEach(() => {
 });
 afterEach(() => restoreFetch());
 
-const PENDING: RsvpState = { attending: null, attendees: [] };
-const YES: RsvpState = { attending: true, attendees: ["Ana", "Pedro"] };
-const NO: RsvpState = { attending: false, attendees: [] };
+const PENDING: RsvpState = { attending: null, attendees: [], dietaryNotes: null };
+const YES: RsvpState = { attending: true, attendees: ["Ana", "Pedro"], dietaryNotes: null };
+const NO: RsvpState = { attending: false, attendees: [], dietaryNotes: null };
 
 async function seedInvitation(emails: string[] = ["ana@example.com", "pedro@example.com"]) {
   await env.DB.prepare(
@@ -31,15 +31,25 @@ describe("rsvp change detection", () => {
   it("classifies new, updated and cancelled answers and ignores no-ops", () => {
     expect(rsvpChangeKind(PENDING, YES)).toBe("nueva");
     expect(rsvpChangeKind(YES, NO)).toBe("cancelada");
-    expect(rsvpChangeKind(YES, { attending: true, attendees: ["Ana"] })).toBe("actualizada");
+    expect(rsvpChangeKind(YES, { attending: true, attendees: ["Ana"], dietaryNotes: null })).toBe(
+      "actualizada",
+    );
     expect(rsvpChangeKind(NO, YES)).toBe("actualizada");
     expect(rsvpChangeKind(YES, YES)).toBeNull();
   });
 
   it("treats a reordered checklist as the same answer", () => {
     expect(rsvpFingerprint(YES)).toBe(
-      rsvpFingerprint({ attending: true, attendees: ["Pedro", "Ana"] }),
+      rsvpFingerprint({ attending: true, attendees: ["Pedro", "Ana"], dietaryNotes: null }),
     );
+  });
+
+  it("treats dietary-only edits as changes and keeps the legacy no-notes fingerprint", () => {
+    const withNotes: RsvpState = { ...YES, dietaryNotes: "Frutos secos" };
+    expect(rsvpFingerprint(YES)).toBe("si:Ana|Pedro");
+    expect(rsvpChangeKind(YES, withNotes)).toBe("actualizada");
+    expect(rsvpChangeKind(withNotes, YES)).toBe("actualizada");
+    expect(rsvpChangeKind(withNotes, withNotes)).toBeNull();
   });
 });
 
@@ -59,7 +69,7 @@ describe("notifyRsvpChange", () => {
     await notifyRsvpChange(env, 1, YES, YES, false);
     expect(sentEmails).toHaveLength(2);
 
-    const edited: RsvpState = { attending: true, attendees: ["Ana"] };
+    const edited: RsvpState = { attending: true, attendees: ["Ana"], dietaryNotes: null };
     await notifyRsvpChange(env, 1, YES, edited, false);
     expect(sentEmails).toHaveLength(4);
     expect(sentEmails[3]?.subject).toContain("Respuesta actualizada");
@@ -84,13 +94,31 @@ describe("notifyRsvpChange", () => {
     expect(sentEmails[0]?.to).toEqual(["admin1@example.com", "admin2@example.com"]);
   });
 
+  it("includes dietary notes only in the couple's email and escapes their HTML", async () => {
+    await seedInvitation();
+    const withNotes: RsvpState = {
+      ...YES,
+      dietaryNotes: "Frutos secos\nLactosa <script>alert(1)</script>",
+    };
+    await notifyRsvpChange(env, 1, PENDING, withNotes, false);
+
+    expect(sentEmails).toHaveLength(2);
+    expect(sentEmails[0]?.text).not.toContain("Frutos secos");
+    expect(sentEmails[0]?.html).not.toContain("Frutos secos");
+    expect(sentEmails[1]?.text).toContain(
+      "Alergias e intolerancias: Frutos secos\nLactosa <script>alert(1)</script>",
+    );
+    expect(sentEmails[1]?.html).toContain("Frutos secos<br>Lactosa &lt;script&gt;");
+    expect(sentEmails[1]?.html).not.toContain("<script>alert(1)</script>");
+  });
+
   it("escapes invitation labels and names in the HTML bodies", async () => {
     await seedInvitation();
     await notifyRsvpChange(
       env,
       1,
       PENDING,
-      { attending: true, attendees: ["<img src=x onerror=alert(1)>"] },
+      { attending: true, attendees: ["<img src=x onerror=alert(1)>"], dietaryNotes: null },
       false,
     );
     expect(sentEmails[0]?.html).not.toContain("<img src=x");

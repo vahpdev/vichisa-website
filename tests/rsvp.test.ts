@@ -1,7 +1,7 @@
 import { env, SELF } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { parseAttendees, readRsvp, rsvpOpen, saveRsvp } from "../src/lib/rsvp";
+import { DIETARY_NOTES_MAX, parseAttendees, readRsvp, rsvpOpen, saveRsvp } from "../src/lib/rsvp";
 import { ADMIN, getPage, loginAs, mockOutbound, restoreFetch, type SentEmail } from "./helpers";
 
 // Saving an RSVP now also sends notifications (PP-16); keep Resend mocked.
@@ -37,10 +37,11 @@ async function seedInvitation(options: {
 /** Posts the RSVP form; supports repeated `attendee` values. */
 function postRsvp(
   cookie: string,
-  data: { attending?: string; attendees?: string[] },
+  data: { attending?: string; attendees?: string[]; dietaryNotes?: string },
 ): Promise<Response> {
   const params = new URLSearchParams();
   if (data.attending !== undefined) params.set("attending", data.attending);
+  if (data.dietaryNotes !== undefined) params.set("dietaryNotes", data.dietaryNotes);
   for (const name of data.attendees ?? []) params.append("attendee", name);
   return SELF.fetch("http://localhost/api/rsvp", {
     method: "POST",
@@ -55,6 +56,12 @@ async function attendingOf(invitationId: number): Promise<number | null> {
     .bind(invitationId)
     .first<{ attending: number }>();
   return row?.attending ?? null;
+}
+async function dietaryNotesOf(invitationId: number): Promise<string | null> {
+  const row = await env.DB.prepare("SELECT dietary_notes FROM rsvps WHERE invitation_id = ?1")
+    .bind(invitationId)
+    .first<{ dietary_notes: string | null }>();
+  return row?.dietary_notes ?? null;
 }
 async function attendeeNames(invitationId: number): Promise<string[]> {
   const { results } = await env.DB.prepare(
@@ -90,30 +97,43 @@ describe("rsvp lib", () => {
       guests: ["Ana", "Pedro"],
     });
 
-    expect(await readRsvp(env.DB, INVITATION)).toEqual({ attending: null, attendees: [] });
+    expect(await readRsvp(env.DB, INVITATION)).toEqual({
+      attending: null,
+      attendees: [],
+      dietaryNotes: null,
+    });
 
-    await saveRsvp(env.DB, INVITATION, true, ["Ana", "Pedro"]);
+    await saveRsvp(env.DB, INVITATION, true, ["Ana", "Pedro"], "Frutos secos");
     expect(await readRsvp(env.DB, INVITATION)).toEqual({
       attending: true,
       attendees: ["Ana", "Pedro"],
+      dietaryNotes: "Frutos secos",
     });
 
-    // Edit: only Ana comes now — one rsvps row, attendee list replaced.
-    await saveRsvp(env.DB, INVITATION, true, ["Ana"]);
-    expect(await readRsvp(env.DB, INVITATION)).toEqual({ attending: true, attendees: ["Ana"] });
+    // Edit: only Ana comes now — one rsvps row, attendee list and notes replaced.
+    await saveRsvp(env.DB, INVITATION, true, ["Ana"], "Lactosa");
+    expect(await readRsvp(env.DB, INVITATION)).toEqual({
+      attending: true,
+      attendees: ["Ana"],
+      dietaryNotes: "Lactosa",
+    });
     const { results } = await env.DB.prepare("SELECT COUNT(*) AS n FROM rsvps")
       .bind()
       .all<{ n: number }>();
     expect(results?.[0]?.n).toBe(1);
 
-    // Switch to "no": attendees cleared.
-    await saveRsvp(env.DB, INVITATION, false, []);
-    expect(await readRsvp(env.DB, INVITATION)).toEqual({ attending: false, attendees: [] });
+    // Switch to "no": attendees and dietary notes are cleared.
+    await saveRsvp(env.DB, INVITATION, false, [], "Frutos secos");
+    expect(await readRsvp(env.DB, INVITATION)).toEqual({
+      attending: false,
+      attendees: [],
+      dietaryNotes: null,
+    });
   });
 });
 
 describe("POST /api/rsvp", () => {
-  it("saves a 'sí' with the confirmed guests", async () => {
+  it("saves a 'sí' with the confirmed guests and dietary notes", async () => {
     await seedInvitation({
       email: GUEST,
       invitationId: INVITATION,
@@ -122,14 +142,19 @@ describe("POST /api/rsvp", () => {
     });
     const cookie = await loginAs(GUEST);
 
-    const response = await postRsvp(cookie, { attending: "si", attendees: ["Ana", "Pedro"] });
+    const response = await postRsvp(cookie, {
+      attending: "si",
+      attendees: ["Ana", "Pedro"],
+      dietaryNotes: "  Frutos secos y lactosa  ",
+    });
     expect(response.status).toBe(303);
     expect(response.headers.get("Location")).toBe("/rsvp?guardado=1");
     expect(await attendingOf(INVITATION)).toBe(1);
     expect(await attendeeNames(INVITATION)).toEqual(["Ana", "Pedro"]);
+    expect(await dietaryNotesOf(INVITATION)).toBe("Frutos secos y lactosa");
   });
 
-  it("saves a 'no' and clears any attendees", async () => {
+  it("saves a 'no' and clears attendees and dietary notes", async () => {
     await seedInvitation({
       email: GUEST,
       invitationId: INVITATION,
@@ -138,11 +163,16 @@ describe("POST /api/rsvp", () => {
     });
     const cookie = await loginAs(GUEST);
 
-    await postRsvp(cookie, { attending: "si", attendees: ["Ana"] });
-    const response = await postRsvp(cookie, { attending: "no" });
+    await postRsvp(cookie, {
+      attending: "si",
+      attendees: ["Ana"],
+      dietaryNotes: "Frutos secos",
+    });
+    const response = await postRsvp(cookie, { attending: "no", dietaryNotes: "Frutos secos" });
     expect(response.headers.get("Location")).toBe("/rsvp?guardado=1");
     expect(await attendingOf(INVITATION)).toBe(0);
     expect(await attendeeNames(INVITATION)).toEqual([]);
+    expect(await dietaryNotesOf(INVITATION)).toBeNull();
   });
 
   it("rejects a 'sí' with nobody selected", async () => {
@@ -160,6 +190,19 @@ describe("POST /api/rsvp", () => {
 
     const response = await postRsvp(cookie, { attending: "si", attendees: ["Ana", "Colado"] });
     expect(response.headers.get("Location")).toBe("/rsvp?error=plazas");
+    expect(await attendingOf(INVITATION)).toBeNull();
+  });
+
+  it("rejects dietary notes over the length limit", async () => {
+    await seedInvitation({ email: GUEST, invitationId: INVITATION, maxSeats: 1, guests: ["Ana"] });
+    const cookie = await loginAs(GUEST);
+
+    const response = await postRsvp(cookie, {
+      attending: "si",
+      attendees: ["Ana"],
+      dietaryNotes: "x".repeat(DIETARY_NOTES_MAX + 1),
+    });
+    expect(response.headers.get("Location")).toBe("/rsvp?error=alimentacion");
     expect(await attendingOf(INVITATION)).toBeNull();
   });
 
@@ -197,6 +240,9 @@ describe("GET /rsvp", () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain('name="attendee"');
+    expect(html).toContain('name="dietaryNotes"');
+    expect(html).toContain("¿Tienes alguna alergia o intolerancia?");
+    expect(html).toContain("<title>RSVP · Isabel y Vicente</title>");
     expect(html).toContain("Ana");
     expect(html).toContain("Pedro");
     expect(html).toContain("2"); // max_seats hint
@@ -210,12 +256,13 @@ describe("GET /rsvp", () => {
       guests: ["Ana", "Pedro"],
     });
     const cookie = await loginAs(GUEST);
-    await saveRsvp(env.DB, INVITATION, true, ["Ana"]);
+    await saveRsvp(env.DB, INVITATION, true, ["Ana"], "Frutos secos");
 
     const response = await getPage("/rsvp?guardado=1", cookie);
     const html = await response.text();
     expect(html).toContain("Respuesta guardada");
     expect(html).toContain("Ana");
+    expect(html).toContain("Frutos secos");
   });
 
   it("tells an admin without an invitation the page is for guests", async () => {

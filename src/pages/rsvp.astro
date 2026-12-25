@@ -20,6 +20,7 @@ let maxSeats = 1;
 let label = "";
 let attending: boolean | null = null;
 let savedAttendees: string[] = [];
+let dietaryNotes: string | null = null;
 
 if (invitationId !== null) {
   const invitation = await env.DB.prepare("SELECT label, max_seats FROM invitations WHERE id = ?1")
@@ -38,6 +39,7 @@ if (invitationId !== null) {
   const state = await readRsvp(env.DB, invitationId);
   attending = state.attending;
   savedAttendees = state.attendees;
+  dietaryNotes = state.dietaryNotes;
 }
 
 // The checklist is the imported guests, plus any confirmed name the import has
@@ -52,6 +54,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   asistencia: "Indica si podrás venir.",
   nadie: "Marca al menos una persona de tu invitación.",
   plazas: `Has marcado más personas de las plazas de tu invitación.`,
+  alimentacion: "La información sobre alergias o intolerancias es demasiado larga.",
   cerrado: "El plazo para confirmar asistencia ha terminado.",
   invitacion: "No encontramos tu invitación. Escríbenos y lo revisamos.",
   origen: "No se pudo guardar. Inténtalo de nuevo.",
@@ -60,10 +63,10 @@ const ERROR_MESSAGES: Record<string, string> = {
 const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.origen) : null;
 ---
 
-<BaseLayout page="rsvp" title="Confirmar asistencia">
+<BaseLayout page="rsvp" title="RSVP">
   <section class="page">
     <header class="head">
-      <p class="eyebrow">Confirmación</p>
+      <p class="eyebrow">RSVP</p>
       <h1>
         ¿<em>Vienes</em>?
       </h1>
@@ -149,10 +152,20 @@ const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.origen) : 
                 </label>
               ))}
             </div>
+            <label class="field" for="dietary-notes">
+              ¿Tienes alguna alergia o intolerancia?
+              <small>Opcional</small>
+              <textarea
+                id="dietary-notes"
+                name="dietaryNotes"
+                rows="3"
+                maxlength="2000"
+              >{dietaryNotes}</textarea>
+            </label>
           </fieldset>
 
           <button class="cta" type="submit">
-            Guardar respuesta
+            RSVP
           </button>
         </form>
       </>
