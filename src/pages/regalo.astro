@@ -1,7 +1,7 @@
 ---
 import Pager from "../components/Pager.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { IBAN } from "../config";
+import { CONTACT_EMAIL, IBAN, IBAN_PENDING } from "../config";
 ---
 
 <BaseLayout page="regalo" title="Regalo">
@@ -12,24 +12,84 @@ import { IBAN } from "../config";
         Su <em>regalo</em>
       </h1>
       <p class="msg">
-        No les pedimos nada: que estén con nosotros ese día es el mejor regalo que podemos tener.
-      </p>
-      <p class="msg muted">
-        Si aun así quieren ayudarnos a empezar nuestra vida juntos y a disfrutar de nuestra luna de
-        miel, aquí les dejamos nuestro número de cuenta.
+        Su presencia es lo más importante. Si quieren tener un detalle con nosotros, este es nuestro
+        número de cuenta BBVA.
       </p>
       <div class="iban">
         <span class="eyebrow">IBAN</span>
-        <code id="iban">{IBAN}</code>
-        <span class="who">Titulares: Isabel y Vicente</span>
-        <div class="row" style="justify-content: center">
-          <button class="cta ghost" type="button" id="copy-iban">
-            Copiar número de cuenta
-          </button>
-        </div>
-        <p class="muted" id="iban-msg" hidden></p>
+        {IBAN_PENDING ? (
+          <p class="pending">
+            El número de cuenta está pendiente: te lo enviaremos en cuanto lo recibamos. Si quieres
+            adelantarlo, escríbenos a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          </p>
+        ) : (
+          <>
+            <code id="iban">{IBAN}</code>
+            <span class="who">Titulares: Isabel y Vicente</span>
+            <div class="row" style="justify-content: center">
+              <button class="cta ghost" type="button" id="copy-iban">
+                Copiar número de cuenta
+              </button>
+            </div>
+            <p class="muted" id="iban-msg" hidden></p>
+          </>
+        )}
       </div>
       <p class="muted">Gracias de corazón.</p>
+    </div>
+
+    <div class="part">
+      <header class="head">
+        <p class="eyebrow">Dress code</p>
+        <h2 class="small">
+          <em>Formal</em>
+        </h2>
+      </header>
+
+      <div class="list">
+        <div class="item">
+          <div class="item-head">
+            <h3>Mujeres</h3>
+            <span class="tag">Vestido largo</span>
+          </div>
+          <p class="muted">
+            Paleta de colores reservada: blanco y similares. ¡Zapatos de cambio bienvenidos!
+          </p>
+        </div>
+        <div class="item">
+          <div class="item-head">
+            <h3>Hombres</h3>
+            <span class="tag">Traje</span>
+          </div>
+          <p class="muted">Paleta de colores reservada: blanco y similares.</p>
+        </div>
+      </div>
+
+      <p class="lead">
+        Parte de la celebración es en grama y hay una pequeña caminata, así que les recomendamos
+        tacón corrido o plataformas, nada de tacón de aguja. ¡Zapatos de cambio bienvenidos!
+      </p>
+
+      <div class="row">
+        <a
+          class="cta ghost"
+          href="https://pin.it/6YKAJVSTz"
+          target="_blank"
+          rel="noopener"
+          aria-label="Ideas para ellas (se abre en una pestaña nueva)"
+        >
+          Ideas para ellas
+        </a>
+        <a
+          class="cta ghost"
+          href="https://pin.it/uVmzZlOc7"
+          target="_blank"
+          rel="noopener"
+          aria-label="Ideas para ellos (se abre en una pestaña nueva)"
+        >
+          Ideas para ellos
+        </a>
+      </div>
     </div>
 
     <Pager current="regalo" />
