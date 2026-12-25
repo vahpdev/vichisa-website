@@ -1,0 +1,157 @@
+# Guía para Isabel y Vicente
+
+Todo lo que necesitáis para llevar la web sin ayuda de nadie. La web es
+**vichisa.com** y es privada: solo entran los invitados cuyo correo está en la
+hoja.
+
+Si algo falla o no os sale, escribidnos a **boda@vichisa.com** y lo arreglamos.
+
+## 1. Entrar al panel
+
+1. Entrad en <https://vichisa.com/login>.
+2. Escribid el correo que usasteis para la boda (el que está en `ADMIN_EMAILS`).
+3. Os llega un código de 6 dígitos por correo. Caduca en 10 minutos y solo se
+   puede usar una vez.
+4. Escribed el código y entráis. Si no os llega, mirad la carpeta de spam; si
+   sigue sin llegar, pedid otro código (se puede pedir las veces que necesitéis).
+
+**El panel tiene tres secciones:** Confirmaciones (quién viene), Sincronización
+(la lista de invitados) y los enlaces de utilidad.
+
+## 2. Ver quién viene
+
+En `/admin`, la sección **Confirmaciones** os lo dice todo:
+
+- **Confirmaciones** y **Pendientes**: cuántos han respondido, cuántos sí y
+  cuántos no.
+- Cada invitado aparece con su estado (Sí / No / Pendiente), los nombres de los
+  que vienen y, si lo han escrito, sus **alergias e intolerancias**.
+- **Descargar CSV** os baja la lista completa en una hoja de cálculo, con la
+  columna de alergias incluida. Es lo que os lleváis al catering.
+
+Los pendientes (quien aún no ha contestado) son los que necesitan un recordatorio.
+Podéis escribirles vosotros mismos, o pedirles que entren con su correo.
+
+## 3. Añadir un invitado
+
+La lista de invitados sale de **una hoja de cálculo de Google** que solo vosotros
+tenéis. Editad esa hoja y luego sincronizad (punto 4). Es la única forma: la web
+lee siempre de la hoja, así que lo que escribáis en la hoja es lo que vale.
+
+En la hoja, cada persona es una fila y las personas que comparten invitación
+comparten el mismo **ID**:
+
+```
+ID,Invitado,Correo,Plazas
+3,María Núñez,mar@example.com,4
+3,Pedro Núñez,,4
+```
+
+- **ID**: el número de la invitación. Las filas con el mismo ID son el mismo grupo.
+- **Invitado**: el nombre, como queréis que aparezca.
+- **Correo**: el email para entrar. Si lo dejáis vacío, esa persona no podrá
+  entrar por correo (pero podréis darle un enlace, punto 7).
+- **Plazas**: cuántas personas entran con esa invitación (4 en el ejemplo).
+
+## 4. Sincronizar la hoja
+
+En `/admin`, abajo del todo, botón **Sincronizar ahora**.
+
+- Si la hoja ha cambiado, os lo dice: "Invitados sincronizados correctamente".
+- Si no ha cambiado nada, avisa: "La hoja no ha cambiado". Es normal, se puede
+  pulsar sin miedo.
+- Si hay algún problema, os lo indica abajo: revisar las filas marcadas.
+
+La sincronización también se hace sola cada 6 horas, pero después de tocar la
+hoja pulsad el botón para no esperar.
+
+**Importante:** lo que se borra de la hoja no se borra de la web, se **desactiva**.
+La invitación deja de aparecer, pero sus respuestas se conservan por si
+queréis volver a activarla.
+
+## 5. Cambiar una respuesta
+
+Los invitados pueden cambiar su respuesta hasta el **15 de mayo de 2027**, y la
+web les avisa por correo cada vez que cambian algo.
+
+Si alguien os dice por teléfono o en persona que sí o que no, no hace falta que
+toquéis nada: responded vosotros desde **Responder por un invitado** (enlace
+arriba en el panel). Es la misma web, con las mismas validaciones, y se les
+envía el aviso por correo igual que si lo hubieran hecho ellos.
+
+Desde ahí también se rellena su **alergia o intolerancia**, que os llega a
+vosotros por correo (a ellos no, para que no se lo lleve el móvil a la mesa).
+
+## 6. Reenviar un código de acceso
+
+Si alguien no entra:
+
+1. Que entre en <https://vichisa.com/login> y pulse **Enviar código**.
+2. Os llega un código nuevo por correo (se puede pedir varias veces).
+3. El código anterior queda invalidado en cuanto se pide uno nuevo.
+
+Si el problema es que **ya no os llega ningún correo**, comprobad que la casilla
+no esté llena de spam, y si sigue igual, escribidnos.
+
+## 7. Invitados sin correo
+
+Para los invitados que no tienen email (o a quien prefieráis no darle el suyo),
+el panel tiene **Enlaces de invitación**:
+
+1. Elegid la invitación y pulsad **Crear enlace**.
+2. Os aparece el enlace **una sola vez**: copiádelo y envíaselo por el medio que
+   queráis (WhatsApp, mensaje…).
+3. Ese enlace abre su invitación directamente. Si se pierde o se filtra, cread
+   uno nuevo y revocad el viejo con **Revocar**: el enlace deja de funcionar al
+   instante y las sesiones que abrió también.
+
+## 8. Cambiar el número de cuenta
+
+El número de cuenta del apartado **Regalo** sale de `src/config.ts`. Cuando os
+lo den, se cambia ahí y se pone `IBAN_PENDING` en `false`; mientras tanto la web
+avisa de que está pendiente.
+
+Si queréis cambiarlo vosotros, es un cambio de una línea, pero necesita una
+_pull request_ como en el punto 9. Si solo os lo dan y no queréis tocar el
+repositorio, escríbenos y lo publicamos nosotros.
+
+## 9. Publicar un cambio en la web
+
+Los cambios de textos (nombres, horarios, direcciones, fotos) se hacen en
+GitHub y se publican solos al fusionar el cambio:
+
+1. Editáis el archivo (`src/pages/` tiene una página por sección).
+2. Abrís una rama, por ejemplo `mi-cambio`, y guardáis el cambio.
+3. Abrís una _pull request_ y la revisáis.
+4. Al fusionarla, la web se actualiza sola en unos minutos.
+
+Si es un cambio pequeño de texto, escribidnos y lo hacemos nosotros.
+
+Para textos que no van en la web pero sí en un correo (por ejemplo, la
+confirmación de asistencia), también escríbenos: se cambian en un archivo
+aparte.
+
+## 10. Checklist antes de la boda
+
+- [ ] La hoja de invitados está al día y la sincronización no da errores.
+- [ ] **Descargar CSV** y revisar la lista de confirmados y las alergias.
+- [ ] Comprobar con un invitado real que entra y que su respuesta aparece en el
+      panel.
+- [ ] Revisar que el número de cuenta está publicado (o avisar de que sigue
+      pendiente).
+- [ ] Copia de seguridad de la base de datos: `npm run db:backup` (guarda el
+      volcado en `backups/`, que no se sube al repositorio).
+- [ ] Revisar los textos de cada página una última vez.
+
+## 11. Si algo falla
+
+| Síntoma                               | Qué hacer                                                                                                                                      |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| No os llega el código                 | Pedid otro en `/login`. Si persiste, es probable que el correo esté en spam.                                                                   |
+| Un invitado no puede entrar           | Comprobad que su correo está exactamente en la hoja y que la invitación está activa. Si no tiene correo, usad un enlace de invitación.         |
+| La sincronización falla               | Revisad las filas que os marque el aviso (ID o nombre vacío, email inválido, plazas distintas entre filas del mismo grupo) y corregid la hoja. |
+| Un invitado no aparece                | Está desactivado (se borró de la hoja). Volved a añadirlo a la hoja y sincronizad.                                                             |
+| No os cuadra el número de confirmados | Comprobad que las **plazas** de cada invitación son las correctas en la hoja.                                                                  |
+
+Si nada de esto lo resuelve, escribidnos a **boda@vichisa.com** con lo que
+veáis en pantalla.
