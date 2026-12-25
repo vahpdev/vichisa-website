@@ -39,9 +39,14 @@ stays private). The code reads them identically from `env`.
 ## 2. Deploy + attach the domain
 
 Merging to `main` deploys and, because `wrangler.jsonc` declares the
-`vichisa.com` custom domain, attaches it. `www.vichisa.com` is handled by the
-existing redirect rule to the apex, not by the Worker. Set the secrets
-**before** merging so the site works on first deploy.
+`vichisa.com` custom domain, attaches it. Set the secrets **before** merging so
+the site works on first deploy.
+
+`www.vichisa.com` is **not** served and has **no DNS record** (NXDOMAIN). It is
+deliberately not listed in `wrangler.jsonc`: attaching it as a serving custom
+domain made the deploy fail (error 100117, existing DNS records). If the `www`
+variant is ever wanted, it needs a DNS record plus a Redirect Rule to the apex,
+configured in the Cloudflare dashboard — not a Worker route.
 
 ```bash
 git push   # then merge the PR on GitHub, or:
@@ -78,7 +83,8 @@ then log in and RSVP.
       without email; a revoked link stops working (PP-16).
 - [ ] A second sync on an unchanged sheet reports "no ha cambiado" (content-hash
       skip).
-- [ ] `https://www.vichisa.com` redirects to the apex.
+- [ ] `https://vichisa.com` (apex) serves the site. `www.vichisa.com` has no
+      DNS record on purpose; see section 2.
 
 ## Security checklist (the "revisión de seguridad")
 
