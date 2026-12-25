@@ -11,13 +11,14 @@ panel. The site is in Spanish.
 
 | Route      | Content                                       |
 | ---------- | --------------------------------------------- |
-| `/`        | Home — save-the-date, countdown, hashtag      |
+| `/`        | Home — save-the-date, countdown, RSVP CTA     |
 | `/boda`    | Ceremony, celebration, timeline and maps      |
 | `/rsvp`    | Attendance confirmation                       |
 | `/viaje`   | Airports, trains, hotels and the special rate |
 | `/belleza` | Hair and makeup                               |
 | `/vigo`    | Plans, beaches and restaurants                |
 | `/regalo`  | Gift details                                  |
+| `/faq`     | Frequently asked questions                    |
 | `/login`   | Email + 6-digit code                          |
 | `/admin`   | Private panel for the couple                  |
 

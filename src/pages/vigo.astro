@@ -109,6 +109,35 @@ import { telUri } from "../config";
         </h2>
       </header>
 
+      <p class="lead">
+        Nuestros sitios favoritos para comer, cafés de especialidad (muy nosotros) y cosas que ver.
+      </p>
+
+      <div class="note">
+        <ul class="maps">
+          <li>
+            <a
+              href="https://maps.app.goo.gl/6LoyccdAz6gKxemV9"
+              target="_blank"
+              rel="noopener"
+              aria-label="Lista de Vigo (se abre en una pestaña nueva)"
+            >
+              Lista de Vigo
+            </a>
+          </li>
+          <li>
+            <a
+              href="https://maps.app.goo.gl/DUF6adhokv2p71MUA"
+              target="_blank"
+              rel="noopener"
+              aria-label="Si quieren recorrer Galicia (se abre en una pestaña nueva)"
+            >
+              Si quieren recorrer Galicia
+            </a>
+          </li>
+        </ul>
+      </div>
+
       <div class="grid2">
         <div class="block">
           <p class="sub">Nuestros favoritos y sin complicaciones</p>
@@ -194,3 +223,18 @@ import { telUri } from "../config";
     <Pager current="vigo" />
   </section>
 </BaseLayout>
+
+<style>
+  .maps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .maps a {
+    color: var(--olive-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

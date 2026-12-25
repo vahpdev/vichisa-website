@@ -2,7 +2,6 @@
 import Countdown from "../components/Countdown.astro";
 import Pager from "../components/Pager.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { HASHTAG } from "../config";
 ---
 
 <BaseLayout page="inicio" title="Inicio">
@@ -10,18 +9,14 @@ import { HASHTAG } from "../config";
     <div class="hero">
       <span class="motif" role="img" aria-label="Alga, motivo de la boda"></span>
       <h1 class="names">Isabel y Vicente</h1>
-      <p class="slogan">Del Caribe al Atlántico</p>
       <div class="hero-meta">
         <span>09 de julio de 2027</span>
         <span>Vigo, Pontevedra</span>
       </div>
       <Countdown />
       <a class="cta" href="/rsvp">
-        Confirmar asistencia
+        RSVP
       </a>
-      <p class="hashtag">
-        Compartan sus fotos con <b>{HASHTAG}</b>
-      </p>
     </div>
     <div class="quick">
       <a href="/boda">

@@ -66,11 +66,11 @@ import { telUri } from "../config";
         </div>
         <div class="item">
           <div class="item-head">
-            <h3>En coche</h3>
+            <h3>En carro</h3>
             <span class="tag">Aparcamiento en el pazo</span>
           </div>
           <p class="muted">
-            Puedes dejar el coche en el propio pazo. Si bebes, vuelve en taxi (te lo piden en
+            Puedes dejar el carro en el propio pazo. Si bebes, vuelve en taxi (te lo piden en
             recepción) y recógelo al día siguiente.
           </p>
         </div>
@@ -86,13 +86,21 @@ import { telUri } from "../config";
       </header>
 
       <div class="note">
-        <strong>Tarifa especial en Pazo Los Escudos.</strong> Escribe o llama al hotel y di que vas
-        a la boda de Isabel y Vicente: te darán una tarifa especial con desayuno incluido.
-        <br />
-        <a class="num" href={telUri("+34 986 820 820")}>
-          +34 986 820 820
-        </a>{" "}
-        ·<a href="mailto:reservas@pazolosescudos.com">reservas@pazolosescudos.com</a>
+        <strong>Conseguimos descuentos en dos hoteles cerca de la boda:</strong>
+        <ul class="discounts">
+          <li>
+            <strong>Attica21 Vigo:</strong> tarifa especial para nuestros invitados. Reservas en{" "}
+            <a href="mailto:info.vigo@attica21hotels.com">info.vigo@attica21hotels.com</a> o al{" "}
+            <a class="num" href={telUri("+34 986 46 21 21")}>
+              986 46 21 21
+            </a>
+            , con la referencia “BODA ISABEL Y VICENTE nº 7547”.
+          </li>
+          <li>
+            <strong>Eurostars Mar de Vigo:</strong> 15 % de descuento con el código: <b>ISAYVICE</b>{" "}
+            - Válido desde hoy hasta el 08/06/2027.
+          </li>
+        </ul>
       </div>
 
       <p class="lead">
@@ -124,18 +132,23 @@ import { telUri } from "../config";
             <div class="item">
               <div class="item-head">
                 <h3>Attica21 Vigo</h3>
-                <span class="tag">4★ · Samil</span>
+                <span class="tag">4★ · Samil · Tarifa especial</span>
               </div>
               <p class="muted">
-                Frente a la playa de Samil, con piscina de temporada. Muy cerca del pazo.
+                Frente a la playa de Samil, con piscina de temporada. Muy cerca del pazo. Tarifa
+                especial para nuestros invitados: reserva con la referencia “BODA ISABEL Y VICENTE
+                nº 7547”.
               </p>
             </div>
             <div class="item">
               <div class="item-head">
                 <h3>Eurostars Mar de Vigo</h3>
-                <span class="tag">4★ · Beiramar</span>
+                <span class="tag">4★ · Beiramar · 15 % de descuento</span>
               </div>
-              <p class="muted">Primera línea de mar, cerca del puerto y del casco viejo.</p>
+              <p class="muted">
+                Primera línea de mar, cerca del puerto y del casco viejo. 15 % de descuento con el
+                código ISAYVICE, válido hasta el 08/06/2027.
+              </p>
             </div>
           </div>
         </div>
