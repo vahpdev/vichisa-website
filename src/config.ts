@@ -27,7 +27,7 @@ export function telUri(phone: string): string {
 }
 
 /** Palette keys; each maps to a `:root[data-page="…"]` block in tokens.css. */
-export type PageId = "inicio" | "boda" | "rsvp" | "viaje" | "belleza" | "vigo" | "regalo";
+export type PageId = "inicio" | "boda" | "rsvp" | "viaje" | "belleza" | "vigo" | "regalo" | "faq";
 
 export interface RouteInfo {
   id: PageId;
@@ -51,6 +51,7 @@ export const ROUTES: readonly RouteInfo[] = [
   },
   { id: "vigo", path: "/vigo", label: "Descubre Vigo", title: "Descubre Vigo" },
   { id: "regalo", path: "/regalo", label: "Regalo", title: "Regalo" },
+  { id: "faq", path: "/faq", label: "Dudas", title: "Preguntas frecuentes" },
 ];
 
 /** Normalizes a URL path so "/" and "/boda/" compare equal to their route. */
