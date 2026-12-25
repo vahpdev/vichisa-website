@@ -1,0 +1,98 @@
+---
+import Pager from "../components/Pager.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { CONTACT_EMAIL } from "../config";
+
+interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+// PP-39 · the couple's approved wording, kept verbatim.
+const faqs: FaqItem[] = [
+  {
+    question: "¿Cómo confirmo mi asistencia?",
+    answer: "En la sección RSVP de esta web.",
+  },
+  {
+    question: "¿Dónde nos recomiendan hospedarnos?",
+    answer:
+      "En la sección Dónde quedarse tienes los hoteles con descuento para nuestros invitados.",
+  },
+  {
+    question: "¿Cuál es el aeropuerto recomendado?",
+    answer:
+      "El de Vigo es el más cercano. También están los de Santiago de Compostela (a 1 hora y media) y Oporto (a 1 hora y media o 2 horas), que suelen tener más vuelos.",
+  },
+  {
+    question: "¿Qué clima podemos esperar?",
+    answer:
+      "Julio en Vigo suele ser agradable, aunque a veces puede hacer un poco de calor. Más cerca de la fecha les contamos. En la noche suele refrescar, así que una chaqueta ligera o un chal nunca sobran.",
+  },
+  {
+    question: "¿Qué tipo de zapatos recomiendan?",
+    answer:
+      "Parte de la celebración es en grama y hay una pequeña caminata, así que mejor tacón corrido o plataformas, nada de tacón de aguja. ¡Zapatos de cambio bienvenidos!",
+  },
+  {
+    question: "¿Cómo informo alergias o restricciones alimentarias?",
+    answer: "En el formulario RSVP hay un espacio para eso.",
+  },
+  {
+    question: "¿Puedo llevar a un acompañante?",
+    answer:
+      "A menos que tu invitación indique que tienes un +1, contamos solo contigo para esta ocasión tan especial.",
+  },
+  {
+    question: "¿Cómo vamos de la iglesia a la celebración?",
+    answer: "Caminando, está a 3 minutos.",
+  },
+  {
+    question: "¿Vienes en carro?",
+    answer:
+      "Puedes estacionar en el Pazo e ir caminando a la iglesia, a unos 3 minutos, o en el parking justo frente a la iglesia. Si te pasas, no manejes: en recepción te ayudan a pedir un taxi.",
+  },
+  {
+    question: "¿Hasta qué hora es la fiesta?",
+    answer: "Hasta las 3:30 am.",
+  },
+  {
+    question: "¿Habrá preboda o postboda?",
+    answer: "La estamos preparando. Pronto les contamos.",
+  },
+];
+---
+
+<BaseLayout page="faq" title="Preguntas frecuentes">
+  <section class="page">
+    <header class="head">
+      <p class="eyebrow">Dudas</p>
+      <h1>
+        Preguntas <em>frecuentes</em>
+      </h1>
+    </header>
+
+    <p class="lead">
+      Aquí resolvemos las dudas que más nos habéis hecho. Si la vuestra no está aquí, escribidnos y
+      os ayudamos.
+    </p>
+
+    <div class="list">
+      {faqs.map((faq) => (
+        <div class="item">
+          <div class="item-head">
+            <h3>{faq.question}</h3>
+          </div>
+          <p class="muted">{faq.answer}</p>
+        </div>
+      ))}
+    </div>
+
+    <div class="note">
+      <strong>¿Otra duda?</strong> Escríbenos, con gusto te ayudamos.{" "}
+      <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+    </div>
+
+    <Pager current="faq" />
+  </section>
+</BaseLayout>

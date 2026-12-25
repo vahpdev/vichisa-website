@@ -27,7 +27,7 @@ afterEach(() => restoreFetch());
 
 describe("session gate", () => {
   it("redirects anonymous visitors to /login without leaking page content", async () => {
-    for (const path of ["/", "/boda", "/rsvp", "/viaje", "/belleza", "/vigo", "/regalo"]) {
+    for (const path of ["/", "/boda", "/rsvp", "/viaje", "/belleza", "/vigo", "/regalo", "/faq"]) {
       const response = await getPage(path);
       expect(response.status, path).toBe(303);
       expect(response.headers.get("Location"), path).toBe(

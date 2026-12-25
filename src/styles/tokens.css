@@ -124,3 +124,7 @@
   --bg: #f3f1e6;
   --surface: #ffffff;
 }
+:root[data-page="faq"] {
+  --bg: #f3f1e6;
+  --surface: #ffffff;
+}
