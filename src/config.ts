@@ -1,7 +1,8 @@
 /**
  * Single source of truth for wedding constants and the route map.
  * Placeholders (phones, IBAN) stay as in the prototype until the couple
- * supplies final values.
+ * supplies final values; the IBAN one is flagged with IBAN_PENDING so the
+ * page never shows a fake-looking account number.
  */
 
 /** Wedding date/time, Europe/Madrid. Ceremony starts at 17:00. */
@@ -18,8 +19,14 @@ export const PHONE_ISABEL = "+34 654 96 17 67";
 export const PHONE_VICENTE = "+34 654 20 41 80";
 export const HASHTAG = "#LaVichisa";
 
-/** Placeholder until the couple supplies the real account number. */
+/**
+ * The BBVA account number. Still a placeholder: the couple has not sent the
+ * real one, so the page says so instead of showing a fake-looking IBAN.
+ */
 export const IBAN = "ES00 0000 0000 0000 0000 0000";
+
+/** True while the account number is still the placeholder (PP-37). */
+export const IBAN_PENDING = true;
 
 /** Returns a `tel:` URI for a phone number, stripping spaces and non-digits. */
 export function telUri(phone: string): string {
