@@ -72,6 +72,41 @@ describe("rsvp change detection", () => {
     expect(rsvpChangeKind(withNotes, YES)).toBe("actualizada");
     expect(rsvpChangeKind(withNotes, withNotes)).toBeNull();
   });
+
+  /**
+   * PP-45 · the regression this ticket exists for. Without the extra fields
+   * in the fingerprint, a guest who changes only their drink, song or message
+   * would save silently and no mail would go out — with no error anywhere.
+   */
+  it("treats a drinks, song or message edit as a change", () => {
+    const drinks: RsvpState = { ...YES, drinks: "Vino" };
+    const song: RsvpState = { ...YES, song: "Dancing Queen" };
+    const message: RsvpState = { ...YES, message: "¡Con ganas!" };
+
+    expect(rsvpChangeKind(YES, drinks)).toBe("actualizada");
+    expect(rsvpChangeKind(YES, song)).toBe("actualizada");
+    expect(rsvpChangeKind(YES, message)).toBe("actualizada");
+
+    expect(rsvpChangeKind(drinks, YES)).toBe("actualizada");
+    expect(rsvpChangeKind(song, YES)).toBe("actualizada");
+    expect(rsvpChangeKind(message, YES)).toBe("actualizada");
+
+    // And the same answer twice is still a no-op.
+    expect(rsvpChangeKind(drinks, drinks)).toBeNull();
+    expect(rsvpChangeKind(song, song)).toBeNull();
+    expect(rsvpChangeKind(message, message)).toBeNull();
+  });
+
+  it("keeps the PP-16 fingerprint for an answer without the extra fields", () => {
+    // The rows already in rsvps_notifications hold this exact string. If the
+    // fingerprint changed shape, deploying would re-notify every invitation
+    // that had already replied.
+    expect(rsvpFingerprint(YES)).toBe("si:Ana|Pedro");
+    expect(rsvpFingerprint({ ...YES, drinks: null, song: null, message: null })).toBe("si:Ana|Pedro");
+
+    // The extra fields only extend it when they carry a value.
+    expect(rsvpFingerprint({ ...YES, drinks: "Vino" })).toBe('si:Ana|Pedro|bebidas:"Vino"');
+  });
 });
 
 describe("notifyRsvpChange", () => {
@@ -145,5 +180,64 @@ describe("notifyRsvpChange", () => {
     expect(sentEmails[0]?.html).not.toContain("<img src=x");
     expect(sentEmails[0]?.html).toContain("&lt;img src=x");
     expect(sentEmails[0]?.html).toContain("Pareja &lt;Prueba&gt;");
+  });
+
+  /**
+   * PP-45 · the end-to-end version of the regression: a guest who changes
+   * only their drink must produce a real mail, not silence.
+   */
+  it("emails the couple when only the drinks change", async () => {
+    await seedInvitation();
+    const withDrinks: RsvpState = { ...YES, drinks: "Vino" };
+
+    await notifyRsvpChange(env, 1, PENDING, withDrinks, false);
+    expect(sentEmails).toHaveLength(2);
+
+    // Same answer again: nothing new.
+    await notifyRsvpChange(env, 1, withDrinks, withDrinks, false);
+    expect(sentEmails).toHaveLength(2);
+
+    // Only the drink changes: that IS news.
+    await notifyRsvpChange(env, 1, withDrinks, { ...withDrinks, drinks: "Cerveza" }, false);
+    expect(sentEmails).toHaveLength(4);
+    expect(sentEmails[3]?.subject).toContain("Respuesta actualizada");
+    expect(sentEmails[3]?.text).toContain("Bebidas: Cerveza");
+  });
+
+  it("carries the drinks, song and message in the couple's email only", async () => {
+    await seedInvitation();
+    const full: RsvpState = {
+      ...YES,
+      drinks: "Vino, Cerveza",
+      song: "Dancing Queen",
+      message: "¡Con ganas!",
+    };
+    await notifyRsvpChange(env, 1, PENDING, full, false);
+
+    // The guest's own email stays concise.
+    expect(sentEmails[0]?.text).not.toContain("Dancing Queen");
+
+    // The couple's email carries everything the kitchen and the DJ need.
+    expect(sentEmails[1]?.text).toContain("Bebidas: Vino, Cerveza");
+    expect(sentEmails[1]?.text).toContain("Canción: Dancing Queen");
+    expect(sentEmails[1]?.text).toContain("Mensaje: ¡Con ganas!");
+    expect(sentEmails[1]?.html).toContain("<strong>Bebidas:</strong>");
+    expect(sentEmails[1]?.html).toContain("<strong>Canción:</strong>");
+    expect(sentEmails[1]?.html).toContain("<strong>Mensaje:</strong>");
+  });
+
+  it("escapes the song and the message in the couple's HTML", async () => {
+    await seedInvitation();
+    await notifyRsvpChange(
+      env,
+      1,
+      PENDING,
+      { ...YES, song: "<script>alert(1)</script>", message: "<img src=x onerror=alert(1)>" },
+      false,
+    );
+    expect(sentEmails[1]?.html).not.toContain("<script>alert(1)</script>");
+    expect(sentEmails[1]?.html).not.toContain("<img src=x");
+    expect(sentEmails[1]?.html).toContain("&lt;script&gt;");
+    expect(sentEmails[1]?.html).toContain("&lt;img src=x");
   });
 });
