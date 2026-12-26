@@ -90,23 +90,6 @@ Coverage: identical responses for known/unknown addresses, code expiry,
 single-use and attempt limits, replay, safe `next`, session revocation,
 deactivation, the admin gate and the security headers.
 
-## Accessibility
-
-Both scans need a running server (`npm run preview` or `wrangler dev`) and use
-axe over the WCAG 2.1 A/AA tags; they fail on any serious or critical
-violation.
-
-```bash
-npm run a11y        # the public routes
-npm run a11y:auth   # the pages behind the session gate
-```
-
-`scripts/a11y-scan.js` covers the public routes, but every guest page
-redirects to `/login`, so the RSVP form was never actually audited.
-`scripts/a11y-scan-auth.js` seeds a known login code in the **local** D1 and
-logs in through the real flow, so the guest pages, the admin panel and the
-manual RSVP form are checked too.
-
 ## Handover
 
 [`docs/guia-novios.md`](docs/guia-novios.md) is the non-technical guide for the

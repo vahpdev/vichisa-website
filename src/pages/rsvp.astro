@@ -1,12 +1,9 @@
 ---
 import Pager from "../components/Pager.astro";
-import PillGroup from "../components/PillGroup.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { CONTACT_EMAIL } from "../config";
 import { getEnv } from "../lib/env";
 import { readRsvp, rsvpOpen } from "../lib/rsvp";
-import { parseDietaryNotes } from "../lib/rsvp-diet";
-import { dietaryGroups, drinkGroup, splitDrinks } from "../lib/rsvp-options";
 
 // Session-gated by the middleware; only guests with an invitation can RSVP.
 // The invitation comes from the session itself, so email and link logins agree.
@@ -24,9 +21,6 @@ let label = "";
 let attending: boolean | null = null;
 let savedAttendees: string[] = [];
 let dietaryNotes: string | null = null;
-let savedDrinks: string | null = null;
-let savedSong: string | null = null;
-let savedMessage: string | null = null;
 
 if (invitationId !== null) {
   const invitation = await env.DB.prepare("SELECT label, max_seats FROM invitations WHERE id = ?1")
@@ -46,9 +40,6 @@ if (invitationId !== null) {
   attending = state.attending;
   savedAttendees = state.attendees;
   dietaryNotes = state.dietaryNotes;
-  savedDrinks = state.drinks;
-  savedSong = state.song;
-  savedMessage = state.message;
 }
 
 // The checklist is the imported guests, plus any confirmed name the import has
@@ -59,21 +50,11 @@ for (const name of savedAttendees) {
 }
 const isChecked = (name: string) => (attending === true ? savedAttendees.includes(name) : true);
 
-// The stored dietary answer is pill lines plus free text; the form needs them apart.
-const dietary = parseDietaryNotes(dietaryNotes);
-
-// The drinks are stored as one list: the pills first, then the free-text
-// "otra marca o copa". The form needs them apart again.
-const drinkSplit = splitDrinks(savedDrinks);
-
 const ERROR_MESSAGES: Record<string, string> = {
   asistencia: "Indica si podrás venir.",
   nadie: "Marca al menos una persona de tu invitación.",
   plazas: `Has marcado más personas de las plazas de tu invitación.`,
   alimentacion: "La información sobre alergias o intolerancias es demasiado larga.",
-  bebidas: "La lista de bebidas es demasiado larga.",
-  cancion: "El nombre de la canción es demasiado largo.",
-  mensaje: "El mensaje es demasiado largo.",
   cerrado: "El plazo para confirmar asistencia ha terminado.",
   invitacion: "No encontramos tu invitación. Escríbenos y lo revisamos.",
   origen: "No se pudo guardar. Inténtalo de nuevo.",
@@ -171,65 +152,17 @@ const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.origen) : 
                 </label>
               ))}
             </div>
-
-            <div class="diet">
-              {dietaryGroups(dietary).map((group) => (
-                <PillGroup group={group} />
-              ))}
-
-              <label class="field" for="dietary-details">
-                Detalles
-                <small>
-                  De quién es cada una y si es grave (por ejemplo, contaminación cruzada)
-                </small>
-                <textarea
-                  id="dietary-details"
-                  name="dietaryDetails"
-                  rows="3"
-                  maxlength="2000"
-                >{dietary.details}</textarea>
-              </label>
-            </div>
-
-            <PillGroup group={drinkGroup(drinkSplit.pills)} />
-
-            <label class="field" for="drinks-other">
-              ¿Alguna marca o copa favorita para la barra libre?
+            <label class="field" for="dietary-notes">
+              ¿Tienes alguna alergia o intolerancia?
               <small>Opcional</small>
-              <input
-                type="text"
-                id="drinks-other"
-                name="drinksOther"
-                maxlength="500"
-                placeholder="Ej. gin-tonic con Nordés"
-                value={drinkSplit.other}
-              />
-            </label>
-
-            <label class="field" for="song">
-              Una canción que no puede faltar
-              <small>Opcional</small>
-              <input
-                type="text"
-                id="song"
-                name="song"
-                maxlength="200"
-                placeholder="Artista – canción"
-                value={savedSong ?? ""}
-              />
+              <textarea
+                id="dietary-notes"
+                name="dietaryNotes"
+                rows="3"
+                maxlength="2000"
+              >{dietaryNotes}</textarea>
             </label>
           </fieldset>
-
-          <label class="field" for="message">
-            Mensaje para los novios
-            <small>Opcional</small>
-            <textarea
-              id="message"
-              name="message"
-              rows="3"
-              maxlength="2000"
-            >{savedMessage ?? ""}</textarea>
-          </label>
 
           <button class="cta" type="submit">
             RSVP
@@ -252,27 +185,5 @@ const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.origen) : 
   }
   document.querySelectorAll('input[name="attending"]').forEach((input) => {
     input.addEventListener("change", toggleSiBlock);
-  });
-
-  // "Sin restricciones" clears the other options of its group, and picking any
-  // other option clears it. Purely cosmetic: the server stores whatever is
-  // ticked, so the form also works without this script.
-  document.querySelectorAll<HTMLElement>("[data-pill-group]").forEach((group) => {
-    const exclusive = group.dataset.exclusive ?? "";
-    if (exclusive === "") return;
-    const boxes = Array.from(group.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
-    const none = boxes.find((box) => box.value === exclusive);
-    boxes.forEach((box) => {
-      box.addEventListener("change", () => {
-        if (!box.checked) return;
-        if (box === none) {
-          boxes.forEach((other) => {
-            if (other !== none) other.checked = false;
-          });
-        } else if (none) {
-          none.checked = false;
-        }
-      });
-    });
   });
 </script>

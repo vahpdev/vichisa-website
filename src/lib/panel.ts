@@ -13,12 +13,6 @@ export interface RsvpOverviewRow {
   attending: boolean | null;
   attendees: string[];
   dietaryNotes: string | null;
-  /** The drinks the guest picked (PP-43). */
-  drinks: string | null;
-  /** The song they asked for (PP-43). */
-  song: string | null;
-  /** The message they wrote (PP-43). */
-  message: string | null;
 }
 
 export interface RsvpOverview {
@@ -36,8 +30,7 @@ export async function listRsvpOverview(db: D1Database): Promise<RsvpOverview> {
   const { results: invitations } = await db
     .prepare(
       `SELECT i.id AS id, i.label AS label, i.max_seats AS maxSeats,
-              r.attending AS attending, r.dietary_notes AS dietaryNotes,
-              r.drinks AS drinks, r.song AS song, r.message AS message
+              r.attending AS attending, r.dietary_notes AS dietaryNotes
          FROM invitations i
          LEFT JOIN rsvps r ON r.invitation_id = i.id
         WHERE i.active = 1`,
@@ -49,9 +42,6 @@ export async function listRsvpOverview(db: D1Database): Promise<RsvpOverview> {
       maxSeats: number;
       attending: number | null;
       dietaryNotes: string | null;
-      drinks: string | null;
-      song: string | null;
-      message: string | null;
     }>();
 
   const { results: attendeeRows } = await db
@@ -73,9 +63,6 @@ export async function listRsvpOverview(db: D1Database): Promise<RsvpOverview> {
     attending: inv.attending === null ? null : inv.attending === 1,
     attendees: attendeesByInvitation.get(inv.id) ?? [],
     dietaryNotes: inv.dietaryNotes,
-    drinks: inv.drinks,
-    song: inv.song,
-    message: inv.message,
   }));
 
   // Pending first (they need a nudge), then sí, then no; alphabetical in each.
@@ -108,17 +95,7 @@ function csvField(value: string): string {
 
 /** One row per invitation; names joined with "; " so commas in names are safe. */
 export function buildRsvpCsv(overview: RsvpOverview): string {
-  const header = [
-    "Invitación",
-    "Estado",
-    "Plazas",
-    "Confirmados",
-    "Nombres",
-    "Alergias e intolerancias",
-    "Bebidas",
-    "Canción",
-    "Mensaje",
-  ].join(",");
+  const header = "Invitación,Estado,Plazas,Confirmados,Nombres,Alergias e intolerancias";
   const lines = overview.rows.map((row) =>
     [
       csvField(row.label),
@@ -127,9 +104,6 @@ export function buildRsvpCsv(overview: RsvpOverview): string {
       String(row.attendees.length),
       csvField(row.attendees.join("; ")),
       csvField(row.dietaryNotes ?? ""),
-      csvField(row.drinks ?? ""),
-      csvField(row.song ?? ""),
-      csvField(row.message ?? ""),
     ].join(","),
   );
   // CRLF + trailing newline, matching what spreadsheets expect.

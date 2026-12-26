@@ -76,6 +76,5 @@ run it by hand, call `cleanupExpired(env.DB)` from a Worker context.
   - **Sincronizar ahora** re-imports the sheet (or reports "no ha cambiado").
   - A guest can log in, submit and edit an RSVP; it shows in the panel and the
     **Descargar CSV** export.
-  - `https://vichisa.com` (apex) serves the site. `www.vichisa.com` has no DNS
-    record on purpose; see `docs/deployment.md` section 2.
+  - `https://www.vichisa.com` redirects to the apex.
 - `npm run db:backup` after the final pre-wedding import, stored safely.

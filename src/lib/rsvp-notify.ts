@@ -17,18 +17,8 @@ export type RsvpChangeKind = "nueva" | "actualizada" | "cancelada";
 
 /**
  * The answer itself, canonicalized: checklist order is irrelevant and dietary
- * edits count as real changes.
- *
- * PP-43 added drinks, song and message. They have to be part of the
- * fingerprint, or a guest who changes only their drink would save silently
- * and no mail would go out — the failure mode is invisible, so it has to be
- * covered by a test (see `tests/rsvp-notify.test.ts`).
- *
- * Backward compatibility matters too: the rows already in `rsvps_notifications`
- * hold the PP-16 fingerprint (`si:Ana|Pedro`, no notes). The new parts are
- * appended only when they carry a value, so an answer without them keeps its
- * PP-16 shape byte for byte and deploying this does not re-notify everyone
- * who already replied.
+ * edits count as real changes. The no-notes shape stays compatible with PP-16,
+ * so deploying this does not re-notify existing unchanged answers.
  */
 export function rsvpFingerprint(state: RsvpState): string {
   if (state.attending === null) return "pendiente";
@@ -36,19 +26,7 @@ export function rsvpFingerprint(state: RsvpState): string {
   const attendees = [...state.attendees].sort((a, b) => a.localeCompare(b, "es")).join("|");
   const dietaryNotes =
     state.dietaryNotes === null ? "" : `|dieta:${JSON.stringify(state.dietaryNotes)}`;
-
-  const extras: string[] = [];
-  if (state.drinks !== null && state.drinks !== "") {
-    extras.push(`|bebidas:${JSON.stringify(state.drinks)}`);
-  }
-  if (state.song !== null && state.song !== "") {
-    extras.push(`|cancion:${JSON.stringify(state.song)}`);
-  }
-  if (state.message !== null && state.message !== "") {
-    extras.push(`|mensaje:${JSON.stringify(state.message)}`);
-  }
-
-  return `si:${attendees}${dietaryNotes}${extras.join("")}`;
+  return `si:${attendees}${dietaryNotes}`;
 }
 
 export function rsvpChangeKind(previous: RsvpState, next: RsvpState): RsvpChangeKind | null {
@@ -105,9 +83,6 @@ export async function notifyRsvpChange(
     attending: next.attending === true,
     attendees: next.attendees,
     dietaryNotes: next.dietaryNotes,
-    drinks: next.drinks,
-    song: next.song,
-    message: next.message,
   };
 
   const { results } = await env.DB.prepare(

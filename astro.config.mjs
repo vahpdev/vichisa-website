@@ -1,8 +1,6 @@
 import cloudflare from "@astrojs/cloudflare";
 import { defineConfig } from "astro/config";
 
-import { ibanGuard } from "./src/integrations/iban-guard.ts";
-
 export default defineConfig({
   site: "https://vichisa.com",
   output: "server",
@@ -17,6 +15,4 @@ export default defineConfig({
     // and the injected IMAGES binding.
     imageService: "passthrough",
   }),
-  // PP-48 · fails the build if the gift account number is malformed.
-  integrations: [ibanGuard()],
 });

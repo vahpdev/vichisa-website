@@ -16,8 +16,8 @@ through the `DB` binding (`env.DB`).
 | `invitations`        | `id`, `label`, `max_seats`, `active`, `updated_at`, `source_key`                                                   | One row per group. `active = 0` means removed from the CSV. `source_key` is the stable CSV key (nullable, unique when set).                                                                |
 | `invitation_emails`  | `email` (PK), `invitation_id`                                                                                      | One email belongs to exactly one invitation.                                                                                                                                               |
 | `guests`             | `id`, `invitation_id`, `name`, `is_primary`                                                                        | Guest names derived from the CSV. At most one primary per invitation.                                                                                                                      |
-| `rsvps`              | `invitation_id` (PK), `attending`, `dietary_notes`, `drinks`, `song`, `message`, `updated_at`                      | The PK enforces **one RSVP per invitation**. No row = pending. `dietary_notes` holds the dietary answer: the pill lines and the free-text details.                                         |
-| `attendees`          | `id`, `invitation_id`, `name`, `allergies`, `intolerances`, `diet`                                                 | Who actually comes; replaced on every RSVP edit. The three dietary columns are **unused**: the dietary answer is per invitation and lives in `rsvps.dietary_notes`.                        |
+| `rsvps`              | `invitation_id` (PK), `attending`, `dietary_notes`, `drinks`, `song`, `message`, `updated_at`                      | The PK enforces **one RSVP per invitation**. No row = pending. `dietary_notes` stores optional allergy/intolerance information.                                                            |
+| `attendees`          | `id`, `invitation_id`, `name`, `allergies`, `intolerances`, `diet`                                                 | Who actually comes; replaced on every RSVP edit.                                                                                                                                           |
 | `auth_codes`         | `email` (PK), `code_hmac`, `expires_at`, `attempts`, `consumed_at`                                                 | One active code per email. Single use via `consumed_at`.                                                                                                                                   |
 | `login_throttle`     | `key` (PK), `window_start`, `count`                                                                                | `key` is `email:…` or `ip:…`.                                                                                                                                                              |
 | `sync_log`           | `id` (PK), `run_at`, `rows`, `invitations`, `errors`, `source`, `filename`, `content_hash`, `deactivated`, `actor` | One row per import run. `errors` is `NULL` or a JSON array. `content_hash` lets the next run skip an unchanged sheet. The five PP-12 columns are nullable so pre-import rows keep working. |
@@ -142,24 +142,17 @@ One response per invitation (`rsvps.invitation_id` is the PK), editable until
 the deadline in `src/config.ts` (`RSVP_DEADLINE`).
 
 - The form asks **attending (sí/no)** and, on "sí", **who is coming** (a
-  checklist of the invitation's `guests`, pre-filled from the CSV import), the
-  **dietary answer** (allergy, intolerance and diet pills plus a free-text
-  box), the **drinks**, a **song** and a **message**.
-- The dietary answer lives in the single `rsvps.dietary_notes` column, as
-  prefixed lines: `Alergias: …`, `Intolerancias: …`, `Dieta: …`, followed by
-  the free-text details. The per-person `attendees.allergies`/`intolerances`/
-  `diet` columns stay unused: the model is per _invitation_, not per guest.
-  `rsvps.drinks`, `rsvps.song` and `rsvps.message` hold their own values.
-- Saving upserts `rsvps.attending`, `dietary_notes`, `drinks`, `song` and
-  `message`, and replaces `attendees` (one row per confirmed name). A "no"
-  clears the attendee list and every extra field.
+  checklist of the invitation's `guests`, pre-filled from the CSV import) plus
+  optional allergy/intolerance notes. Drinks, song and message are not asked,
+  so `rsvps.drinks`/`song`/`message` stay NULL.
+- Saving upserts `rsvps.attending` and `rsvps.dietary_notes`, and replaces
+  `attendees` (one row per confirmed name). A "no" clears both the attendee
+  list and dietary notes.
 - `POST /api/rsvp` resolves the invitation from the session (an admin without
   an invitation gets `error=invitacion`), enforces the deadline server-side
   (`error=cerrado`), requires at least one name on "sí" (`error=nadie`), rejects
-  more names than `max_seats` (`error=plazas`), and caps the dietary answer at
-  2,000 characters (`error=alimentacion`), the drinks at 500
-  (`error=bebidas`), the song at 200 (`error=cancion`) and the message at
-  2,000 (`error=mensaje`). It redirects back to `/rsvp?guardado=1`
+  more names than `max_seats` (`error=plazas`), and caps dietary notes at 2,000
+  characters (`error=alimentacion`). It redirects back to `/rsvp?guardado=1`
   (or `?error=…`), so the flow works without JavaScript; `GET /rsvp`
   server-renders the pre-filled form.
 
