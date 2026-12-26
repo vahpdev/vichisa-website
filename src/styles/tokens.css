@@ -77,6 +77,20 @@
   --f-script: "Mrs Saint Delafield", "Snell Roundhand", "Apple Chancery", cursive;
   --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
 
+  /* The two container widths of the prototype: the page content is narrow
+     and centred, the top bar is wide so the menu fits on one line. */
+  --width-page: 780px;
+  --width-bar: 1100px;
+
+  /* Spacing scale, from the gaps the prototype uses. */
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 22px;
+  --space-xl: 30px;
+  --space-2xl: 44px;
+
   color-scheme: dark;
 }
 

@@ -7,7 +7,7 @@
 @import "./base.css";
 
 .wrap {
-  max-width: 780px;
+  max-width: var(--width-page);
   margin: 0 auto;
 }
 
@@ -59,12 +59,12 @@
 }
 
 .bar-in {
-  max-width: 1100px;
+  max-width: var(--width-bar);
   margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .mono {
@@ -171,16 +171,16 @@
 /* ---------- Pages ---------- */
 
 .page {
-  padding-block: 44px 40px;
+  padding-block: var(--space-2xl) var(--space-xl);
   display: grid;
-  gap: 26px;
+  gap: var(--space-lg);
   min-height: 60vh;
   align-content: start;
 }
 
 .head {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2xs);
 }
 
 .lead {
@@ -191,9 +191,9 @@
 .pager {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-sm);
   flex-wrap: wrap;
-  padding-top: 22px;
+  padding-top: var(--space-lg);
   border-top: 1px solid var(--line);
 }
 
@@ -218,11 +218,11 @@
 /* ---------- Home ---------- */
 
 .hero {
-  padding-block: 30px 10px;
+  padding-block: var(--space-xl) var(--space-xs);
   display: grid;
   justify-items: center;
   text-align: center;
-  gap: 20px;
+  gap: var(--space-lg);
 }
 
 .hero .motif {
@@ -242,7 +242,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 56px;
+  gap: var(--space-2xs) 56px;
   font-family: var(--f-display);
   font-size: 1.1rem;
 }
@@ -311,7 +311,7 @@
 .quick {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .quick a {
@@ -375,14 +375,14 @@
 .venues {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 18px;
+  gap: var(--space-md);
 }
 
 .venue {
   display: grid;
-  gap: 10px;
+  gap: var(--space-sm);
   align-content: start;
-  padding: 20px;
+  padding: var(--space-lg);
   border: 1px solid var(--line);
   border-radius: 14px;
   min-width: 0;
@@ -502,7 +502,7 @@
 .grid2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 30px;
+  gap: var(--space-xl);
 }
 
 .grid2 > * {
@@ -511,11 +511,11 @@
 
 .part {
   display: grid;
-  gap: 22px;
+  gap: var(--space-lg);
 }
 
 .part + .part {
-  padding-top: 30px;
+  padding-top: var(--space-xl);
   border-top: 1px solid var(--line);
 }
 
@@ -527,11 +527,11 @@ h2.small {
 
 form {
   display: grid;
-  gap: 26px;
+  gap: var(--space-lg);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 22px;
+  padding: var(--space-lg);
 }
 
 fieldset {
@@ -590,7 +590,7 @@ textarea {
 .choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-xs);
 }
 
 .choice {
@@ -639,8 +639,8 @@ textarea {
    box, so the catering answer reads as one unit. */
 .diet {
   display: grid;
-  gap: 18px;
-  padding: 18px;
+  gap: var(--space-md);
+  padding: var(--space-md);
   border: 1px solid var(--line);
   border-radius: 10px;
 }
@@ -754,7 +754,7 @@ textarea {
 /* ---------- Footer ---------- */
 
 footer {
-  padding-block: 30px 56px;
+  padding-block: var(--space-xl) 56px;
   border-top: 1px solid var(--line);
   display: grid;
   justify-items: center;
@@ -777,7 +777,7 @@ footer p {
 .contact {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 10px;
+  gap: var(--space-sm);
   width: 100%;
   max-width: 640px;
   text-align: left;
