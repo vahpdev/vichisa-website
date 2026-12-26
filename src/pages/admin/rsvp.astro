@@ -47,7 +47,7 @@ if (Astro.request.method === "POST") {
       allergies: form.getAll("allergy").map(String),
       intolerances: form.getAll("intolerance").map(String),
       diet: form.getAll("diet").map(String),
-      details: form.get("dietaryDetails") ?? "",
+      details: form.get("dietaryDetails")?.toString() ?? "",
     },
     {
       drinks,
