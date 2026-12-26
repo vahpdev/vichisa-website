@@ -12,9 +12,30 @@ beforeEach(() => {
 });
 afterEach(() => restoreFetch());
 
-const PENDING: RsvpState = { attending: null, attendees: [], dietaryNotes: null };
-const YES: RsvpState = { attending: true, attendees: ["Ana", "Pedro"], dietaryNotes: null };
-const NO: RsvpState = { attending: false, attendees: [], dietaryNotes: null };
+const PENDING: RsvpState = {
+  attending: null,
+  attendees: [],
+  dietaryNotes: null,
+  drinks: null,
+  song: null,
+  message: null,
+};
+const YES: RsvpState = {
+  attending: true,
+  attendees: ["Ana", "Pedro"],
+  dietaryNotes: null,
+  drinks: null,
+  song: null,
+  message: null,
+};
+const NO: RsvpState = {
+  attending: false,
+  attendees: [],
+  dietaryNotes: null,
+  drinks: null,
+  song: null,
+  message: null,
+};
 
 async function seedInvitation(emails: string[] = ["ana@example.com", "pedro@example.com"]) {
   await env.DB.prepare(
@@ -31,16 +52,16 @@ describe("rsvp change detection", () => {
   it("classifies new, updated and cancelled answers and ignores no-ops", () => {
     expect(rsvpChangeKind(PENDING, YES)).toBe("nueva");
     expect(rsvpChangeKind(YES, NO)).toBe("cancelada");
-    expect(rsvpChangeKind(YES, { attending: true, attendees: ["Ana"], dietaryNotes: null })).toBe(
-      "actualizada",
-    );
+    expect(
+      rsvpChangeKind(YES, { ...YES, attendees: ["Ana"] }),
+    ).toBe("actualizada");
     expect(rsvpChangeKind(NO, YES)).toBe("actualizada");
     expect(rsvpChangeKind(YES, YES)).toBeNull();
   });
 
   it("treats a reordered checklist as the same answer", () => {
     expect(rsvpFingerprint(YES)).toBe(
-      rsvpFingerprint({ attending: true, attendees: ["Pedro", "Ana"], dietaryNotes: null }),
+      rsvpFingerprint({ ...YES, attendees: ["Pedro", "Ana"] }),
     );
   });
 
@@ -69,7 +90,7 @@ describe("notifyRsvpChange", () => {
     await notifyRsvpChange(env, 1, YES, YES, false);
     expect(sentEmails).toHaveLength(2);
 
-    const edited: RsvpState = { attending: true, attendees: ["Ana"], dietaryNotes: null };
+    const edited: RsvpState = { ...YES, attendees: ["Ana"] };
     await notifyRsvpChange(env, 1, YES, edited, false);
     expect(sentEmails).toHaveLength(4);
     expect(sentEmails[3]?.subject).toContain("Respuesta actualizada");
@@ -118,7 +139,7 @@ describe("notifyRsvpChange", () => {
       env,
       1,
       PENDING,
-      { attending: true, attendees: ["<img src=x onerror=alert(1)>"], dietaryNotes: null },
+      { ...YES, attendees: ["<img src=x onerror=alert(1)>"] },
       false,
     );
     expect(sentEmails[0]?.html).not.toContain("<img src=x");

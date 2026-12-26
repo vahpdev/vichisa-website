@@ -28,12 +28,28 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
 
   const form = await request.formData().catch(() => null);
   const env = getEnv();
+
+  // The drinks pills and the free-text "otra marca o copa" go into one field.
+  const drinkPills = (form?.getAll("drinks") ?? []).map(String);
+  const drinksOther = String(form?.get("drinksOther") ?? "").trim();
+  const drinks = [...drinkPills, ...(drinksOther === "" ? [] : [drinksOther])].join(", ");
+
   const result = await submitRsvp(
     env.DB,
     invitationId,
     form?.get("attending") ?? null,
     form?.getAll("attendee") ?? [],
-    form?.get("dietaryNotes") ?? null,
+    {
+      allergies: (form?.getAll("allergy") ?? []).map(String),
+      intolerances: (form?.getAll("intolerance") ?? []).map(String),
+      diet: (form?.getAll("diet") ?? []).map(String),
+      details: form?.get("dietaryDetails")?.toString() ?? "",
+    },
+    {
+      drinks,
+      song: form?.get("song")?.toString() ?? null,
+      message: form?.get("message")?.toString() ?? null,
+    },
   );
   if (!result.ok) return back({ error: result.error });
 
