@@ -90,6 +90,21 @@ const statusClass = (attending: boolean | null) =>
                     <strong>Alergias e intolerancias:</strong> {row.dietaryNotes}
                   </span>
                 )}
+                {row.drinks && (
+                  <span class="rsvp-extra">
+                    <strong>Bebidas:</strong> {row.drinks}
+                  </span>
+                )}
+                {row.song && (
+                  <span class="rsvp-extra">
+                    <strong>Canción:</strong> {row.song}
+                  </span>
+                )}
+                {row.message && (
+                  <span class="rsvp-extra">
+                    <strong>Mensaje:</strong> {row.message}
+                  </span>
+                )}
               </div>
               <span class="rsvp-status">{statusLabel(row.attending)}</span>
             </li>
@@ -181,13 +196,19 @@ const statusClass = (attending: boolean | null) =>
     min-width: 0;
   }
   .rsvp-names,
-  .rsvp-dietary {
+  .rsvp-dietary,
+  .rsvp-extra {
     font-size: 0.88rem;
     color: var(--muted-ink, #6b7256);
   }
   .rsvp-dietary {
     margin-top: 4px;
     white-space: pre-wrap;
+  }
+  /* The drinks, the song and the message are free text from the guest. */
+  .rsvp-extra {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .rsvp-status {
     flex-shrink: 0;
