@@ -81,9 +81,10 @@ describe("GET /faq", () => {
 
     expect(html).toContain("¿Cómo informo alergias o restricciones alimentarias?");
     expect(html).toContain("En el formulario RSVP hay un espacio para eso.");
-    // The field the answer points at must exist on the RSVP form (PP-38).
+    // The field the answer points at must exist on the RSVP form (PP-38, PP-43).
     const rsvp = await (await getPage("/rsvp", cookie)).text();
-    expect(rsvp).toContain("¿Tienes alguna alergia o intolerancia?");
+    expect(rsvp).toContain("¿Tienes alguna alergia o intolerancia alimentaria?");
+    expect(rsvp).toContain('name="dietaryDetails"');
   });
 
   it("is behind the session gate", async () => {

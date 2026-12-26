@@ -12,7 +12,10 @@ let failed = false;
 for (const path of PATHS) {
   const page = await context.newPage();
   const url = `${BASE}${path}`;
-  await page.goto(url, { waitUntil: "networkidle" });
+  // "networkidle" never settles against a wrangler dev server: its heartbeat
+  // keeps the connection open. "load" plus a short settle is enough for axe.
+  await page.goto(url, { waitUntil: "load", timeout: 30000 });
+  await page.waitForTimeout(400);
 
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

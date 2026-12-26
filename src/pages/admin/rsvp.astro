@@ -1,8 +1,11 @@
 ---
+import PillGroup from "../../components/PillGroup.astro";
 import MinimalLayout from "../../layouts/MinimalLayout.astro";
 import { getEnv, waitUntil } from "../../lib/env";
 import { isSameOriginRequest } from "../../lib/http";
 import { readRsvp } from "../../lib/rsvp";
+import { parseDietaryNotes } from "../../lib/rsvp-diet";
+import { dietaryGroups, drinkGroup, splitDrinks } from "../../lib/rsvp-options";
 import { notifyRsvpChange } from "../../lib/rsvp-notify";
 import { submitRsvp } from "../../lib/rsvp-submit";
 
@@ -30,12 +33,27 @@ if (Astro.request.method === "POST") {
     : null;
   if (!invitation) return back("", { error: "invitacion" });
 
+  // The drinks pills and the free-text "otra marca o copa" go into one field.
+  const drinkPills = form.getAll("drinks").map(String);
+  const drinksOther = String(form.get("drinksOther") ?? "").trim();
+  const drinks = [...drinkPills, ...(drinksOther === "" ? [] : [drinksOther])].join(", ");
+
   const result = await submitRsvp(
     env.DB,
     invitationId,
     form.get("attending"),
     form.getAll("attendee"),
-    form.get("dietaryNotes"),
+    {
+      allergies: form.getAll("allergy").map(String),
+      intolerances: form.getAll("intolerance").map(String),
+      diet: form.getAll("diet").map(String),
+      details: form.get("dietaryDetails")?.toString() ?? "",
+    },
+    {
+      drinks,
+      song: form.get("song")?.toString() ?? null,
+      message: form.get("message")?.toString() ?? null,
+    },
   );
   if (!result.ok) return back(invitationRaw, { error: result.error });
 
@@ -63,6 +81,9 @@ let guests: string[] = [];
 let attending: boolean | null = null;
 let savedAttendees: string[] = [];
 let dietaryNotes: string | null = null;
+let savedDrinks: string | null = null;
+let savedSong: string | null = null;
+let savedMessage: string | null = null;
 if (selected) {
   const invitation = await env.DB.prepare("SELECT max_seats FROM invitations WHERE id = ?1")
     .bind(selected.id)
@@ -78,6 +99,9 @@ if (selected) {
   attending = state.attending;
   savedAttendees = state.attendees;
   dietaryNotes = state.dietaryNotes;
+  savedDrinks = state.drinks;
+  savedSong = state.song;
+  savedMessage = state.message;
 }
 
 const checklist = [...guests];
@@ -86,11 +110,21 @@ for (const name of savedAttendees) {
 }
 const isChecked = (name: string) => (attending === true ? savedAttendees.includes(name) : true);
 
+// The stored dietary answer is pill lines plus free text; the form needs them apart.
+const dietary = parseDietaryNotes(dietaryNotes);
+
+// The drinks are stored as one list: the pills first, then the free-text
+// "otra marca o copa". The form needs them apart again.
+const drinkSplit = splitDrinks(savedDrinks);
+
 const ERROR_MESSAGES: Record<string, string> = {
   asistencia: "Indica si podrán venir.",
   nadie: "Marca al menos una persona de la invitación.",
   plazas: "Has marcado más personas que plazas tiene la invitación.",
   alimentacion: "La información sobre alergias o intolerancias es demasiado larga.",
+  bebidas: "La lista de bebidas es demasiado larga.",
+  cancion: "El nombre de la canción es demasiado largo.",
+  mensaje: "El mensaje es demasiado largo.",
   cerrado: "El plazo para confirmar asistencia ha terminado.",
   invitacion: "Esa invitación no existe o está desactivada.",
   origen: "No se pudo guardar. Inténtalo de nuevo.",
@@ -165,16 +199,63 @@ const errorMessage = params.get("error")
             ))}
           </div>
         </fieldset>
-        <label class="field" for="dietary-notes">
-          ¿Tienes alguna alergia o intolerancia?
+
+        <div class="diet">
+          {dietaryGroups(dietary).map((group) => (
+            <PillGroup group={group} />
+          ))}
+
+          <label class="field" for="dietary-details">
+            Detalles
+            <small>De quién es cada una y si es grave (por ejemplo, contaminación cruzada)</small>
+            <textarea
+              id="dietary-details"
+              name="dietaryDetails"
+              rows="3"
+              maxlength="2000"
+            >{dietary.details}</textarea>
+          </label>
+        </div>
+
+        <PillGroup group={drinkGroup(drinkSplit.pills)} />
+
+        <label class="field" for="drinks-other">
+          ¿Alguna marca o copa favorita para la barra libre?
+          <small>Opcional</small>
+          <input
+            type="text"
+            id="drinks-other"
+            name="drinksOther"
+            maxlength="500"
+            placeholder="Ej. gin-tonic con Nordés"
+            value={drinkSplit.other}
+          />
+        </label>
+
+        <label class="field" for="song">
+          Una canción que no puede faltar
+          <small>Opcional</small>
+          <input
+            type="text"
+            id="song"
+            name="song"
+            maxlength="200"
+            placeholder="Artista – canción"
+            value={savedSong ?? ""}
+          />
+        </label>
+
+        <label class="field" for="message">
+          Mensaje para los novios
           <small>Opcional</small>
           <textarea
-            id="dietary-notes"
-            name="dietaryNotes"
+            id="message"
+            name="message"
             rows="3"
             maxlength="2000"
-          >{dietaryNotes}</textarea>
+          >{savedMessage ?? ""}</textarea>
         </label>
+
         <button class="cta" type="submit">
           Guardar respuesta
         </button>

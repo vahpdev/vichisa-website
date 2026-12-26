@@ -13,6 +13,9 @@ async function seed(options: {
   attending?: boolean | null;
   attendees?: string[];
   dietaryNotes?: string;
+  drinks?: string;
+  song?: string;
+  message?: string;
 }): Promise<void> {
   await env.DB.prepare(
     "INSERT INTO invitations (id, label, max_seats, active, source_key) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -27,9 +30,17 @@ async function seed(options: {
     .run();
   if (options.attending !== undefined && options.attending !== null) {
     await env.DB.prepare(
-      "INSERT INTO rsvps (invitation_id, attending, dietary_notes) VALUES (?1, ?2, ?3)",
+      `INSERT INTO rsvps (invitation_id, attending, dietary_notes, drinks, song, message)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
     )
-      .bind(options.id, options.attending ? 1 : 0, options.dietaryNotes ?? null)
+      .bind(
+        options.id,
+        options.attending ? 1 : 0,
+        options.dietaryNotes ?? null,
+        options.drinks ?? null,
+        options.song ?? null,
+        options.message ?? null,
+      )
       .run();
   }
   for (const name of options.attendees ?? []) {
@@ -95,14 +106,41 @@ describe("buildRsvpCsv", () => {
     const csv = buildRsvpCsv(await listRsvpOverview(env.DB));
 
     const lines = csv.split("\r\n");
-    expect(lines[0]).toBe("Invitación,Estado,Plazas,Confirmados,Nombres,Alergias e intolerancias");
+    expect(lines[0]).toBe(
+      "Invitación,Estado,Plazas,Confirmados,Nombres,Alergias e intolerancias,Bebidas,Canción,Mensaje",
+    );
     expect(csv.endsWith("\r\n")).toBe(true);
 
     const nunez = lines.find((l) => l.includes("Núñez"));
-    expect(nunez).toBe('"Núñez, ""Los 4""",Sí,2,2,María; Pedro,"Frutos secos, lactosa"');
+    expect(nunez).toBe('"Núñez, ""Los 4""",Sí,2,2,María; Pedro,"Frutos secos, lactosa",,,');
 
     const ana = lines.find((l) => l.includes("Ana Sola"));
-    expect(ana).toBe("Ana Sola,Pendiente,2,0,,");
+    expect(ana).toBe("Ana Sola,Pendiente,2,0,,,,,");
+  });
+
+  it("escapes the message so commas, quotes and newlines do not break the CSV", async () => {
+    await seed({
+      id: 1,
+      label: "Ana Sola",
+      attending: true,
+      attendees: ["Ana"],
+      dietaryNotes: "Alergias: Marisco",
+      drinks: "Vino, Cerveza",
+      song: "Dancing Queen",
+      message: 'Nos vemos allí, "con ganas"\ny os dejo un beso',
+    });
+    const csv = buildRsvpCsv(await listRsvpOverview(env.DB));
+
+    const lines = csv.split("\r\n");
+    // A field only needs quoting when it holds a comma, a quote or a newline.
+    // The dietary notes have a colon but nothing that breaks the CSV.
+    expect(lines[1]).toBe(
+      'Ana Sola,Sí,2,1,Ana,Alergias: Marisco,"Vino, Cerveza",Dancing Queen,"Nos vemos allí, ""con ganas""\ny os dejo un beso"',
+    );
+
+    // The quoted newline does not split the row: the record stays one row.
+    const row = lines[1] ?? "";
+    expect(row.replace(/""/g, '"').split("\n")).toHaveLength(2);
   });
 
   it("statusLabel maps the three states", () => {
@@ -120,6 +158,9 @@ describe("/admin panel", () => {
       attending: true,
       attendees: ["María", "Pedro"],
       dietaryNotes: "Frutos secos",
+      drinks: "Vino, Cerveza",
+      song: "Dancing Queen",
+      message: "¡Con ganas!",
     });
     await seed({ id: 2, label: "Ana Pendiente" });
     const cookie = await loginAs(ADMIN);
@@ -134,6 +175,13 @@ describe("/admin panel", () => {
     expect(html).toContain("María, Pedro");
     expect(html).toContain("Alergias e intolerancias:");
     expect(html).toContain("Frutos secos");
+    // The new fields reach the panel too (PP-43).
+    expect(html).toContain("Bebidas:");
+    expect(html).toContain("Vino, Cerveza");
+    expect(html).toContain("Canción:");
+    expect(html).toContain("Dancing Queen");
+    expect(html).toContain("Mensaje:");
+    expect(html).toContain("¡Con ganas!");
     expect(html).toContain("Ana Pendiente");
     expect(html).toContain("Pendiente");
     expect(html).toContain("/admin/export");
@@ -166,7 +214,7 @@ describe("/admin/export", () => {
 
     const body = await response.text();
     expect(body.split("\r\n")[0]).toBe(
-      "Invitación,Estado,Plazas,Confirmados,Nombres,Alergias e intolerancias",
+      "Invitación,Estado,Plazas,Confirmados,Nombres,Alergias e intolerancias,Bebidas,Canción,Mensaje",
     );
     expect(body).toContain("Familia Prueba,Sí,2,1,María,Sin gluten");
   });

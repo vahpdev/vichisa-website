@@ -1,0 +1,49 @@
+---
+/**
+ * PP-43 · the prototype's checkbox groups, shared by the guest form and the
+ * admin form so the two cannot drift.
+ *
+ * The groups are per invitation (the agreed model), so each one renders a
+ * fieldset with a legend and one label per option.
+ */
+
+import type { PillGroup } from "../lib/rsvp-pills";
+
+interface Props {
+  group: PillGroup;
+}
+
+const { group } = Astro.props;
+---
+
+<fieldset class="pill-group" data-pill-group={group.name} data-exclusive={group.exclusive ?? ""}>
+  <legend>
+    {group.legend}
+    {group.hint && <small>{group.hint}</small>}
+  </legend>
+  <div class="choices">
+    {group.options.map((option) => (
+      <label class="choice">
+        <input
+          type="checkbox"
+          name={group.name}
+          value={option.value}
+          checked={group.selected.includes(option.value)}
+        />
+        <span>{option.label}</span>
+      </label>
+    ))}
+  </div>
+</fieldset>
+
+<style>
+  .pill-group {
+    display: grid;
+    gap: 10px;
+  }
+
+  .pill-group legend {
+    display: grid;
+    gap: 2px;
+  }
+</style>

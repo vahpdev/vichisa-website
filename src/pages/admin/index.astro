@@ -90,6 +90,21 @@ const statusClass = (attending: boolean | null) =>
                     <strong>Alergias e intolerancias:</strong> {row.dietaryNotes}
                   </span>
                 )}
+                {row.drinks && (
+                  <span class="rsvp-extra">
+                    <strong>Bebidas:</strong> {row.drinks}
+                  </span>
+                )}
+                {row.song && (
+                  <span class="rsvp-extra">
+                    <strong>Canción:</strong> {row.song}
+                  </span>
+                )}
+                {row.message && (
+                  <span class="rsvp-extra">
+                    <strong>Mensaje:</strong> {row.message}
+                  </span>
+                )}
               </div>
               <span class="rsvp-status">{statusLabel(row.attending)}</span>
             </li>
@@ -181,13 +196,21 @@ const statusClass = (attending: boolean | null) =>
     min-width: 0;
   }
   .rsvp-names,
-  .rsvp-dietary {
+  .rsvp-dietary,
+  .rsvp-extra {
     font-size: 0.88rem;
-    color: var(--muted-ink, #6b7256);
+    /* The real token, not a hardcoded grey: the fallback colour only reached
+       2.99:1 against the panel background, below the 4.5:1 WCAG AA needs. */
+    color: var(--muted);
   }
   .rsvp-dietary {
     margin-top: 4px;
     white-space: pre-wrap;
+  }
+  /* The drinks, the song and the message are free text from the guest. */
+  .rsvp-extra {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .rsvp-status {
     flex-shrink: 0;
@@ -203,6 +226,8 @@ const statusClass = (attending: boolean | null) =>
     color: var(--err);
   }
   .rsvp-row.pendiente .rsvp-status {
-    color: #8a8f76;
+    /* The hardcoded grey sat exactly on the 4.5:1 boundary, which is too
+       close to call; the muted token reaches 8.1:1. */
+    color: var(--muted);
   }
 </style>

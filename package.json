@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "a11y": "node scripts/a11y-scan.js",
+    "a11y:auth": "node scripts/a11y-scan-auth.js",
     "test": "astro build && vitest run",
     "test:watch": "vitest",
     "db:create": "wrangler d1 create vichisa-db",

@@ -46,7 +46,8 @@ describe("admin manual RSVP entry", () => {
       invitation: "1",
       attending: "si",
       attendee: ["Ana", "Pedro"],
-      dietaryNotes: "Frutos secos",
+      allergy: ["Frutos secos"],
+      dietaryDetails: "Frutos secos",
     });
     expect(response.status).toBe(303);
     expect(response.headers.get("Location")).toBe("/admin/rsvp?invitacion=1&guardado=1");
@@ -55,7 +56,7 @@ describe("admin manual RSVP entry", () => {
       await env.DB.prepare(
         "SELECT attending, dietary_notes FROM rsvps WHERE invitation_id = 1",
       ).first(),
-    ).toEqual({ attending: 1, dietary_notes: "Frutos secos" });
+    ).toEqual({ attending: 1, dietary_notes: "Alergias: Frutos secos\nFrutos secos" });
     await vi.waitFor(() => expect(sentEmails).toHaveLength(2));
     expect(sentEmails[0]?.to).toEqual(["ana@example.com"]);
     expect(sentEmails[1]?.subject).toContain("Nueva respuesta");
@@ -65,7 +66,8 @@ describe("admin manual RSVP entry", () => {
       invitation: "1",
       attending: "si",
       attendee: ["Ana"],
-      dietaryNotes: "Lactosa",
+      intolerance: ["Lactosa"],
+      dietaryDetails: "Lactosa",
     });
     const { results } = await env.DB.prepare(
       "SELECT name FROM attendees WHERE invitation_id = 1",
@@ -100,6 +102,34 @@ describe("admin manual RSVP entry", () => {
       n: 0,
     });
     expect(sentEmails).toHaveLength(0);
+  });
+
+  it("pre-fills the saved answer so a correction does not wipe it", async () => {
+    await seedInvitation();
+    const cookie = await loginAs(ADMIN);
+
+    await postAdminRsvp(cookie, {
+      invitation: "1",
+      attending: "si",
+      attendee: ["Ana"],
+      allergy: ["Marisco"],
+      dietaryDetails: "Marcos: grave",
+      drinks: ["Vino"],
+      song: "Dancing Queen",
+      message: "¡Con ganas!",
+    });
+
+    const html = await (await getPage("/admin/rsvp?invitacion=1", cookie)).text();
+
+    // The pills that were picked come back checked, the rest do not.
+    expect(html).toContain('name="allergy" value="Marisco" checked');
+    expect(html).not.toContain('name="allergy" value="Cacahuete" checked');
+    expect(html).toContain('name="drinks" value="Vino" checked');
+
+    // The free text and the extra fields come back in their own boxes.
+    expect(html).toContain("Marcos: grave");
+    expect(html).toContain("Dancing Queen");
+    expect(html).toContain("¡Con ganas!");
   });
 
   it("is closed to guests", async () => {
