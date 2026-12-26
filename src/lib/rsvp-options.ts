@@ -81,3 +81,23 @@ export function drinkGroup(selected: string[]): PillGroup {
     selected,
   };
 }
+
+/**
+ * Splits a stored drinks value back into the pills and the free text.
+ *
+ * The drinks are stored as one list: the pills the guest ticked, then the
+ * free-text "otra marca o copa". On the way back, the free text goes into its
+ * own box and the pills come back ticked.
+ *
+ * The split is exact, not by substring: "Vino tinto" is a drink the guest
+ * wrote, not the "Vino" pill, so it stays in the free-text box. Both end up
+ * in the stored list, which is right — the guest asked for both.
+ */
+export function splitDrinks(stored: string | null): { pills: string[]; other: string } {
+  const values = stored ? stored.split(", ").filter((value) => value !== "") : [];
+  const known: string[] = DRINK_OPTIONS.map((option) => option.value);
+  return {
+    pills: values.filter((value) => known.includes(value)),
+    other: values.filter((value) => !known.includes(value)).join(", "),
+  };
+}

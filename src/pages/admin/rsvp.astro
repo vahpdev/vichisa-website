@@ -5,7 +5,7 @@ import { getEnv, waitUntil } from "../../lib/env";
 import { isSameOriginRequest } from "../../lib/http";
 import { readRsvp } from "../../lib/rsvp";
 import { parseDietaryNotes } from "../../lib/rsvp-diet";
-import { dietaryGroups, drinkGroup } from "../../lib/rsvp-options";
+import { dietaryGroups, drinkGroup, splitDrinks } from "../../lib/rsvp-options";
 import { notifyRsvpChange } from "../../lib/rsvp-notify";
 import { submitRsvp } from "../../lib/rsvp-submit";
 
@@ -114,12 +114,8 @@ const isChecked = (name: string) => (attending === true ? savedAttendees.include
 const dietary = parseDietaryNotes(dietaryNotes);
 
 // The drinks are stored as one list: the pills first, then the free-text
-// "otra marca o copa". Only the known pills go back into the checkbox group;
-// the trailing free text goes back into its own box.
-const KNOWN_DRINKS = drinkGroup([]).options.map((option) => option.value);
-const savedDrinkList = savedDrinks ? savedDrinks.split(", ").filter(Boolean) : [];
-const drinkPills = savedDrinkList.filter((value) => KNOWN_DRINKS.includes(value));
-const drinkOther = savedDrinkList.filter((value) => !KNOWN_DRINKS.includes(value)).join(", ");
+// "otra marca o copa". The form needs them apart again.
+const drinkSplit = splitDrinks(savedDrinks);
 
 const ERROR_MESSAGES: Record<string, string> = {
   asistencia: "Indica si podrán venir.",
@@ -221,7 +217,7 @@ const errorMessage = params.get("error")
           </label>
         </div>
 
-        <PillGroup group={drinkGroup(drinkPills)} />
+        <PillGroup group={drinkGroup(drinkSplit.pills)} />
 
         <label class="field" for="drinks-other">
           ¿Alguna marca o copa favorita para la barra libre?
@@ -232,7 +228,7 @@ const errorMessage = params.get("error")
             name="drinksOther"
             maxlength="500"
             placeholder="Ej. gin-tonic con Nordés"
-            value={drinkOther}
+            value={drinkSplit.other}
           />
         </label>
 

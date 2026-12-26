@@ -6,6 +6,7 @@ import {
   parseDietaryNotes,
   parsePillList,
 } from "../src/lib/rsvp-diet";
+import { splitDrinks } from "../src/lib/rsvp-options";
 
 /**
  * PP-43 · the dietary answer travels as free text in `rsvps.dietary_notes`:
@@ -114,5 +115,29 @@ describe("dietary answer format", () => {
   it("canonicalises the pills so the order does not matter", () => {
     expect(canonicalPills(["Vino", "Cerveza"])).toBe(canonicalPills(["Cerveza", "Vino"]));
     expect(canonicalPills(["Vino", "Cerveza"])).toBe("Cerveza, Vino");
+  });
+});
+
+describe("splitDrinks", () => {
+  it("splits the pills from the free text", () => {
+    expect(splitDrinks("Vino, Cerveza, gin-tonic con Nordés")).toEqual({
+      pills: ["Vino", "Cerveza"],
+      other: "gin-tonic con Nordés",
+    });
+  });
+
+  it("keeps a free-text drink that merely contains a pill name", () => {
+    // "Vino tinto" is a drink the guest wrote, not the "Vino" pill. It has to
+    // stay in the free-text box, or it would be shown twice.
+    expect(splitDrinks("Vino, Vino tinto")).toEqual({
+      pills: ["Vino"],
+      other: "Vino tinto",
+    });
+    expect(splitDrinks("Vino tinto")).toEqual({ pills: [], other: "Vino tinto" });
+  });
+
+  it("handles an empty or null value", () => {
+    expect(splitDrinks(null)).toEqual({ pills: [], other: "" });
+    expect(splitDrinks("")).toEqual({ pills: [], other: "" });
   });
 });
