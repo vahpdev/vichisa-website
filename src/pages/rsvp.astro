@@ -176,19 +176,24 @@ const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.origen) : 
               ))}
             </div>
 
-            {dietaryGroups(dietary).map((group) => (
-              <PillGroup group={group} />
-            ))}
+            <div class="diet">
+              {dietaryGroups(dietary).map((group) => (
+                <PillGroup group={group} />
+              ))}
 
-            <label class="field" for="dietary-details">
-              Detalles
-              <small>De quién es cada una y si es grave (por ejemplo, contaminación cruzada)</small>
-              <textarea
-                id="dietary-details"
-                name="dietaryDetails"
-                rows="3"
-                maxlength="2000">{dietary.details}</textarea>
-            </label>
+              <label class="field" for="dietary-details">
+                Detalles
+                <small>
+                  De quién es cada una y si es grave (por ejemplo, contaminación cruzada)
+                </small>
+                <textarea
+                  id="dietary-details"
+                  name="dietaryDetails"
+                  rows="3"
+                  maxlength="2000"
+                >{dietary.details}</textarea>
+              </label>
+            </div>
 
             <PillGroup group={drinkGroup(drinkPills)} />
 
@@ -222,7 +227,12 @@ const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.origen) : 
           <label class="field" for="message">
             Mensaje para los novios
             <small>Opcional</small>
-            <textarea id="message" name="message" rows="3" maxlength="2000">{savedMessage ?? ""}</textarea>
+            <textarea
+              id="message"
+              name="message"
+              rows="3"
+              maxlength="2000"
+            >{savedMessage ?? ""}</textarea>
           </label>
 
           <button class="cta" type="submit">

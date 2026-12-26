@@ -22,19 +22,17 @@ const { group } = Astro.props;
     {group.hint && <small>{group.hint}</small>}
   </legend>
   <div class="choices">
-    {
-      group.options.map((option) => (
-        <label class="choice">
-          <input
-            type="checkbox"
-            name={group.name}
-            value={option.value}
-            checked={group.selected.includes(option.value)}
-          />
-          <span>{option.label}</span>
-        </label>
-      ))
-    }
+    {group.options.map((option) => (
+      <label class="choice">
+        <input
+          type="checkbox"
+          name={group.name}
+          value={option.value}
+          checked={group.selected.includes(option.value)}
+        />
+        <span>{option.label}</span>
+      </label>
+    ))}
   </div>
 </fieldset>
 

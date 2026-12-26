@@ -199,7 +199,9 @@ const statusClass = (attending: boolean | null) =>
   .rsvp-dietary,
   .rsvp-extra {
     font-size: 0.88rem;
-    color: var(--muted-ink, #6b7256);
+    /* The real token, not a hardcoded grey: the fallback colour only reached
+       2.99:1 against the panel background, below the 4.5:1 WCAG AA needs. */
+    color: var(--muted);
   }
   .rsvp-dietary {
     margin-top: 4px;
@@ -224,6 +226,8 @@ const statusClass = (attending: boolean | null) =>
     color: var(--err);
   }
   .rsvp-row.pendiente .rsvp-status {
-    color: #8a8f76;
+    /* The hardcoded grey sat exactly on the 4.5:1 boundary, which is too
+       close to call; the muted token reaches 8.1:1. */
+    color: var(--muted);
   }
 </style>

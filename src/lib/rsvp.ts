@@ -56,7 +56,14 @@ export async function readRsvp(db: D1Database, invitationId: number): Promise<Rs
       message: string | null;
     }>();
   if (!rsvp) {
-    return { attending: null, attendees: [], dietaryNotes: null, drinks: null, song: null, message: null };
+    return {
+      attending: null,
+      attendees: [],
+      dietaryNotes: null,
+      drinks: null,
+      song: null,
+      message: null,
+    };
   }
 
   const { results } = await db

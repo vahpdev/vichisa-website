@@ -635,6 +635,16 @@ textarea {
   font-weight: 500;
 }
 
+/* The dietary block of the prototype: the pill groups inside one bordered
+   box, so the catering answer reads as one unit. */
+.diet {
+  display: grid;
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
 .diet {
   display: grid;
   gap: 18px;

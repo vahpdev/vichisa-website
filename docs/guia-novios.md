@@ -25,9 +25,12 @@ En `/admin`, la sección **Confirmaciones** os lo dice todo:
 - **Confirmaciones** y **Pendientes**: cuántos han respondido, cuántos sí y
   cuántos no.
 - Cada invitado aparece con su estado (Sí / No / Pendiente), los nombres de los
-  que vienen y, si lo han escrito, sus **alergias e intolerancias**.
-- **Descargar CSV** os baja la lista completa en una hoja de cálculo, con la
-  columna de alergias incluida. Es lo que os lleváis al catering.
+  que vienen y, si lo han escrito, sus **alergias e intolerancias**, sus
+  **bebidas**, la **canción** que no puede faltar y el **mensaje** que os han
+  dejado.
+- **Descargar CSV** os baja la lista completa en una hoja de cálculo, con las
+  columnas de alergias, bebidas, canción y mensaje incluidas. Es lo que os
+  lleváis al catering y a la barra.
 
 Los pendientes (quien aún no ha contestado) son los que necesitan un recordatorio.
 Podéis escribirles vosotros mismos, o pedirles que entren con su correo.
@@ -79,8 +82,9 @@ toquéis nada: responded vosotros desde **Responder por un invitado** (enlace
 arriba en el panel). Es la misma web, con las mismas validaciones, y se les
 envía el aviso por correo igual que si lo hubieran hecho ellos.
 
-Desde ahí también se rellena su **alergia o intolerancia**, que os llega a
-vosotros por correo (a ellos no, para que no se lo lleve el móvil a la mesa).
+Desde ahí también se rellenan sus **alergias, intolerancias y dieta**, sus
+**bebidas**, su **canción** y su **mensaje**, que os llegan a vosotros por
+correo (a ellos no, para que no se lo lleven el móvil a la mesa).
 
 ## 6. Reenviar un código de acceso
 

@@ -52,17 +52,13 @@ describe("rsvp change detection", () => {
   it("classifies new, updated and cancelled answers and ignores no-ops", () => {
     expect(rsvpChangeKind(PENDING, YES)).toBe("nueva");
     expect(rsvpChangeKind(YES, NO)).toBe("cancelada");
-    expect(
-      rsvpChangeKind(YES, { ...YES, attendees: ["Ana"] }),
-    ).toBe("actualizada");
+    expect(rsvpChangeKind(YES, { ...YES, attendees: ["Ana"] })).toBe("actualizada");
     expect(rsvpChangeKind(NO, YES)).toBe("actualizada");
     expect(rsvpChangeKind(YES, YES)).toBeNull();
   });
 
   it("treats a reordered checklist as the same answer", () => {
-    expect(rsvpFingerprint(YES)).toBe(
-      rsvpFingerprint({ ...YES, attendees: ["Pedro", "Ana"] }),
-    );
+    expect(rsvpFingerprint(YES)).toBe(rsvpFingerprint({ ...YES, attendees: ["Pedro", "Ana"] }));
   });
 
   it("treats dietary-only edits as changes and keeps the legacy no-notes fingerprint", () => {
@@ -102,7 +98,9 @@ describe("rsvp change detection", () => {
     // fingerprint changed shape, deploying would re-notify every invitation
     // that had already replied.
     expect(rsvpFingerprint(YES)).toBe("si:Ana|Pedro");
-    expect(rsvpFingerprint({ ...YES, drinks: null, song: null, message: null })).toBe("si:Ana|Pedro");
+    expect(rsvpFingerprint({ ...YES, drinks: null, song: null, message: null })).toBe(
+      "si:Ana|Pedro",
+    );
 
     // The extra fields only extend it when they carry a value.
     expect(rsvpFingerprint({ ...YES, drinks: "Vino" })).toBe('si:Ana|Pedro|bebidas:"Vino"');

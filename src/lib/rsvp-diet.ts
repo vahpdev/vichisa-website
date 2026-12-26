@@ -73,7 +73,10 @@ export function parsePillList(value: string): string[] {
 export function formatDietaryNotes(answer: DietaryAnswer): string {
   const lines: string[] = [];
   for (const group of GROUP_ORDER) {
-    const values = answer[group === "Alergias" ? "allergies" : group === "Intolerancias" ? "intolerances" : "diet"];
+    const values =
+      answer[
+        group === "Alergias" ? "allergies" : group === "Intolerancias" ? "intolerances" : "diet"
+      ];
     if (values.length === 0) continue;
     lines.push(`${GROUP_PREFIX[group]}: ${values.join(", ")}`);
   }
