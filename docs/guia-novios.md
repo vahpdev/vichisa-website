@@ -86,6 +86,21 @@ Desde ahí también se rellenan sus **alergias, intolerancias y dieta**, sus
 **bebidas**, su **canción** y su **mensaje**, que os llegan a vosotros por
 correo (a ellos no, para que no se lo lleven el móvil a la mesa).
 
+### Qué les pregunta la web
+
+El formulario de confirmación (`/rsvp`) pide:
+
+- Si vienen o no, y **quién viene** de los que pone en su invitación.
+- **Alergias**, **intolerancias** y **dieta** — se marcan con botones.
+- Un campo libre para los **detalles**: de quién es cada alergia y si es grave,
+  por ejemplo por contaminación cruzada.
+- **Qué te apetece beber**, y una caja para la marca o la copa que os gusta.
+- **Una canción** que no puede faltar.
+- Un **mensaje** para vosotros.
+
+Las respuestas alimentivas son lo que os lleváis al catering, así que cuanto
+más exacto sea el detalle, mejor.
+
 ## 6. Reenviar un código de acceso
 
 Si alguien no entra:
