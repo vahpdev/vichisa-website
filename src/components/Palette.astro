@@ -3,13 +3,15 @@
  * The "marea": the page changes colour as you go down, the way the tide
  * comes in.
  *
- * Each section carries its own palette with `data-palette`. This watches
- * which section is being read and moves the page's background to that
- * section's colours, so the change is felt in the space around the text
- * and not only inside the card.
+ * This is the prototype's mechanism, unchanged: the section being read
+ * writes its id on `<html data-page>`, and the palette for that id is
+ * defined in `tokens.css` as a `:root[data-page="…"]` block. Because the
+ * variables live on the document root, the colour reaches the whole
+ * screen — the space around the text column too — and not only the
+ * column itself.
  *
- * The whole thing is CSS: the colours are already in the section, and the
- * page fades from one to the other over .7s.
+ * The section's own `data-palette` still names its palette, so the page
+ * works even before the script runs: the tokens are the same ones.
  */
 ---
 
@@ -19,35 +21,16 @@
 
   if (sections.length) {
     // The section in the middle of the screen is the one being read.
-    let current = "";
-
-    const paint = (palette: string) => {
-      if (palette === current) return;
-      current = palette;
-
-      // The palette lives in the section; copy it to the page so the space
-      // around the text takes the colour too.
-      const source = sections.find((section) => section.dataset.palette === palette);
-      if (!source) return;
-
-      const styles = getComputedStyle(source);
-      root.style.setProperty("--bg", styles.getPropertyValue("--bg"));
-      root.style.setProperty("--ink", styles.getPropertyValue("--ink"));
-      root.style.setProperty("--muted", styles.getPropertyValue("--muted"));
-      root.style.setProperty("--line", styles.getPropertyValue("--line"));
-      root.style.setProperty("--olive", styles.getPropertyValue("--olive"));
-      root.style.setProperty("--olive-text", styles.getPropertyValue("--olive-text"));
-      root.style.setProperty("--olive-ink", styles.getPropertyValue("--olive-ink"));
-      root.style.setProperty("--err", styles.getPropertyValue("--err"));
-      root.style.colorScheme = styles.colorScheme;
+    const paint = (id: string) => {
+      if (root.dataset.page === id) return;
+      root.dataset.page = id;
     };
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
-          const palette = (entry.target as HTMLElement).dataset.palette;
-          if (palette) paint(palette);
+          paint(entry.target.id);
         }
       },
       { rootMargin: "-45% 0px -45% 0px" },
@@ -58,6 +41,6 @@
     // On load, the hash decides which section the page opens on.
     const hash = location.hash.slice(1);
     const target = sections.find((section) => section.id === hash);
-    paint(target?.dataset.palette ?? sections[0].dataset.palette ?? "inicio");
+    paint(target?.id ?? sections[0].id);
   }
 </script>

@@ -196,13 +196,6 @@
   display: grid;
   gap: 26px;
   scroll-margin-top: 60px;
-  /* The section carries its own colour, so the text sits on the right
-     background even before the script moves the page to it. */
-  background: var(--bg);
-  color: var(--ink);
-  transition:
-    background-color 0.7s ease,
-    color 0.7s ease;
 }
 
 .head {
