@@ -1,8 +1,7 @@
 /**
  * Single source of truth for wedding constants and the route map.
- * Placeholders (phones, IBAN) stay as in the prototype until the couple
- * supplies final values; the IBAN one is flagged with IBAN_PENDING so the
- * page never shows a fake-looking account number.
+ * The couple's payment data lives here too, so the gift section has one
+ * place to edit.
  */
 
 /** Wedding date/time, Europe/Madrid. Ceremony starts at 17:00. */
@@ -20,13 +19,10 @@ export const PHONE_VICENTE = "+34 654 20 41 80";
 export const HASHTAG = "#LaVichisa";
 
 /**
- * The BBVA account number. Still a placeholder: the couple has not sent the
- * real one, so the page says so instead of showing a fake-looking IBAN.
+ * The couple's Zelle email (PP-48). Guests send the gift to this address;
+ * Zelle shows the enrolled account holder on the transfer.
  */
-export const IBAN = "ES00 0000 0000 0000 0000 0000";
-
-/** True while the account number is still the placeholder (PP-37). */
-export const IBAN_PENDING = true;
+export const ZELLE = "vhoyospoyato@gmail.com";
 
 /** Returns a `tel:` URI for a phone number, stripping spaces and non-digits. */
 export function telUri(phone: string): string {

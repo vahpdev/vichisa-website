@@ -105,15 +105,14 @@ el panel tiene **Enlaces de invitación**:
    uno nuevo y revocad el viejo con **Revocar**: el enlace deja de funcionar al
    instante y las sesiones que abrió también.
 
-## 8. Cambiar el número de cuenta
+## 8. Cambiar el correo de Zelle
 
-El número de cuenta del apartado **Regalo** sale de `src/config.ts`. Cuando os
-lo den, se cambia ahí y se pone `IBAN_PENDING` en `false`; mientras tanto la web
-avisa de que está pendiente.
-
-Si queréis cambiarlo vosotros, es un cambio de una línea, pero necesita una
-_pull request_ como en el punto 9. Si solo os lo dan y no queréis tocar el
-repositorio, escríbenos y lo publicamos nosotros.
+El correo de Zelle del apartado **Regalo** sale de `src/config.ts`, en la
+constante `ZELLE`. Se cambia ahí y se publica con una _pull request_ como en el
+punto 9. Un error de escritura mandaría el regalo a otra cuenta, así que los
+tests comprueban que el valor tiene forma de correo y que aparece en la página
+antes de fusionar nada. El titular que se enseña al invitado ("Titular: Vicente
+Hoyos") está en `src/components/SinglePage.astro`, en la sección Regalo.
 
 ## 9. Publicar un cambio en la web
 
@@ -138,8 +137,7 @@ aparte.
 - [ ] **Descargar CSV** y revisar la lista de confirmados y las alergias.
 - [ ] Comprobar con un invitado real que entra y que su respuesta aparece en el
       panel.
-- [ ] Revisar que el número de cuenta está publicado (o avisar de que sigue
-      pendiente).
+- [ ] Revisar que el correo de Zelle está publicado en el apartado Regalo.
 - [ ] Copia de seguridad de la base de datos: `npm run db:backup` (guarda el
       volcado en `backups/`, que no se sube al repositorio).
 - [ ] Revisar los textos de cada sección una última vez.

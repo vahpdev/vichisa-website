@@ -4,7 +4,7 @@ import BackToTop from "./BackToTop.astro";
 import Countdown from "./Countdown.astro";
 import Palette from "./Palette.astro";
 import Reveal from "./Reveal.astro";
-import { CONTACT_EMAIL, HASHTAG, PHONE_ISABEL, PHONE_VICENTE, telUri } from "../config";
+import { CONTACT_EMAIL, HASHTAG, PHONE_ISABEL, PHONE_VICENTE, telUri, ZELLE } from "../config";
 
 /**
  * The single scrolling page.
@@ -949,14 +949,16 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
       </h2>
       <p class="msg">
         Su presencia es lo más importante. Si quieren tener un detalle con nosotros, este es nuestro
-        número de cuenta BBVA.
+        Zelle.
       </p>
       <div class="iban">
-        <span class="eyebrow">IBAN · BBVA</span>
-        <p class="pending">
-          El número de cuenta está pendiente: te lo enviaremos en cuanto lo recibamos. Si quieres
-          adelantarlo, escríbenos a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-        </p>
+        <span class="eyebrow">Zelle</span>
+        <code id="zelle">{ZELLE}</code>
+        <span class="who">Titular: Vicente Hoyos</span>
+        <button class="cta ghost" type="button" id="copy-zelle">
+          Copiar correo de Zelle
+        </button>
+        <p class="muted" id="zelle-msg" hidden></p>
       </div>
       <p class="muted">Gracias de corazón.</p>
     </div>
@@ -1065,3 +1067,40 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
   <Palette />
   <BackToTop />
 </BaseLayout>
+
+<script>
+  const zelle = document.getElementById("zelle");
+  const btn = document.getElementById("copy-zelle");
+  const msg = document.getElementById("zelle-msg");
+
+  function fallbackCopy() {
+    const selection = window.getSelection();
+    if (!selection || !zelle) return;
+    const range = document.createRange();
+    range.selectNodeContents(zelle);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    if (msg) {
+      msg.hidden = false;
+      msg.textContent =
+        "No se pudo copiar automáticamente. El correo está seleccionado: cópialo a mano.";
+    }
+  }
+
+  async function copyZelle() {
+    const text = zelle?.textContent ?? "";
+    if (!text) return;
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard API not available");
+      await navigator.clipboard.writeText(text);
+      if (msg) {
+        msg.hidden = false;
+        msg.textContent = "Correo de Zelle copiado.";
+      }
+    } catch {
+      fallbackCopy();
+    }
+  }
+
+  btn?.addEventListener("click", copyZelle);
+</script>
