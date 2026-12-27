@@ -20,6 +20,19 @@
   color: var(--olive-text);
 }
 
+/* The alga marks the eyebrow: a small motif before the words. */
+.eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: 0.55em;
+  vertical-align: -0.3em;
+  background: currentColor;
+  -webkit-mask: url("/img/motif.png") center / contain no-repeat;
+  mask: url("/img/motif.png") center / contain no-repeat;
+}
+
 .muted {
   color: var(--muted);
 }
@@ -476,11 +489,20 @@ h2.small {
   text-decoration: none;
   cursor: pointer;
   width: fit-content;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s,
+    color 0.2s;
 }
 
 .cta:hover {
   background: var(--ink);
   color: var(--bg);
+  transform: translateY(-2px);
+}
+
+.cta:active {
+  transform: scale(0.97);
 }
 
 .cta.ghost {
@@ -496,10 +518,40 @@ h2.small {
 
 /* ---------- Venues ---------- */
 
+/* The venues slide sideways on a phone, and become a grid of two on a
+   wide screen. The negative margin lets the row run to the edge of the
+   screen while the cards still line up with the text above them. */
 .venues {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 18px;
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 8px;
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  scrollbar-width: none;
+}
+
+.venues::-webkit-scrollbar {
+  display: none;
+}
+
+.venue {
+  flex: 0 0 min(84%, 400px);
+  scroll-snap-align: start;
+}
+
+@media (min-width: 860px) {
+  .venues {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .venue {
+    flex: auto;
+  }
 }
 
 .venue {
@@ -575,6 +627,19 @@ h2.small {
   border-bottom: 1px solid var(--line);
 }
 
+/* The alga marks the subtitle too, a little smaller. */
+.sub::before {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.45em;
+  vertical-align: -0.1em;
+  background: var(--olive);
+  -webkit-mask: url("/img/motif.png") center / contain no-repeat;
+  mask: url("/img/motif.png") center / contain no-repeat;
+}
+
 .list {
   display: grid;
 }
@@ -601,6 +666,20 @@ h2.small {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 12px;
+}
+
+/* The palette crosses over into the edges of the cards, not only into the
+   page behind them. */
+.item,
+.venue,
+.note,
+.contact div,
+.iban,
+form,
+.reloj div {
+  transition:
+    border-color 0.7s ease,
+    background-color 0.7s ease;
 }
 
 /* ---------- The Q&A accordion ---------- */
@@ -697,6 +776,18 @@ h2.small {
 .part + .part {
   padding-top: 30px;
   border-top: 1px solid var(--line);
+}
+
+/* The alga separates two blocks: centred between them, on the rule. */
+.part + .part::before {
+  content: "";
+  justify-self: center;
+  width: 38px;
+  aspect-ratio: 235 / 240;
+  background: var(--olive);
+  opacity: 0.85;
+  -webkit-mask: url("/img/motif.png") center / contain no-repeat;
+  mask: url("/img/motif.png") center / contain no-repeat;
 }
 
 h2.small {
@@ -979,6 +1070,53 @@ footer p {
 
 footer .contact {
   margin-block: 8px;
+}
+
+/* ---------- The "back to top" button with the scroll progress ---------- */
+
+.avance {
+  position: fixed;
+  z-index: 9;
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  transition:
+    background-color 0.7s ease,
+    border-color 0.7s ease;
+}
+
+.avance svg {
+  position: absolute;
+  inset: -1px;
+  width: 54px;
+  height: 54px;
+  transform: rotate(-90deg);
+}
+
+.avance circle {
+  fill: none;
+  stroke: var(--olive-text);
+  stroke-width: 2;
+  stroke-dasharray: 157;
+  stroke-dashoffset: 157;
+}
+
+.avance .motif {
+  width: 26px;
+  aspect-ratio: 235 / 240;
+  background: var(--olive-text);
+}
+
+.avance:focus-visible {
+  outline: 2px solid var(--olive-text);
+  outline-offset: 3px;
 }
 
 /* ---------- Animations (PP-51) ----------

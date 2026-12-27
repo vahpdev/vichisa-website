@@ -1,0 +1,43 @@
+---
+/**
+ * The prototype's "back to top" button: a circle whose stroke fills up as
+ * the reader goes down the page, with the alga in the middle.
+ *
+ * It is an `<a>` to the top, so it works without JavaScript; the script
+ * only fills the circle.
+ */
+---
+
+<a class="avance" href="#inicio" aria-label="Volver arriba">
+  <svg viewBox="0 0 54 54" aria-hidden="true">
+    <circle cx="27" cy="27" r="25"></circle>
+  </svg>
+  <span class="motif" aria-hidden="true"></span>
+</a>
+
+<script>
+  const button = document.querySelector<HTMLElement>(".avance");
+  const circle = document.querySelector<SVGCircleElement>(".avance circle");
+
+  if (button && circle) {
+    const circumference = 157;
+    let pending = false;
+
+    const progress = () => {
+      pending = false;
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? window.scrollY / scrollable : 0;
+      circle.style.strokeDashoffset = String(circumference * (1 - ratio));
+    };
+
+    const onScroll = () => {
+      if (pending) return;
+      pending = true;
+      window.requestAnimationFrame(progress);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    progress();
+  }
+</script>

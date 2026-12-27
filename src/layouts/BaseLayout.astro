@@ -3,6 +3,7 @@ import "../styles/global.css";
 
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import BackToTop from "../components/BackToTop.astro";
 import type { PageId } from "../config";
 
 interface Props {
@@ -73,5 +74,6 @@ const ogUrl = new URL(ogImage, Astro.site);
       <slot />
     </main>
     <SiteFooter />
+    <BackToTop />
   </body>
 </html>
