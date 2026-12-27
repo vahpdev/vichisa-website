@@ -21,7 +21,7 @@ describe("handover guide", () => {
       ["cambiar una respuesta", ["Responder por un invitado", "15 de mayo de 2027"]],
       ["reenviar un código", ["Enviar código", "Caduca en 10 minutos"]],
       ["invitados sin correo", ["Enlaces de invitación", "Revocar"]],
-      ["publicar un cambio", ["pull request", "src/pages/"]],
+      ["publicar un cambio", ["pull request", "SinglePage.astro"]],
       ["checklist antes de la boda", ["npm run db:backup", "alergias"]],
       ["si algo falla", ["boda@vichisa.com"]],
     ];

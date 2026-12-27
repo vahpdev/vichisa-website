@@ -25,12 +25,9 @@ En `/admin`, la sección **Confirmaciones** os lo dice todo:
 - **Confirmaciones** y **Pendientes**: cuántos han respondido, cuántos sí y
   cuántos no.
 - Cada invitado aparece con su estado (Sí / No / Pendiente), los nombres de los
-  que vienen y, si lo han escrito, sus **alergias e intolerancias**, sus
-  **bebidas**, la **canción** que no puede faltar y el **mensaje** que os han
-  dejado.
-- **Descargar CSV** os baja la lista completa en una hoja de cálculo, con las
-  columnas de alergias, bebidas, canción y mensaje incluidas. Es lo que os
-  lleváis al catering y a la barra.
+  que vienen y, si lo han escrito, sus **alergias e intolerancias**.
+- **Descargar CSV** os baja la lista completa en una hoja de cálculo, con la
+  columna de alergias incluida. Es lo que os lleváis al catering.
 
 Los pendientes (quien aún no ha contestado) son los que necesitan un recordatorio.
 Podéis escribirles vosotros mismos, o pedirles que entren con su correo.
@@ -82,24 +79,8 @@ toquéis nada: responded vosotros desde **Responder por un invitado** (enlace
 arriba en el panel). Es la misma web, con las mismas validaciones, y se les
 envía el aviso por correo igual que si lo hubieran hecho ellos.
 
-Desde ahí también se rellenan sus **alergias, intolerancias y dieta**, sus
-**bebidas**, su **canción** y su **mensaje**, que os llegan a vosotros por
-correo (a ellos no, para que no se lo lleven el móvil a la mesa).
-
-### Qué les pregunta la web
-
-El formulario de confirmación (`/rsvp`) pide:
-
-- Si vienen o no, y **quién viene** de los que pone en su invitación.
-- **Alergias**, **intolerancias** y **dieta** — se marcan con botones.
-- Un campo libre para los **detalles**: de quién es cada alergia y si es grave,
-  por ejemplo por contaminación cruzada.
-- **Qué te apetece beber**, y una caja para la marca o la copa que os gusta.
-- **Una canción** que no puede faltar.
-- Un **mensaje** para vosotros.
-
-Las respuestas alimentivas son lo que os lleváis al catering, así que cuanto
-más exacto sea el detalle, mejor.
+Desde ahí también se rellena su **alergia o intolerancia**, que os llega a
+vosotros por correo (a ellos no, para que no se lo lleve el móvil a la mesa).
 
 ## 6. Reenviar un código de acceso
 
@@ -139,7 +120,8 @@ repositorio, escríbenos y lo publicamos nosotros.
 Los cambios de textos (nombres, horarios, direcciones, fotos) se hacen en
 GitHub y se publican solos al fusionar el cambio:
 
-1. Editáis el archivo (`src/pages/` tiene una página por sección).
+1. Editáis el archivo (`src/components/SinglePage.astro` tiene todas las
+   secciones de la web, una detrás de otra).
 2. Abrís una rama, por ejemplo `mi-cambio`, y guardáis el cambio.
 3. Abrís una _pull request_ y la revisáis.
 4. Al fusionarla, la web se actualiza sola en unos minutos.
@@ -160,7 +142,7 @@ aparte.
       pendiente).
 - [ ] Copia de seguridad de la base de datos: `npm run db:backup` (guarda el
       volcado en `backups/`, que no se sube al repositorio).
-- [ ] Revisar los textos de cada página una última vez.
+- [ ] Revisar los textos de cada sección una última vez.
 
 ## 11. Si algo falla
 

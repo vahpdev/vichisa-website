@@ -1,37 +1,81 @@
 ---
-import Countdown from "../components/Countdown.astro";
-import Pager from "../components/Pager.astro";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import SinglePage, { type RsvpView } from "../components/SinglePage.astro";
+import { getEnv } from "../lib/env";
+import { readRsvp, rsvpOpen } from "../lib/rsvp";
+
+/**
+ * The single scrolling page.
+ *
+ * The RSVP section is the real form: validated, with the guest list of the
+ * invitation and saved to D1. The prototype's version is only a mock.
+ */
+const session = Astro.locals.session;
+const env = getEnv();
+const invitationId = session?.invitationId ?? null;
+
+const open = rsvpOpen();
+const outcome = Astro.url.searchParams.get("guardado") === "1" ? "guardado" : null;
+const error = Astro.url.searchParams.get("error");
+
+let guests: string[] = [];
+let maxSeats = 1;
+let label = "";
+let attending: boolean | null = null;
+let savedAttendees: string[] = [];
+let dietaryNotes: string | null = null;
+
+if (invitationId !== null) {
+  const invitation = await env.DB.prepare("SELECT label, max_seats FROM invitations WHERE id = ?1")
+    .bind(invitationId)
+    .first<{ label: string; max_seats: number }>();
+  label = invitation?.label ?? "";
+  maxSeats = invitation?.max_seats ?? 1;
+
+  const { results } = await env.DB.prepare(
+    "SELECT name FROM guests WHERE invitation_id = ?1 ORDER BY is_primary DESC, id",
+  )
+    .bind(invitationId)
+    .all<{ name: string }>();
+  guests = (results ?? []).map((row) => row.name);
+
+  const state = await readRsvp(env.DB, invitationId);
+  attending = state.attending;
+  savedAttendees = state.attendees;
+  dietaryNotes = state.dietaryNotes;
+}
+
+// The checklist is the imported guests, plus any confirmed name the import
+// has since renamed (so a saved answer is never silently dropped).
+const checklist = [...guests];
+for (const name of savedAttendees) {
+  if (!checklist.includes(name)) checklist.push(name);
+}
+
+const ERROR_MESSAGES: Record<string, string> = {
+  asistencia: "Indica si podrás venir.",
+  nadie: "Marca al menos una persona de tu invitación.",
+  plazas: `Has marcado más personas de las plazas de tu invitación.`,
+  alimentacion: "La información sobre alergias o intolerancias es demasiado larga.",
+  cerrado: "El plazo para confirmar asistencia ha terminado.",
+  invitacion: "No encontramos tu invitación. Escríbenos y lo revisamos.",
+  origen: "No se pudo guardar. Inténtalo de nuevo.",
+  sesion: "Tu sesión ha caducado. Vuelve a entrar.",
+};
+const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.origen) : null;
+
+const rsvp: RsvpView = {
+  hasInvitation: invitationId !== null,
+  label,
+  maxSeats,
+  open,
+  attending,
+  checklist,
+  savedAttendees,
+  isChecked: (name: string) => (attending === true ? savedAttendees.includes(name) : true),
+  dietaryNotes,
+  outcome,
+  errorMessage,
+};
 ---
 
-<BaseLayout page="inicio" title="Inicio">
-  <section class="page">
-    <div class="hero">
-      <span class="motif" role="img" aria-label="Alga, motivo de la boda"></span>
-      <h1 class="names">Isabel y Vicente</h1>
-      <div class="hero-meta">
-        <span>09 de julio de 2027</span>
-        <span>Vigo, Pontevedra</span>
-      </div>
-      <Countdown />
-      <a class="cta" href="/rsvp">
-        RSVP
-      </a>
-    </div>
-    <div class="quick">
-      <a href="/boda">
-        <span>La boda</span>
-        <small>Ceremonia a las 17:00 en Alcabre</small>
-      </a>
-      <a href="/viaje">
-        <span>Viaje y alojamiento</span>
-        <small>Vuelos, hoteles y tarifa especial</small>
-      </a>
-      <a href="/vigo">
-        <span>Descubre Vigo</span>
-        <small>Planes, playas y dónde comer</small>
-      </a>
-    </div>
-    <Pager current="inicio" />
-  </section>
-</BaseLayout>
+<SinglePage rsvp={rsvp} />

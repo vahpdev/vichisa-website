@@ -7,16 +7,30 @@
 @import "./base.css";
 
 .wrap {
-  max-width: var(--width-page);
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
 }
 
 .eyebrow {
-  font-family: var(--f-display);
-  font-size: 0.8rem;
-  letter-spacing: 0.22em;
+  font-family: var(--f-body);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--olive-text);
+}
+
+/* The alga marks the eyebrow: a small motif before the words. */
+.eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: 0.55em;
+  vertical-align: -0.3em;
+  background: currentColor;
+  -webkit-mask: url("/img/motif.png") center / contain no-repeat;
+  mask: url("/img/motif.png") center / contain no-repeat;
 }
 
 .muted {
@@ -51,11 +65,14 @@
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 10;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
-  margin-inline: -16px;
-  padding: 10px 16px;
-  transition: background-color 0.3s;
+  margin-inline: 0;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px
+    max(16px, env(safe-area-inset-left, 0px));
+  transition: background-color 0.7s ease;
 }
 
 .bar-in {
@@ -64,7 +81,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: 12px;
 }
 
 .mono {
@@ -132,7 +149,7 @@
   font-weight: 500;
 }
 
-@media (max-width: 1060px) {
+@media (max-width: 1180px) {
   .menu-btn {
     display: inline-flex;
   }
@@ -171,16 +188,34 @@
 /* ---------- Pages ---------- */
 
 .page {
-  padding-block: var(--space-2xl) var(--space-xl);
+  padding-block: clamp(64px, 12vw, 140px) 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: var(--width-page);
+  margin: 0 auto;
   display: grid;
-  gap: var(--space-lg);
-  min-height: 60vh;
-  align-content: start;
+  gap: 26px;
+  scroll-margin-top: 60px;
+  /* The section carries its own colour, so the text sits on the right
+     background even before the script moves the page to it. */
+  background: var(--bg);
+  color: var(--ink);
+  transition:
+    background-color 0.7s ease,
+    color 0.7s ease;
 }
 
 .head {
   display: grid;
-  gap: var(--space-2xs);
+  gap: 12px;
+}
+
+.head h2.small,
+h2.small {
+  font-family: var(--f-display);
+  font-size: clamp(2.8rem, 10vw, 5.6rem);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
 }
 
 .lead {
@@ -191,9 +226,9 @@
 .pager {
   display: flex;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: 12px;
   flex-wrap: wrap;
-  padding-top: var(--space-lg);
+  padding-top: 22px;
   border-top: 1px solid var(--line);
 }
 
@@ -214,15 +249,123 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-
 /* ---------- Home ---------- */
 
-.hero {
-  padding-block: var(--space-xl) var(--space-xs);
+/* The hero of the prototype: the motif, the name, the date, the clock, the
+   call to action and the "scroll down" cue. */
+.hero3 {
   display: grid;
   justify-items: center;
   text-align: center;
-  gap: var(--space-lg);
+  gap: clamp(16px, 3vw, 26px);
+}
+
+.hero3 .motif {
+  width: min(42vw, 200px);
+  aspect-ratio: 235 / 240;
+  max-width: 100%;
+}
+
+.hero3 .meta {
+  font-family: var(--f-display);
+  font-size: clamp(1.15rem, 3.6vw, 1.6rem);
+}
+
+.hero3 .meta i {
+  color: var(--olive-text);
+}
+
+/* The four-box clock. */
+.reloj {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 460px);
+}
+
+.reloj div {
+  border: 1px solid var(--line);
+  padding: 12px 4px 10px;
+  display: grid;
+  gap: 2px;
+  border-radius: 14px;
+  transition:
+    border-color 0.7s ease,
+    background-color 0.7s ease;
+}
+
+.reloj b {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(1.8rem, 7vw, 2.6rem);
+  line-height: 1;
+  color: var(--olive-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.reloj small {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* The "scroll down" cue and the line that breathes under it. */
+.baja {
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-decoration: none;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.baja::after {
+  content: "";
+  width: 1px;
+  height: 34px;
+  background: currentColor;
+}
+
+/* The marquee. Its content is duplicated in the markup so the -50%
+   translate loops without a seam. */
+.cinta {
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+  white-space: nowrap;
+  font-family: var(--f-display);
+  font-size: clamp(1.3rem, 4vw, 2rem);
+  color: var(--olive-text);
+}
+
+.cinta div {
+  display: inline-flex;
+  gap: 1.2em;
+  padding-right: 1.2em;
+}
+
+.cinta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.2em;
+}
+
+.cinta span::after {
+  content: "";
+  width: 0.9em;
+  height: 0.9em;
+  background: currentColor;
+  -webkit-mask: url("/img/motif.png") center / contain no-repeat;
+  mask: url("/img/motif.png") center / contain no-repeat;
+}
+
+.hero {
+  padding-block: 30px 10px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 20px;
 }
 
 .hero .motif {
@@ -233,8 +376,8 @@
 
 .names {
   font-family: var(--f-script);
-  font-size: clamp(3.4rem, 14vw, 5.8rem);
-  line-height: 1.1;
+  font-size: clamp(4rem, 17vw, 9rem);
+  line-height: 1;
   font-weight: 400;
 }
 
@@ -242,7 +385,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-2xs) 56px;
+  gap: 6px 56px;
   font-family: var(--f-display);
   font-size: 1.1rem;
 }
@@ -311,7 +454,7 @@
 .quick {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: var(--space-sm);
+  gap: 12px;
 }
 
 .quick a {
@@ -352,11 +495,20 @@
   text-decoration: none;
   cursor: pointer;
   width: fit-content;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s,
+    color 0.2s;
 }
 
 .cta:hover {
   background: var(--ink);
   color: var(--bg);
+  transform: translateY(-2px);
+}
+
+.cta:active {
+  transform: scale(0.97);
 }
 
 .cta.ghost {
@@ -372,17 +524,47 @@
 
 /* ---------- Venues ---------- */
 
+/* The venues slide sideways on a phone, and become a grid of two on a
+   wide screen. The negative margin lets the row run to the edge of the
+   screen while the cards still line up with the text above them. */
 .venues {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: var(--space-md);
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 8px;
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  scrollbar-width: none;
+}
+
+.venues::-webkit-scrollbar {
+  display: none;
+}
+
+.venue {
+  flex: 0 0 min(84%, 400px);
+  scroll-snap-align: start;
+}
+
+@media (min-width: 860px) {
+  .venues {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .venue {
+    flex: auto;
+  }
 }
 
 .venue {
   display: grid;
-  gap: var(--space-sm);
+  gap: 10px;
   align-content: start;
-  padding: var(--space-lg);
+  padding: 20px;
   border: 1px solid var(--line);
   border-radius: 14px;
   min-width: 0;
@@ -451,6 +633,19 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* The alga marks the subtitle too, a little smaller. */
+.sub::before {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.45em;
+  vertical-align: -0.1em;
+  background: var(--olive);
+  -webkit-mask: url("/img/motif.png") center / contain no-repeat;
+  mask: url("/img/motif.png") center / contain no-repeat;
+}
+
 .list {
   display: grid;
 }
@@ -479,6 +674,76 @@
   gap: 4px 12px;
 }
 
+/* The palette crosses over into the edges of the cards, not only into the
+   page behind them. */
+.item,
+.venue,
+.note,
+.contact div,
+.iban,
+form,
+.reloj div {
+  transition:
+    border-color 0.7s ease,
+    background-color 0.7s ease;
+}
+
+/* ---------- The Q&A accordion ---------- */
+
+.faq {
+  display: grid;
+}
+
+.faq details {
+  border-top: 1px solid var(--line);
+}
+
+.faq details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  font-weight: 500;
+  font-size: 1.05rem;
+  min-height: 44px;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The plus turns into a cross when the answer is open. */
+.faq summary::after {
+  content: "+";
+  font-family: var(--f-display);
+  font-size: 1.8rem;
+  line-height: 1;
+  color: var(--olive-text);
+  transition: transform 0.3s ease;
+}
+
+.faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.faq details p {
+  padding: 0 0 18px;
+  color: var(--muted);
+  max-width: 62ch;
+}
+
+.faq summary:focus-visible {
+  outline: 2px solid var(--olive-text);
+  outline-offset: 4px;
+}
+
 .tag {
   font-size: 0.78rem;
   letter-spacing: 0.04em;
@@ -502,7 +767,7 @@
 .grid2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: var(--space-xl);
+  gap: 30px;
 }
 
 .grid2 > * {
@@ -511,12 +776,24 @@
 
 .part {
   display: grid;
-  gap: var(--space-lg);
+  gap: 22px;
 }
 
 .part + .part {
-  padding-top: var(--space-xl);
+  padding-top: 30px;
   border-top: 1px solid var(--line);
+}
+
+/* The alga separates two blocks: centred between them, on the rule. */
+.part + .part::before {
+  content: "";
+  justify-self: center;
+  width: 38px;
+  aspect-ratio: 235 / 240;
+  background: var(--olive);
+  opacity: 0.85;
+  -webkit-mask: url("/img/motif.png") center / contain no-repeat;
+  mask: url("/img/motif.png") center / contain no-repeat;
 }
 
 h2.small {
@@ -527,11 +804,11 @@ h2.small {
 
 form {
   display: grid;
-  gap: var(--space-lg);
+  gap: 26px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: var(--space-lg);
+  padding: 22px;
 }
 
 fieldset {
@@ -590,7 +867,7 @@ textarea {
 .choices {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: 8px;
 }
 
 .choice {
@@ -633,16 +910,6 @@ textarea {
   text-transform: uppercase;
   color: var(--olive-text);
   font-weight: 500;
-}
-
-/* The dietary block of the prototype: the pill groups inside one bordered
-   box, so the catering answer reads as one unit. */
-.diet {
-  display: grid;
-  gap: var(--space-md);
-  padding: var(--space-md);
-  border: 1px solid var(--line);
-  border-radius: 10px;
 }
 
 .diet {
@@ -754,7 +1021,7 @@ textarea {
 /* ---------- Footer ---------- */
 
 footer {
-  padding-block: var(--space-xl) 56px;
+  padding-block: 30px 56px;
   border-top: 1px solid var(--line);
   display: grid;
   justify-items: center;
@@ -777,7 +1044,7 @@ footer p {
 .contact {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: var(--space-sm);
+  gap: 10px;
   width: 100%;
   max-width: 640px;
   text-align: left;
@@ -809,4 +1076,166 @@ footer p {
 
 footer .contact {
   margin-block: 8px;
+}
+
+/* ---------- The "back to top" button with the scroll progress ---------- */
+
+.avance {
+  position: fixed;
+  z-index: 9;
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  transition:
+    background-color 0.7s ease,
+    border-color 0.7s ease;
+}
+
+.avance svg {
+  position: absolute;
+  inset: -1px;
+  width: 54px;
+  height: 54px;
+  transform: rotate(-90deg);
+}
+
+.avance circle {
+  fill: none;
+  stroke: var(--olive-text);
+  stroke-width: 2;
+  stroke-dasharray: 157;
+  stroke-dashoffset: 157;
+}
+
+.avance .motif {
+  width: 26px;
+  aspect-ratio: 235 / 240;
+  background: var(--olive-text);
+}
+
+.avance:focus-visible {
+  outline: 2px solid var(--olive-text);
+  outline-offset: 3px;
+}
+
+/* ---------- Animations (PP-51) ----------
+ *
+ * The prototype has five. They all live inside a single
+ * `prefers-reduced-motion: no-preference` block, so a guest who has asked
+ * the system for less movement gets none of them — not a weaker version.
+ */
+
+/* mecer — the motif sways on its base, not on its centre. */
+@keyframes mecer {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+/* sube — the three parts of the name rise in turn. */
+@keyframes sube {
+  from {
+    opacity: 0.2;
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* linea — the line under the "scroll down" cue breathes. */
+@keyframes linea {
+  0% {
+    transform: scaleY(0);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+
+/* cinta — the marquee slides to the left. */
+@keyframes cinta {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* fade — the page settles in. */
+@keyframes fade {
+  from {
+    opacity: 0.4;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The hero motif sways ±5° over seven seconds. */
+  .hero3 .motif {
+    animation: mecer 7s ease-in-out infinite;
+    transform-origin: 50% 90%;
+  }
+
+  /* The name arrives from below, staggered: Isabel, then "y", then Vicente. */
+  .names span {
+    display: inline-block;
+    animation: sube 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .names span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .names span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  /* The line under the "scroll down" cue. */
+  .baja::after {
+    animation: linea 2s ease-in-out infinite;
+    transform-origin: top;
+  }
+
+  /* The marquee. Its content is duplicated in the markup, so a -50%
+     translate loops seamlessly. */
+  .cinta div {
+    animation: cinta 28s linear infinite;
+  }
+
+  /* The page settles in once, on load. */
+  main.wrap {
+    animation: fade 0.35s ease;
+  }
+
+  /* The content rises into place as it is scrolled into view. Elements
+     start faded only when JavaScript is running, so without it everything
+     is visible from the start. */
+  .js .rev {
+    opacity: 0.15;
+    transform: translateY(28px);
+    transition:
+      opacity 0.8s ease,
+      transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .js .rev.in {
+    opacity: 1;
+    transform: none;
+  }
 }

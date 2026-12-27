@@ -6,11 +6,17 @@ interface Props {
 }
 
 const { current } = Astro.props;
+
+/**
+ * The site is one scrolling page: the menu jumps to a section. The links
+ * keep their real path in the `data-href` so the middle click and "copy
+ * link" still work, and the pages that still exist use them.
+ */
 ---
 
 <header class="bar" id="bar">
   <div class="bar-in">
-    <a class="mono" href="/" aria-label="I y V · Inicio">
+    <a class="mono" href="/#inicio" aria-label="I y V · Inicio">
       I y V
     </a>
     <button
@@ -31,7 +37,11 @@ const { current } = Astro.props;
       <ul class="menu" id="menu">
         {ROUTES.map((route) => (
           <li>
-            <a href={route.path} aria-current={route.id === current ? "page" : undefined}>
+            <a
+              href={`/#${route.anchor}`}
+              data-anchor={route.anchor}
+              aria-current={route.id === current ? "page" : undefined}
+            >
               {route.label}
             </a>
           </li>
@@ -87,4 +97,41 @@ const { current } = Astro.props;
       closeMenu();
     }
   });
+
+  /* ---------- The scroll spy ----------
+   * The section being read is the one the menu marks. The observer's band
+   * sits in the middle of the screen, so the highlight changes when the
+   * section reaches the middle, not when it merely appears.
+   */
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("#menu a[data-anchor]")];
+  const sections = [...document.querySelectorAll<HTMLElement>("section.page[id]")];
+
+  if (links.length && sections.length) {
+    const mark = (id: string) => {
+      for (const link of links) {
+        if (link.dataset.anchor === id) {
+          link.setAttribute("aria-current", "page");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      }
+    };
+
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) mark(entry.target.id);
+        }
+      },
+      { rootMargin: "-40% 0px -55% 0px" },
+    );
+
+    for (const section of sections) spy.observe(section);
+
+    // On load, the hash decides which section is the current one.
+    const hash = location.hash.slice(1);
+    if (hash && sections.some((section) => section.id === hash)) {
+      mark(hash);
+    }
+  }
 </script>

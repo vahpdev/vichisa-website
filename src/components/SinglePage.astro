@@ -1,0 +1,1067 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import BackToTop from "./BackToTop.astro";
+import Countdown from "./Countdown.astro";
+import Palette from "./Palette.astro";
+import Reveal from "./Reveal.astro";
+import { CONTACT_EMAIL, HASHTAG, PHONE_ISABEL, PHONE_VICENTE, telUri } from "../config";
+
+/**
+ * The single scrolling page.
+ *
+ * The prototype is one page: the background changes colour as you go
+ * down, the menu jumps to a section, and a seaweed marks the progress.
+ * Every section carries its own palette with `data-palette`.
+ *
+ * The RSVP section is the real form: validated, with the guest list of the
+ * invitation and saved to D1. The prototype's version is only a mock.
+ */
+export interface RsvpView {
+  /** Whether the visitor has an invitation at all. */
+  hasInvitation: boolean;
+  /** The invitation's label, shown to the guest. */
+  label: string;
+  /** How many seats the invitation has. */
+  maxSeats: number;
+  /** Whether the deadline has passed. */
+  open: boolean;
+  /** null when the guest has not answered yet. */
+  attending: boolean | null;
+  /** The names of the people on the invitation. */
+  checklist: string[];
+  /** The names of the people who are coming. */
+  savedAttendees: string[];
+  /** Which of them are ticked. */
+  isChecked: (name: string) => boolean;
+  /** The saved allergy notes. */
+  dietaryNotes: string | null;
+  /** "guardado" when the answer was just saved. */
+  outcome: string | null;
+  /** The message of an error, if there was one. */
+  errorMessage: string | null;
+}
+
+interface Props {
+  rsvp: RsvpView;
+  /** The section to open on, when the path is one of the old ones. */
+  section?: string | null;
+  /** The route id, so the document carries the right palette. */
+  page?: import("../config").PageId;
+  /** The title of the section, for the browser tab. */
+  title?: string;
+}
+
+const { rsvp, section = null, page = "inicio", title = "Inicio" } = Astro.props;
+const {
+  hasInvitation,
+  label,
+  maxSeats,
+  open,
+  attending,
+  checklist,
+  savedAttendees,
+  isChecked,
+  dietaryNotes,
+  outcome,
+  errorMessage,
+} = rsvp;
+
+const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
+---
+
+<BaseLayout
+  page={page}
+  title={title}
+  description="Boda de Isabel y Vicente — 9 de julio de 2027, Vigo. Web privada para invitados."
+  section={section}
+>
+  <!-- ================= Inicio ================= -->
+  <section class="page" id="inicio" data-palette="inicio">
+    <div class="hero3">
+      <span class="motif" role="img" aria-label="Alga, motivo de la boda"></span>
+      <h1 class="names">
+        <span>Isabel</span> <span>y</span> <span>Vicente</span>
+      </h1>
+      <p class="meta">
+        Viernes, 9 de julio de 2027 · <i>Vigo</i>
+      </p>
+      <Countdown />
+      <a class="cta" href="#rsvp">
+        RSVP
+      </a>
+      <a class="baja" href="#boda">
+        Baja para ver más
+      </a>
+    </div>
+
+    <div class="quick">
+      <a href="#boda">
+        <span>La boda</span>
+        <small>Ceremonia a las 17:00 en Alcabre</small>
+      </a>
+      <a href="#viaje">
+        <span>Viaje y alojamiento</span>
+        <small>Vuelos, hoteles y tarifa especial</small>
+      </a>
+      <a href="#vigo">
+        <span>Descubre Vigo</span>
+        <small>Planes, playas y dónde comer</small>
+      </a>
+    </div>
+  </section>
+
+  <div class="cinta" aria-hidden="true">
+    <div>
+      {[...MARQUEE, ...MARQUEE].map((item) => (
+        <span>{item}</span>
+      ))}
+    </div>
+  </div>
+
+  <!-- ================= La boda ================= -->
+  <section class="page" id="boda" data-palette="boda">
+    <header class="head">
+      <p class="eyebrow">Viernes · 9 de julio de 2027</p>
+      <h2>
+        La <em>boda</em>
+      </h2>
+    </header>
+
+    <p class="lead">
+      La iglesia y el pazo están en la misma avenida de Alcabre, frente a la ría. De uno a otro se
+      va andando en 3 minutos.
+    </p>
+
+    <div class="venues">
+      <article class="venue">
+        <svg
+          viewBox="0 0 300 236"
+          role="img"
+          aria-label="Dibujo de la Igrexa de Santa Baia de Alcabre"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M14 222 H286"></path>
+          <path d="M200 124 L268 138 V222 M200 222 H268"></path>
+          <path d="M226 160 V176 A8 8 0 0 1 242 176 V160" transform="translate(0,16)"></path>
+          <path d="M100 222 V120 L150 97 L200 120 V222"></path>
+          <path d="M106 222 V124 M194 222 V124"></path>
+          <path d="M100 120 V108 M97 108 L100 98 L103 108 Z M200 120 V108 M197 108 L200 98 L203 108 Z"></path>
+          <path d="M135 222 V188 A15 15 0 0 1 165 188 V222"></path>
+          <circle cx="150" cy="156" r="9"></circle>
+          <path d="M124 103 V58 H176 V103"></path>
+          <path d="M133 96 V78 A7 7 0 0 1 147 78 V96 M153 96 V78 A7 7 0 0 1 167 78 V96"></path>
+          <path d="M140 79 Q140 86 137 88 M160 79 Q160 86 157 88" stroke-width="1.2"></path>
+          <path d="M120 58 H180"></path>
+          <path d="M140 58 V40 H160 V58 M145 58 V49 A5 5 0 0 1 155 49 V58"></path>
+          <path d="M137 40 H163"></path>
+          <path d="M128 58 V50 M126 50 L128 44 L130 50 Z M172 58 V50 M170 50 L172 44 L174 50 Z"></path>
+          <path d="M150 40 V18 M144 25 H156"></path>
+          <path d="M42 222 V214 H70 V222 M46 214 V208 H66 V214"></path>
+          <path d="M56 208 V158 M48 168 H64"></path>
+        </svg>
+        <span class="time">17:00 · Ceremonia</span>
+        <h3>Igrexa de Santa Baia de Alcabre</h3>
+        <p class="muted">Avenida da Atlántida, 112 · Alcabre, Vigo</p>
+        <p>
+          <a
+            href="https://www.google.com/maps/search/?api=1&query=Igrexa+de+Santa+Baia+de+Alcabre+Vigo"
+            target="_blank"
+            rel="noopener"
+          >
+            Ver en el mapa
+          </a>
+        </p>
+      </article>
+
+      <article class="venue">
+        <svg
+          viewBox="0 0 300 236"
+          role="img"
+          aria-label="Dibujo de Pazo Los Escudos"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M10 222 H290"></path>
+          <path d="M50 222 V122 H250 V222"></path>
+          <path d="M40 122 L72 92 H228 L260 122 Z"></path>
+          <path d="M86 92 V76 H98 V92 M202 92 V76 H214 V92"></path>
+          <path d="M50 128 H250 M50 172 H250"></path>
+          <path d="M64 136 h14 v24 h-14 z M92 136 h14 v24 h-14 z M194 136 h14 v24 h-14 z M222 136 h14 v24 h-14 z"></path>
+          <path d="M64 184 h14 v24 h-14 z M92 184 h14 v24 h-14 z M194 184 h14 v24 h-14 z M222 184 h14 v24 h-14 z"></path>
+          <path d="M71 136 V160 M99 136 V160 M201 136 V160 M229 136 V160" stroke-width="1"></path>
+          <path d="M138 222 V194 A12 12 0 0 1 162 194 V222"></path>
+          <path d="M140 136 H160 V150 Q160 160 150 165 Q140 160 140 150 Z"></path>
+          <path d="M150 140 V160 M143 148 H157" stroke-width="1.1"></path>
+          <path d="M134 134 Q150 128 166 134" stroke-width="1.1"></path>
+          <path d="M12 222 q6 -12 12 0 q6 -12 12 0 q6 -12 12 0 M252 222 q6 -12 12 0"></path>
+          <path d="M282 222 Q276 190 274 150"></path>
+          <path d="M274 150 Q262 142 252 150 M274 150 Q264 132 256 132 M274 150 Q280 132 290 134 M274 150 Q288 144 294 156 M274 150 Q272 136 276 126"></path>
+        </svg>
+        <span class="time">Celebración</span>
+        <h3>Pazo Los Escudos</h3>
+        <p class="muted">
+          Avenida da Atlántida, 106 · Vigo. Un pazo del siglo XIX con jardines junto a la playa do
+          Carril.
+        </p>
+        <p>
+          <a
+            href="https://www.google.com/maps/search/?api=1&query=Pazo+Los+Escudos+Hotel+Vigo"
+            target="_blank"
+            rel="noopener"
+          >
+            Ver en el mapa
+          </a>
+        </p>
+      </article>
+    </div>
+
+    <div class="timeline">
+      <div class="stop">
+        <span class="time">17:00</span>
+        <h3>Ceremonia en la Igrexa de Santa Baia</h3>
+      </div>
+      <div class="stop">
+        <span class="time">Después de la ceremonia</span>
+        <h3>Cóctel, cena y fiesta en Pazo Los Escudos</h3>
+      </div>
+      <div class="stop">
+        <span class="time">03:30</span>
+        <h3>Fin de fiesta</h3>
+        <p class="muted">
+          La fiesta termina a las 3:30 am. La recepción del pazo se encarga de pedirte un taxi para
+          volver. Si te alojas en el propio pazo, solo tienes que subir a la habitación.
+        </p>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>¿Vienes en carro?</strong> Puedes estacionar en el Pazo e ir caminando a la iglesia, a
+      unos 3 minutos, o en el parking que está justo frente a la iglesia. Y si te pasas, no manejes:
+      en recepción te ayudan a pedir un taxi.
+    </div>
+  </section>
+
+  <!-- ================= RSVP ================= -->
+  <section class="page" id="rsvp" data-palette="rsvp">
+    <header class="head">
+      <p class="eyebrow">RSVP</p>
+      <h2>
+        ¿<em>Vienes</em>?
+      </h2>
+    </header>
+
+    <p class="lead">
+      Confirma antes del <strong>15 de mayo de 2027</strong>. Tu invitación (
+      <strong>{label}</strong>) incluye <strong>{maxSeats}</strong>{" "}
+      {maxSeats === 1 ? "plaza" : "plazas"}; puedes cambiar tu respuesta cuando quieras.
+    </p>
+
+    <p class="lead">¿Dudas? Escríbenos o llámanos:</p>
+    <div class="contact">
+      <div>
+        <small>Correo de la boda</small>
+        <span>
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        </span>
+      </div>
+      <div>
+        <small>Isabel</small>
+        <span class="num">
+          <a href={telUri(PHONE_ISABEL)}>{PHONE_ISABEL}</a>
+        </span>
+      </div>
+      <div>
+        <small>Vicente</small>
+        <span class="num">
+          <a href={telUri(PHONE_VICENTE)}>{PHONE_VICENTE}</a>
+        </span>
+      </div>
+    </div>
+
+    {hasInvitation ? (
+      !open ? (
+        <>
+          <div class="note">
+            <strong>El plazo para confirmar asistencia ha terminado.</strong>
+            <br />
+            Si necesitas hacer un cambio de última hora, escríbenos a{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          </div>
+          {attending !== null && (
+            <div class="note">
+              <p class="group-title">Tu respuesta</p>
+              {attending ? (
+                <p>
+                  Sí, venís: <strong>{savedAttendees.join(", ")}</strong>.
+                </p>
+              ) : (
+                <p>No podréis venir.</p>
+              )}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          {outcome === "guardado" && (
+            <div class="note">
+              <strong>¡Respuesta guardada!</strong>{" "}
+              {attending ? (
+                <>
+                  Venís: <strong>{savedAttendees.join(", ")}</strong>.
+                </>
+              ) : (
+                <>Nos da mucha pena, pero gracias por avisar.</>
+              )}
+            </div>
+          )}
+          {errorMessage && (
+            <p class="err" role="alert">
+              {errorMessage}
+            </p>
+          )}
+
+          <form id="rsvp-form" method="post" action="/api/rsvp">
+            <fieldset>
+              <legend>¿Podrás venir?</legend>
+              <div class="choices">
+                <label class="choice">
+                  <input type="radio" name="attending" value="si" checked={attending === true} />
+                  <span>Sí, allí estaremos</span>
+                </label>
+                <label class="choice">
+                  <input type="radio" name="attending" value="no" checked={attending === false} />
+                  <span>No podremos ir</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset id="si-block" hidden={attending !== true}>
+              <legend>¿Quién viene?</legend>
+              <p class="group-title">Desmarca quien no pueda</p>
+              <div class="choices">
+                {checklist.map((name) => (
+                  <label class="choice">
+                    <input type="checkbox" name="attendee" value={name} checked={isChecked(name)} />
+                    <span>{name}</span>
+                  </label>
+                ))}
+              </div>
+              <label class="field" for="dietary-notes">
+                ¿Tienes alguna alergia o intolerancia?
+                <small>Opcional</small>
+                <textarea
+                  id="dietary-notes"
+                  name="dietaryNotes"
+                  rows="3"
+                  maxlength="2000"
+                >{dietaryNotes}</textarea>
+              </label>
+            </fieldset>
+
+            <button class="cta" type="submit">
+              RSVP
+            </button>
+          </form>
+        </>
+      )
+    ) : (
+      <div class="note">
+        <strong>Esta página es solo para invitados.</strong>
+        <br />
+        Entra con el correo de tu invitación. ¿Dudas? Escríbenos a{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+      </div>
+    )}
+  </section>
+
+  <!-- ================= Dress code ================= -->
+  <section class="page" id="dresscode" data-palette="dresscode">
+    <header class="head">
+      <p class="eyebrow">Qué ponerse</p>
+      <h2>
+        Dress code: <em>Formal</em>
+      </h2>
+    </header>
+
+    <div class="grid2">
+      <div class="block">
+        <p class="sub">El código</p>
+        <div class="list">
+          <div class="item">
+            <h3>Mujeres</h3>
+            <p class="muted">Vestido largo.</p>
+          </div>
+          <div class="item">
+            <h3>Hombres</h3>
+            <p class="muted">Traje.</p>
+          </div>
+          <div class="item">
+            <h3>Colores a evitar</h3>
+            <p class="muted">
+              Por favor, evita el blanco y los tonos parecidos (marfil, crudo, beige claro,
+              champán): esos colores están reservados para la novia.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <p class="sub">Inspiración</p>
+        <div class="list">
+          <div class="item">
+            <h3>Zapatos</h3>
+            <p class="muted">
+              Parte de la celebración es en grama y hay una pequeña caminata, así que mejor tacón
+              corrido o plataformas, nada de tacón de aguja. ¡Zapatos de cambio bienvenidos!
+            </p>
+          </div>
+          <div class="item">
+            <h3>Moodboards</h3>
+            <p class="mapas">
+              <a
+                class="cta ghost"
+                href="https://pin.it/6YKAJVSTz"
+                target="_blank"
+                rel="noopener"
+                aria-label="Ideas para ellas (se abre en una pestaña nueva)"
+              >
+                Ideas para ellas
+              </a>
+              <a
+                class="cta ghost"
+                href="https://pin.it/uVmzZlOc7"
+                target="_blank"
+                rel="noopener"
+                aria-label="Ideas para ellos (se abre en una pestaña nueva)"
+              >
+                Ideas para ellos
+              </a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Q&A ================= -->
+  <section class="page" id="preguntas" data-palette="preguntas">
+    <header class="head">
+      <p class="eyebrow">Preguntas frecuentes</p>
+      <h2>
+        Q&amp;<em>A</em>
+      </h2>
+    </header>
+
+    <p class="lead">
+      Aquí resolvemos las dudas que más nos habéis hecho. Si la vuestra no está aquí, escribidnos y
+      os ayudamos.
+    </p>
+
+    <div class="faq" id="faq">
+      <details>
+        <summary>¿Cómo confirmo mi asistencia?</summary>
+        <p class="muted">En la sección RSVP de esta web.</p>
+      </details>
+      <details>
+        <summary>¿Puedo llevar a un acompañante?</summary>
+        <p class="muted">
+          A menos que tu invitación indique que tienes un +1, contamos solo contigo para esta
+          ocasión tan especial.
+        </p>
+      </details>
+      <details>
+        <summary>¿Dónde nos recomiendan hospedarnos?</summary>
+        <p class="muted">
+          En la sección Dónde quedarse tienes los hoteles con descuento para nuestros invitados.
+        </p>
+      </details>
+      <details>
+        <summary>¿Cuál es el aeropuerto recomendado?</summary>
+        <p class="muted">
+          El de Vigo es el más cercano. También están los de Santiago de Compostela (a 1 hora y
+          media) y Oporto (a 1 hora y media o 2 horas), que suelen tener más vuelos.
+        </p>
+      </details>
+      <details>
+        <summary>¿Qué clima podemos esperar?</summary>
+        <p class="muted">
+          Julio en Vigo suele ser agradable, aunque a veces puede hacer un poco de calor. Más cerca
+          de la fecha les contamos. En la noche suele refrescar, así que una chaqueta ligera o un
+          chal nunca sobran.
+        </p>
+      </details>
+      <details>
+        <summary>¿Qué tipo de zapatos recomiendan?</summary>
+        <p class="muted">
+          Parte de la celebración es en grama y hay una pequeña caminata, así que mejor tacón
+          corrido o plataformas, nada de tacón de aguja. ¡Zapatos de cambio bienvenidos!
+        </p>
+      </details>
+      <details>
+        <summary>¿Cómo informo alergias o restricciones alimentarias?</summary>
+        <p class="muted">En el formulario RSVP hay un espacio para eso.</p>
+      </details>
+      <details>
+        <summary>¿Cómo vamos de la iglesia a la celebración?</summary>
+        <p class="muted">Caminando, está a 3 minutos.</p>
+      </details>
+      <details>
+        <summary>¿Vienes en carro?</summary>
+        <p class="muted">
+          Puedes estacionar en el Pazo e ir caminando a la iglesia, a unos 3 minutos, o en el
+          parking justo frente a la iglesia. Si te pasas, no manejes: en recepción te ayudan a pedir
+          un taxi.
+        </p>
+      </details>
+      <details>
+        <summary>¿Hasta qué hora es la fiesta?</summary>
+        <p class="muted">Hasta las 3:30 am.</p>
+      </details>
+      <details>
+        <summary>¿Habrá preboda o postboda?</summary>
+        <p class="muted">La estamos preparando. Pronto les contamos.</p>
+      </details>
+    </div>
+
+    <div class="note">
+      <strong>¿Otra duda?</strong> Escríbenos, con gusto te ayudamos.{" "}
+      <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+    </div>
+  </section>
+
+  <!-- ================= Viaje y alojamiento ================= -->
+  <section class="page" id="viaje" data-palette="viaje">
+    <div class="part">
+      <header class="head">
+        <p class="eyebrow">Viaje</p>
+        <h2>
+          Cómo <em>llegar</em> a Vigo
+        </h2>
+      </header>
+
+      <div class="list">
+        <div class="item">
+          <div class="item-head">
+            <h3>Aeropuerto de Vigo (VGO)</h3>
+            <span class="tag">≈ 20 min al pazo</span>
+          </div>
+          <p class="muted">
+            El más cercano. Vuelos directos desde Madrid, Barcelona y algunas rutas más según
+            temporada. Desde aquí, taxi hasta Alcabre.
+          </p>
+        </div>
+        <div class="item">
+          <div class="item-head">
+            <h3>Aeropuerto de Santiago (SCQ)</h3>
+            <span class="tag">≈ 1 h en coche</span>
+          </div>
+          <p class="muted">
+            Más conexiones nacionales y europeas. Hay autobús y tren a Vigo, o alquiler de coche.
+          </p>
+        </div>
+        <div class="item">
+          <div class="item-head">
+            <h3>Aeropuerto de A Coruña (LCG)</h3>
+            <span class="tag">≈ 1 h 45 en coche</span>
+          </div>
+          <p class="muted">
+            Otra opción con vuelos desde Madrid, Barcelona y otras ciudades. Del aeropuerto, taxi o
+            bus a la estación de A Coruña y tren directo a Vigo por el Eje Atlántico (≈ 1 h 20).
+          </p>
+        </div>
+        <div class="item">
+          <div class="item-head">
+            <h3>Aeropuerto de Oporto (OPO)</h3>
+            <span class="tag">≈ 1 h 30 en coche</span>
+          </div>
+          <p class="muted">
+            La mejor opción si vienes de fuera de España: muchas rutas internacionales y low cost.
+            Hay traslados y autobuses directos a Vigo.
+          </p>
+        </div>
+        <div class="item">
+          <div class="item-head">
+            <h3>En tren</h3>
+            <span class="tag">Vigo-Urzáiz</span>
+          </div>
+          <p class="muted">
+            Alta velocidad desde Madrid en unas 4 horas. La estación está en el centro, a 10–15
+            minutos en taxi del pazo.
+          </p>
+        </div>
+        <div class="item">
+          <div class="item-head">
+            <h3>En carro</h3>
+            <span class="tag">Aparcamiento en el pazo</span>
+          </div>
+          <p class="muted">
+            Puedes dejar el carro en el propio pazo. Si bebes, vuelve en taxi (te lo piden en
+            recepción) y recógelo al día siguiente.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="part">
+      <header class="head">
+        <p class="eyebrow">Dormir</p>
+        <h2 class="small">
+          Dónde <em>alojarse</em>
+        </h2>
+      </header>
+
+      <div class="note">
+        <strong>Conseguimos descuentos en dos hoteles cerca de la boda:</strong>
+        <ul class="discounts">
+          <li>
+            <strong>Attica21 Vigo</strong>: tarifa especial para nuestros invitados. Reservas en{" "}
+            <a href="mailto:info.vigo@attica21hotels.com">info.vigo@attica21hotels.com</a> o al{" "}
+            <span class="num">986 46 21 21</span> con la referencia «BODA ISABEL Y VICENTE nº 7547».
+          </li>
+          <li>
+            <strong>Eurostars Mar de Vigo</strong>: 15 % de descuento con el código:{" "}
+            <span class="todo">ISAYVICE</span> - Válido desde hoy hasta el{" "}
+            <span class="num">08/06/2027</span>.
+          </li>
+        </ul>
+      </div>
+
+      <p class="lead">
+        Julio es temporada alta en las Rías Baixas: reserva cuanto antes. Samil y Alcabre están a
+        pocos minutos del pazo; el centro, a unos 10–15 minutos en taxi.
+      </p>
+
+      <div class="grid2">
+        <div class="block">
+          <p class="sub">Para darse un capricho</p>
+          <div class="list">
+            <div class="item">
+              <div class="item-head">
+                <h3>Pazo Los Escudos</h3>
+                <span class="tag">5★ · En la celebración</span>
+              </div>
+              <p class="muted">
+                Dormir donde es la fiesta, con spa y vistas a la ría. Tarifa especial para invitados
+                con desayuno incluido (menciona la boda al reservar).
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Gran Hotel Nagari</h3>
+                <span class="tag">5★ · Centro</span>
+              </div>
+              <p class="muted">Boutique con spa en pleno centro.</p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Attica21 Vigo</h3>
+                <span class="tag">4★ · Tarifa especial</span>
+              </div>
+              <p class="muted">
+                Muy cerca del pazo. Tarifa especial para nuestros invitados: escribe a{" "}
+                <a href="mailto:info.vigo@attica21hotels.com">info.vigo@attica21hotels.com</a> o
+                llama al <span class="num">986 46 21 21</span> con la referencia «BODA ISABEL Y
+                VICENTE nº 7547».
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Eurostars Mar de Vigo</h3>
+                <span class="tag">4★ · 15 % de descuento</span>
+              </div>
+              <p class="muted">
+                Primera línea de mar, cerca del puerto y del casco viejo. 15 % de descuento con el
+                código <span class="todo">por confirmar</span>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="block">
+          <p class="sub">Económicos</p>
+          <div class="list">
+            <div class="item">
+              <div class="item-head">
+                <h3>Hotel Atlántico</h3>
+                <span class="tag">2★ · Centro</span>
+              </div>
+              <p class="muted">
+                Sencillo y muy bien valorado, junto a la iglesia de Santiago de Vigo.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Hotel Airiños</h3>
+                <span class="tag">3★ · Centro</span>
+              </div>
+              <p class="muted">
+                Famoso por su desayuno con zumo natural. Buena base para moverse andando.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Hotel Lino</h3>
+                <span class="tag">Centro</span>
+              </div>
+              <p class="muted">
+                Pequeño y económico, en la Rúa Lepanto, cerca de la zona de tapas.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>B&B Hotel Vigo</h3>
+                <span class="tag">Cadena · Precio ajustado</span>
+              </div>
+              <p class="muted">
+                Habitaciones prácticas a buen precio. Para un grupo, también compensan los
+                apartamentos turísticos en Samil.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Belleza ================= -->
+  <section class="page" id="belleza" data-palette="belleza">
+    <header class="head">
+      <p class="eyebrow">Belleza</p>
+      <h2>
+        Peluquería y <em>maquillaje</em>
+      </h2>
+    </header>
+
+    <p class="lead">
+      Si quieres arreglarte el día de la boda, estas profesionales trabajan con novias e invitadas
+      en Vigo. Reserva con tiempo: los viernes de julio se llenan.
+    </p>
+
+    <div class="list">
+      <div class="item">
+        <div class="item-head">
+          <h3>Salón Yoy</h3>
+          <span class="tag">En el hotel · Vigo</span>
+        </div>
+        <p class="muted">
+          Está en el hotel y puede habilitar un salón ahí mismo para arreglarse. Información:{" "}
+          <a class="num" href={telUri("+34 986 09 16 42")}>
+            +34 986 09 16 42
+          </a>{" "}
+          ·{" "}
+          <a class="num" href={telUri("+34 674 88 65 84")}>
+            +34 674 88 65 84
+          </a>{" "}
+          ·<a href="mailto:progreso@salonyoy.com">progreso@salonyoy.com</a>
+        </p>
+      </div>
+      <div class="item">
+        <div class="item-head">
+          <h3>Señorita B</h3>
+          <span class="tag">Peluquería</span>
+        </div>
+        <p class="muted">
+          <a class="num" href={telUri("+34 886 092 782")}>
+            +34 886 092 782
+          </a>{" "}
+          ·<a href="mailto:info@senoritab.com">info@senoritab.com</a> ·{" "}
+          <a
+            href="https://instagram.com/srta.b_hairsalon"
+            target="_blank"
+            rel="noopener"
+            aria-label="@srta.b_hairsalon en Instagram (se abre en una pestaña nueva)"
+          >
+            @srta.b_hairsalon
+          </a>
+        </p>
+      </div>
+      <div class="item">
+        <div class="item-head">
+          <h3>Sabela San Martín</h3>
+          <span class="tag">Maquillaje</span>
+        </div>
+        <p class="muted">
+          <a href="mailto:maquillajesabela@hotmail.com">maquillajesabela@hotmail.com</a> ·{" "}
+          <a
+            href="https://instagram.com/sabelamakeup"
+            target="_blank"
+            rel="noopener"
+            aria-label="instagram.com/sabelamakeup (se abre en una pestaña nueva)"
+          >
+            instagram.com/sabelamakeup
+          </a>
+        </p>
+      </div>
+      <div class="item">
+        <div class="item-head">
+          <h3>Ariadna Pazos</h3>
+          <span class="tag">Maquillaje y peinado</span>
+        </div>
+        <p class="muted">Maquilladora y peluquera especializada en novias.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Descubre Vigo ================= -->
+  <section class="page" id="vigo" data-palette="vigo">
+    <div class="part">
+      <header class="head">
+        <p class="eyebrow">Planes</p>
+        <h2>
+          Qué <em>hacer</em> en Vigo
+        </h2>
+      </header>
+
+      <div class="grid2">
+        <div class="block">
+          <p class="sub">En Vigo</p>
+          <div class="list">
+            <div class="item">
+              <div class="item-head">
+                <h3>Islas Cíes</h3>
+                <span class="tag">Imprescindible</span>
+              </div>
+              <p class="muted">
+                Barco desde el puerto de Vigo. En verano hace falta una autorización gratuita de la
+                Xunta (
+                <a
+                  href="https://autorizacionillasatlanticas.xunta.gal"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="autorizacionillasatlanticas.xunta.gal — autorización Islas Cíes (se abre en una pestaña nueva)"
+                >
+                  autorizacionillasatlanticas.xunta.gal
+                </a>
+                ), que se pide hasta 90 días antes; después tienes 2 horas para comprar el billete.
+                O reserva un barco con la autorización incluida.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Museo do Mar y playas de Alcabre</h3>
+                <span class="tag">Al lado del pazo</span>
+              </div>
+              <p class="muted">
+                A unos pasos de la iglesia. La senda del litoral une las playas de Santa Baia, O
+                Cocho, Carril y Samil.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Casco Vello y O Castro</h3>
+                <span class="tag">Centro</span>
+              </div>
+              <p class="muted">
+                Paseo por el casco viejo, ostras en la Rúa da Pescadería y la mejor vista de la ría
+                desde el monte de O Castro.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="block">
+          <p class="sub">Escapadas</p>
+          <div class="list">
+            <div class="item">
+              <div class="item-head">
+                <h3>Baiona</h3>
+                <span class="tag">≈ 30 min</span>
+              </div>
+              <p class="muted">
+                Villa marinera con el Parador dentro de una fortaleza y playas preciosas.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Rías Baixas y albariño</h3>
+                <span class="tag">≈ 50 min</span>
+              </div>
+              <p class="muted">Cambados y O Grove para bodegas, marisco y la isla de A Toxa.</p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>A Coruña</h3>
+                <span class="tag">≈ 1 h 20 en tren</span>
+              </div>
+              <p class="muted">
+                La Torre de Hércules, el paseo marítimo y las galerías de la Marina. Se puede ir y
+                volver en el día en tren.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Oporto</h3>
+                <span class="tag">≈ 1 h 30</span>
+              </div>
+              <p class="muted">Si alargas el viaje, merece la pena una escapada de un día.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="part">
+      <header class="head">
+        <p class="eyebrow">Comer</p>
+        <h2 class="small">
+          Dónde <em>comer</em>
+        </h2>
+      </header>
+
+      <p class="lead">
+        Nuestros sitios favoritos para comer, cafés de especialidad (muy nosotros) y cosas que ver.
+      </p>
+
+      <div class="note">
+        <ul class="maps">
+          <li>
+            <a
+              href="https://maps.app.goo.gl/6LoyccdAz6gKxemV9"
+              target="_blank"
+              rel="noopener"
+              aria-label="Lista de Vigo (se abre en una pestaña nueva)"
+            >
+              Lista de Vigo
+            </a>
+          </li>
+          <li>
+            <a
+              href="https://maps.app.goo.gl/DUF6adhokv2p71MUA"
+              target="_blank"
+              rel="noopener"
+              aria-label="Si quieren recorrer Galicia (se abre en una pestaña nueva)"
+            >
+              Si quieren recorrer Galicia
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="grid2">
+        <div class="block">
+          <p class="sub">Nuestros favoritos y sin complicaciones</p>
+          <div class="list">
+            <div class="item">
+              <div class="item-head">
+                <h3>Bar Patacas</h3>
+                <span class="tag">Económico · Navia</span>
+              </div>
+              <p class="muted">
+                Cocina casera, tapas y raciones; la especialidad son las empanadillas. Rúa do
+                Xuncal, 19.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Bar El Castro</h3>
+                <span class="tag">Económico · Centro</span>
+              </div>
+              <p class="muted">
+                Tapas tradicionales con un toque creativo y terraza con vistas a la ría. Paseo de
+                Alfonso XII, 2.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Palacio de la Oliva</h3>
+                <span class="tag">€30–50 · Casco Vello</span>
+              </div>
+              <p class="muted">
+                Cocina tradicional en un palacio del casco viejo. Rúa Oliva, 2 ·{" "}
+                <span class="num">886 25 10 85</span>
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Ostras de A Pedra</h3>
+                <span class="tag">Informal</span>
+              </div>
+              <p class="muted">
+                Ostras recién abiertas en los puestos de la Rúa da Pescadería, con un albariño en
+                las terrazas de alrededor.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="block">
+          <p class="sub">Para una ocasión especial</p>
+          <div class="list">
+            <div class="item">
+              <div class="item-head">
+                <h3>Maruja Limón</h3>
+                <span class="tag">Estrella Michelin</span>
+              </div>
+              <p class="muted">
+                Cocina gallega reinterpretada, cerca del Náutico. Rúa Montero Ríos, 4.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Silabario</h3>
+                <span class="tag">Estrella Michelin</span>
+              </div>
+              <p class="muted">Recetario gallego con sello de autor. Rúa do Príncipe, 44.</p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Morrofino · Casa Marco</h3>
+                <span class="tag">Bib Gourmand</span>
+              </div>
+              <p class="muted">
+                Muy buena cocina a precio razonable: informal y creativa en Morrofino, clásica en
+                Casa Marco.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Regalo ================= -->
+  <section class="page" id="regalo" data-palette="regalo">
+    <div class="gift">
+      <span class="motif" aria-hidden="true"></span>
+      <h2>
+        Su <em>regalo</em>
+      </h2>
+      <p class="msg">
+        Su presencia es lo más importante. Si quieren tener un detalle con nosotros, este es nuestro
+        número de cuenta BBVA.
+      </p>
+      <div class="iban">
+        <span class="eyebrow">IBAN · BBVA</span>
+        <p class="pending">
+          El número de cuenta está pendiente: te lo enviaremos en cuanto lo recibamos. Si quieres
+          adelantarlo, escríbenos a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        </p>
+      </div>
+      <p class="muted">Gracias de corazón.</p>
+    </div>
+
+    <div class="part">
+      <header class="head">
+        <p class="eyebrow">Dress code</p>
+        <h2 class="small">
+          <em>Formal</em>
+        </h2>
+      </header>
+
+      <p class="lead">
+        El dress code va en su propia sección: <a href="/dresscode">Dress code: Formal</a>.
+      </p>
+    </div>
+  </section>
+
+  <Reveal />
+  <Palette />
+  <BackToTop />
+</BaseLayout>

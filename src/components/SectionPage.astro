@@ -1,0 +1,89 @@
+---
+import SinglePage, { type RsvpView } from "./SinglePage.astro";
+import { getEnv } from "../lib/env";
+import { readRsvp, rsvpOpen } from "../lib/rsvp";
+
+/**
+ * A section of the single page, served on its own path.
+ *
+ * The links that were sent out before the redesign keep working: `/boda`
+ * serves the whole page and opens on La boda.
+ */
+interface Props {
+  section: string;
+  /** The route id, so the document carries the right palette. */
+  page: import("../config").PageId;
+  /** The title of the section, for the browser tab. */
+  title: string;
+}
+
+const { section, page, title } = Astro.props;
+
+const session = Astro.locals.session;
+const env = getEnv();
+const invitationId = session?.invitationId ?? null;
+
+const open = rsvpOpen();
+const outcome = Astro.url.searchParams.get("guardado") === "1" ? "guardado" : null;
+const error = Astro.url.searchParams.get("error");
+
+let guests: string[] = [];
+let maxSeats = 1;
+let label = "";
+let attending: boolean | null = null;
+let savedAttendees: string[] = [];
+let dietaryNotes: string | null = null;
+
+if (invitationId !== null) {
+  const invitation = await env.DB.prepare("SELECT label, max_seats FROM invitations WHERE id = ?1")
+    .bind(invitationId)
+    .first<{ label: string; max_seats: number }>();
+  label = invitation?.label ?? "";
+  maxSeats = invitation?.max_seats ?? 1;
+
+  const { results } = await env.DB.prepare(
+    "SELECT name FROM guests WHERE invitation_id = ?1 ORDER BY is_primary DESC, id",
+  )
+    .bind(invitationId)
+    .all<{ name: string }>();
+  guests = (results ?? []).map((row) => row.name);
+
+  const state = await readRsvp(env.DB, invitationId);
+  attending = state.attending;
+  savedAttendees = state.attendees;
+  dietaryNotes = state.dietaryNotes;
+}
+
+const checklist = [...guests];
+for (const name of savedAttendees) {
+  if (!checklist.includes(name)) checklist.push(name);
+}
+
+const ERROR_MESSAGES: Record<string, string> = {
+  asistencia: "Indica si podrás venir.",
+  nadie: "Marca al menos una persona de tu invitación.",
+  plazas: `Has marcado más personas de las plazas de tu invitación.`,
+  alimentacion: "La información sobre alergias o intolerancias es demasiado larga.",
+  cerrado: "El plazo para confirmar asistencia ha terminado.",
+  invitacion: "No encontramos tu invitación. Escríbenos y lo revisamos.",
+  origen: "No se pudo guardar. Inténtalo de nuevo.",
+  sesion: "Tu sesión ha caducado. Vuelve a entrar.",
+};
+const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.origen) : null;
+
+const rsvp: RsvpView = {
+  hasInvitation: invitationId !== null,
+  label,
+  maxSeats,
+  open,
+  attending,
+  checklist,
+  savedAttendees,
+  isChecked: (name: string) => (attending === true ? savedAttendees.includes(name) : true),
+  dietaryNotes,
+  outcome,
+  errorMessage,
+};
+---
+
+<SinglePage rsvp={rsvp} section={section} page={page} title={title} />

@@ -3,6 +3,7 @@ import "../styles/global.css";
 
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import BackToTop from "../components/BackToTop.astro";
 import type { PageId } from "../config";
 
 interface Props {
@@ -12,13 +13,15 @@ interface Props {
   title: string;
   description?: string;
   ogImage?: string;
+  /** The section to open on, when the path is one of the old ones. */
+  section?: string | null;
 }
-
 const {
   page,
   title,
   description = "Boda de Isabel y Vicente — 9 de julio de 2027, Vigo. Web privada para invitados.",
   ogImage = "/og.jpg",
+  section = null,
 } = Astro.props;
 
 const siteName = "Isabel y Vicente";
@@ -41,7 +44,7 @@ const ogUrl = new URL(ogImage, Astro.site);
 
     <link
       rel="preload"
-      href="/fonts/gilda-display-400.woff2"
+      href="/fonts/dm-serif-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -73,5 +76,22 @@ const ogUrl = new URL(ogImage, Astro.site);
       <slot />
     </main>
     <SiteFooter />
+    <BackToTop />
+    {section && <script is:inline define:vars={{ section }}>
+      // The path is one of the old ones: open on the right section.
+      if (window.location.hash.slice(1) !== section) {
+        window.history.replaceState(null, "", `#${section}`);
+      }
+      const target = document.getElementById(section);
+      if (target) {
+        // Wait for the fonts, so the scroll lands on the right place.
+        const go = () => target.scrollIntoView();
+        if (document.fonts?.ready) {
+          document.fonts.ready.then(go);
+        } else {
+          go();
+        }
+      }
+    </script>}
   </body>
 </html>

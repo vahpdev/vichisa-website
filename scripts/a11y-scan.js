@@ -3,7 +3,18 @@ import AxeBuilder from "@axe-core/playwright";
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:8787";
 
-const PATHS = ["/", "/boda", "/viaje", "/belleza", "/vigo", "/regalo", "/rsvp", "/noexiste"];
+const PATHS = [
+  "/",
+  "/boda",
+  "/viaje",
+  "/belleza",
+  "/vigo",
+  "/regalo",
+  "/rsvp",
+  "/dresscode",
+  "/faq",
+  "/noexiste",
+];
 
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 375, height: 812 } });

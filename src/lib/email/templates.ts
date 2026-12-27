@@ -68,12 +68,6 @@ export interface RsvpEmailContent {
   attending: boolean;
   attendees: string[];
   dietaryNotes: string | null;
-  /** The drinks the guest picked (PP-43). */
-  drinks?: string | null;
-  /** The song they asked for (PP-43). */
-  song?: string | null;
-  /** The message they wrote (PP-43). */
-  message?: string | null;
 }
 
 const KIND_LABEL = {
@@ -154,48 +148,25 @@ export function rsvpGuestEmail(content: RsvpEmailContent): EmailContent {
   return { subject, html, text };
 }
 
-/**
- * Couple notification: names plus private dietary details for catering, and
- * the drinks, song and message the guest added (PP-43).
- *
- * This is the email the couple actually reads, so the catering-critical
- * detail comes first and the rest follows.
- */
+/** Couple notification: names plus private dietary details for catering. */
 export function rsvpCoupleEmail(content: RsvpEmailContent): EmailContent {
   const answer = answerText(content);
   const subject = `${KIND_LABEL[content.kind]} · ${content.label}`;
-
-  const extras: string[] = [];
-  if (content.drinks) extras.push(`Bebidas: ${content.drinks}`);
-  if (content.song) extras.push(`Canción: ${content.song}`);
-  if (content.message) extras.push(`Mensaje: ${content.message}`);
-
   const text = [
     `${KIND_LABEL[content.kind]}: ${content.label}`,
     "",
     answer,
     ...(content.dietaryNotes ? ["", `Alergias e intolerancias: ${content.dietaryNotes}`] : []),
-    ...(extras.length > 0 ? ["", ...extras] : []),
     "",
     "Panel: https://vichisa.com/admin",
   ].join("\n");
-
   const dietaryNotesHtml = content.dietaryNotes
     ? `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;"><strong>Alergias e intolerancias:</strong> ${escapeHtml(content.dietaryNotes).replace(/\r?\n/g, "<br>")}</p>`
     : null;
-
-  const extrasHtml = extras.map((line) => {
-    const separator = line.indexOf(":");
-    const key = escapeHtml(line.slice(0, separator));
-    const value = escapeHtml(line.slice(separator + 1).trim()).replace(/\r?\n/g, "<br>");
-    return `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;"><strong>${key}:</strong> ${value}</p>`;
-  });
-
   const html = shell(KIND_LABEL[content.kind], [
     `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;"><strong>${escapeHtml(content.label)}</strong></p>`,
     `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">${escapeHtml(answer)}</p>`,
     ...(dietaryNotesHtml ? [dietaryNotesHtml] : []),
-    ...extrasHtml,
     `<p style="margin:0;font-size:14px;line-height:1.6;"><a href="https://vichisa.com/admin" style="color:#6b801c;">Abrir el panel</a></p>`,
   ]);
   return { subject, html, text };

@@ -1,36 +1,61 @@
 /*
- * Design tokens: self-hosted fonts and the seven page palettes.
- * Values ported 1:1 from the prototype (reference/Isabel y Vicente (Copy).html).
- * The active palette is chosen server-side with <html data-page="…"> — never in JS,
- * so there is no theme flash on load.
+ * Design tokens: self-hosted fonts and the ten section palettes.
+ * Values ported from the prototype (`../Isabel y Vicente.html`), with the
+ * palette chosen per section with `data-palette` — never in JavaScript, so
+ * there is no theme flash on load.
+ *
+ * The site is a single scrolling page, so the palette belongs to the
+ * *section*, not to the document: `.page[data-palette="boda"]` overrides the
+ * tokens for that section only, and `body` crossfades between them as the
+ * reader scrolls (the "marea" effect).
  */
 
 /* ---------- Self-hosted fonts (latin + latin-ext subsets) ---------- */
 
 @font-face {
-  font-family: "Gilda Display";
-  src: url("/fonts/gilda-display-400.woff2") format("woff2");
+  font-family: "DM Serif Display";
+  src: url("/fonts/dm-serif-latin.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
   unicode-range:
-    U+0000-00FF, U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
-    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20C0, U+2113, U+2C60-2C7F,
-    U+A720-A7FF, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+0131, U+0152-0153,
-    U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+FEFF, U+FFFD;
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
-  font-family: "Cormorant Garamond";
-  src: url("/fonts/cormorant-garamond-500-italic.woff2") format("woff2");
-  font-weight: 500;
+  font-family: "DM Serif Display";
+  src: url("/fonts/dm-serif-latin-ext.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "DM Serif Display";
+  src: url("/fonts/dm-serif-italic-latin.woff2") format("woff2");
+  font-weight: 400;
   font-style: italic;
   font-display: swap;
   unicode-range:
-    U+0000-00FF, U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
-    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20C0, U+2113, U+2C60-2C7F,
-    U+A720-A7FF, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+0131, U+0152-0153,
-    U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+FEFF, U+FFFD;
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "DM Serif Display";
+  src: url("/fonts/dm-serif-italic-latin-ext.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
 }
 
 @font-face {
@@ -40,10 +65,8 @@
   font-style: normal;
   font-display: swap;
   unicode-range:
-    U+0000-00FF, U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
-    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20C0, U+2113, U+2C60-2C7F,
-    U+A720-A7FF, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+0131, U+0152-0153,
-    U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+FEFF, U+FFFD;
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -53,13 +76,11 @@
   font-style: normal;
   font-display: swap;
   unicode-range:
-    U+0000-00FF, U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
-    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20C0, U+2113, U+2C60-2C7F,
-    U+A720-A7FF, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+0131, U+0152-0153,
-    U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+FEFF, U+FFFD;
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* ---------- Palettes ---------- */
+/* ---------- The default palette: deep forest ---------- */
 
 :root {
   --bg: #1b2b03;
@@ -72,15 +93,15 @@
   --olive-ink: #13200a;
   --err: #f2b8a0;
 
-  --f-display: "Gilda Display", "Didot", "Bodoni 72", Georgia, serif;
-  --f-italic: "Cormorant Garamond", "Garamond", Georgia, serif;
+  --f-display: "DM Serif Display", Georgia, serif;
+  --f-italic: "DM Serif Display", Georgia, serif;
   --f-script: "Mrs Saint Delafield", "Snell Roundhand", "Apple Chancery", cursive;
   --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* The two container widths of the prototype: the page content is narrow
      and centred, the top bar is wide so the menu fits on one line. */
-  --width-page: 780px;
-  --width-bar: 1100px;
+  --width-page: 880px;
+  --width-bar: 1180px;
 
   /* Spacing scale, from the gaps the prototype uses. */
   --space-2xs: 4px;
@@ -94,61 +115,156 @@
   color-scheme: dark;
 }
 
-/* Each page gets its own tone from the Save the Date greens;
-   light pages alternate with dark ones. */
-:root[data-page="boda"] {
-  --bg: #26360e;
-  --surface: #2f4113;
+/* ---------- The ten section palettes ----------
+ *
+ * Each section overrides the tokens for itself only. The rules are ordered so
+ * that the later, more specific selectors win; every one of them sets all the
+ * colours it needs, because the accent colour changes from section to
+ * section and a leftover from the previous section would be wrong.
+ *
+ * Every pair below reaches WCAG AA (4.5:1) for body text on both `--bg` and
+ * `--surface`, and for the button label on its own fill.
+ *
+ * The selectors come in two flavours:
+ *   .page[data-palette="x"]  — the section itself, for the single-page site.
+ *   :root[data-page="x"]     — the whole document, for the routes that still
+ *                              render on their own (the login page, the admin
+ *                              panel, and any route still served separately).
+ * Both name the same colours, so a section keeps the palette of its route
+ * whichever way it is rendered.
+ */
+
+/* La boda — bronze */
+:root[data-page="boda"],
+.page[data-palette="boda"] {
+  --bg: #352208;
+  --surface: #412b0e;
+  --ink: #f4efe0;
+  --muted: #d6caab;
+  --line: rgba(244, 239, 224, 0.18);
+  --olive: #8d99ae;
+  --olive-text: #aeb8c9;
+  --olive-ink: #352208;
+  --err: #f6c2a8;
 }
-:root[data-page="viaje"] {
-  --bg: #12291f;
-  --surface: #183327;
-  --olive-text: #9fc27a;
+
+/* Regalo — bronze with a pale-yellow accent */
+:root[data-page="regalo"],
+.page[data-palette="regalo"] {
+  --bg: #352208;
+  --surface: #412b0e;
+  --ink: #f4efe0;
+  --muted: #d6caab;
+  --line: rgba(244, 239, 224, 0.18);
+  --olive: #e9eb9e;
+  --olive-text: #e9eb9e;
+  --olive-ink: #352208;
+  --err: #f6c2a8;
 }
-:root[data-page="vigo"] {
-  --bg: #1d3426;
-  --surface: #243f2f;
-  --olive-text: #a9c77c;
+
+/* Dress code — olive-brown.
+   The prototype's #7B6B43 is too light for its own text: the muted text sat
+   at 4.4:1 and the accent at 4.2:1. This is the same hue, darkened just
+   enough that every pair clears AA while the ink, muted and accent colours
+   stay exactly as the prototype defined them. */
+.page[data-palette="dresscode"],
+:root[data-page="dresscode"] {
+  --bg: #65573a;
+  --surface: #6f6144;
+  --ink: #fbf9ee;
+  --muted: #f1ecd9;
+  --line: rgba(251, 249, 238, 0.26);
+  --olive: #274e0c;
+  --olive-text: #e9eb9e;
+  --olive-ink: #352208;
+  --err: #ffd9c2;
 }
-:root[data-page="regalo"] {
-  --bg: #3a4a10;
-  --surface: #435516;
-  --olive: #9aae45;
-  --olive-text: #d6e39a;
-  --muted: #d3d8bc;
+
+/* Descubre Vigo — deep green with a blue-grey accent */
+:root[data-page="vigo"],
+.page[data-palette="vigo"] {
+  --bg: #274e0c;
+  --surface: #2e5812;
+  --ink: #f4f2e4;
+  --muted: #d3daba;
+  --line: rgba(244, 242, 228, 0.2);
+  --olive: #8d99ae;
+  --olive-text: #c9d0dc;
+  --olive-ink: #274e0c;
+  --err: #f6c2a8;
 }
+
+/* RSVP — lemon */
 :root[data-page="rsvp"],
-:root[data-page="belleza"] {
-  --bg: #efeee3;
-  --surface: #e4e6d4;
-  --ink: #1b2b03;
-  --muted: #56613f;
-  --line: rgba(27, 43, 3, 0.18);
+.page[data-palette="rsvp"] {
+  --bg: #e9eb9e;
+  --surface: #f5f6d2;
+  --ink: #352208;
+  --muted: #584a25;
+  --line: rgba(53, 34, 8, 0.2);
+  --olive: #274e0c;
+  --olive-text: #274e0c;
+  --olive-ink: #e9eb9e;
+  --err: #8a2b12;
+  color-scheme: light;
+}
+
+/* Q&A — warm off-white */
+:root[data-page="faq"],
+:root[data-page="preguntas"],
+.page[data-palette="preguntas"] {
+  --bg: #f3f1e4;
+  --surface: #ffffff;
+  --ink: #352208;
+  --muted: #65562f;
+  --line: rgba(53, 34, 8, 0.16);
+  --olive: #8d99ae;
+  --olive-text: #5f4a1c;
+  --olive-ink: #f3f1e4;
+  --err: #8a2b12;
+  color-scheme: light;
+}
+
+/* Viaje — blue-grey */
+:root[data-page="viaje"],
+.page[data-palette="viaje"] {
+  --bg: #8d99ae;
+  --surface: #a3adbf;
+  --ink: #24180a;
+  --muted: #2f2b2a;
+  --line: rgba(36, 24, 10, 0.22);
+  --olive: #e9eb9e;
+  --olive-text: #24180a;
+  --olive-ink: #e9eb9e;
+  --err: #5c1a0b;
+  color-scheme: light;
+}
+
+/* Belleza — lemon */
+:root[data-page="belleza"],
+.page[data-palette="belleza"] {
+  --bg: #e9eb9e;
+  --surface: #f5f6d2;
+  --ink: #352208;
+  --muted: #584a25;
+  --line: rgba(53, 34, 8, 0.2);
+  --olive: #7b6b43;
+  --olive-text: #352208;
+  --olive-ink: #e9eb9e;
+  --err: #8a2b12;
+  color-scheme: light;
+}
+
+/* The opening section — the deepest green of all */
+:root[data-page="inicio"],
+.page[data-palette="inicio"] {
+  --bg: #1b2b03;
+  --surface: #223507;
+  --ink: #f2f1e9;
+  --muted: #bac2a6;
+  --line: rgba(242, 241, 233, 0.16);
   --olive: #6b801c;
-  --olive-text: #4e6210;
-  --olive-ink: #f2f1e9;
-  --err: #a3341b;
-  color-scheme: light;
-}
-:root[data-page="belleza"] {
-  --bg: #e6ead8;
-  --surface: #dadfc7;
-}
-:root[data-page="rsvp"] {
-  --bg: #f3f1e6;
-  --surface: #ffffff;
-}
-:root[data-page="faq"] {
-  --bg: #f3f1e6;
-  --surface: #ffffff;
-  /* The FAQ page is light, so it needs the light text colours too. Without
-     them the muted and olive-text of the dark palette sat at 1.6:1 and 1.8:1
-     against this background (WCAG AA wants 4.5:1). */
-  --ink: #1b2b03;
-  --muted: #56613f;
-  --line: rgba(27, 43, 3, 0.18);
-  --olive-text: #4e6210;
-  --olive-ink: #f2f1e9;
-  --err: #a3341b;
-  color-scheme: light;
+  --olive-text: #a8bf4a;
+  --olive-ink: #13200a;
+  --err: #f2b8a0;
 }

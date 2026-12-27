@@ -7,20 +7,29 @@ sign in. Guests confirm attendance and dietary needs through the site, and the
 couple manages every response from a private admin panel. The site is in
 Spanish.
 
-## Pages
+## The page
 
-| Route      | Content                                       |
-| ---------- | --------------------------------------------- |
-| `/`        | Home — save-the-date, countdown, RSVP CTA     |
-| `/boda`    | Ceremony, celebration, timeline and maps      |
-| `/rsvp`    | Attendance confirmation                       |
-| `/viaje`   | Airports, trains, hotels and the special rate |
-| `/belleza` | Hair and makeup                               |
-| `/vigo`    | Plans, beaches and restaurants                |
-| `/regalo`  | Gift details                                  |
-| `/faq`     | Frequently asked questions                    |
-| `/login`   | Email + 6-digit code                          |
-| `/admin`   | Private panel for the couple                  |
+The site is **one scrolling page**: the background changes colour as you go
+down, the menu jumps to a section and a seaweed marks the progress. Each
+section carries its own palette with `data-palette`.
+
+The paths that existed before still answer — `/boda` serves the whole page
+and opens on La boda — so the links that were sent out keep working.
+
+| Section      | Content                                       |
+| ------------ | --------------------------------------------- |
+| `#inicio`    | Save-the-date, countdown, RSVP CTA            |
+| `#boda`      | Ceremony, celebration, timeline and maps      |
+| `#rsvp`      | Attendance confirmation                       |
+| `#dresscode` | What to wear                                  |
+| `#preguntas` | Frequently asked questions                    |
+| `#viaje`     | Airports, trains, hotels and the special rate |
+| `#belleza`   | Hair and makeup                               |
+| `#vigo`      | Plans, beaches and restaurants                |
+| `#regalo`    | Gift details                                  |
+
+Two routes are not sections: `/login` (email + 6-digit code) and `/admin`
+(private panel for the couple).
 
 ## Stack
 
@@ -89,23 +98,6 @@ npm run test:watch  # rebuild manually after changing src/
 Coverage: identical responses for known/unknown addresses, code expiry,
 single-use and attempt limits, replay, safe `next`, session revocation,
 deactivation, the admin gate and the security headers.
-
-## Accessibility
-
-Both scans need a running server (`npm run preview` or `wrangler dev`) and use
-axe over the WCAG 2.1 A/AA tags; they fail on any serious or critical
-violation.
-
-```bash
-npm run a11y        # the public routes
-npm run a11y:auth   # the pages behind the session gate
-```
-
-`scripts/a11y-scan.js` covers the public routes, but every guest page
-redirects to `/login`, so the RSVP form was never actually audited.
-`scripts/a11y-scan-auth.js` seeds a known login code in the **local** D1 and
-logs in through the real flow, so the guest pages, the admin panel and the
-manual RSVP form are checked too.
 
 ## Handover
 
