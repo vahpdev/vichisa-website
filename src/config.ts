@@ -70,19 +70,20 @@ export const ROUTES: readonly RouteInfo[] = [
     anchor: "dresscode",
   },
   {
-    id: "faq",
-    path: "/faq",
-    label: "Q&A",
-    title: "Preguntas frecuentes",
-    anchor: "preguntas",
-  },
-  {
     id: "viaje",
     path: "/viaje",
     label: "Viaje y alojamiento",
     title: "Viaje y alojamiento",
     anchor: "viaje",
   },
+   {
+    id: "vigo",
+    path: "/vigo",
+    label: "Descubre Vigo",
+    title: "Descubre Vigo",
+    anchor: "vigo",
+  },
+
   {
     id: "belleza",
     path: "/belleza",
@@ -90,14 +91,15 @@ export const ROUTES: readonly RouteInfo[] = [
     title: "Peluquería y maquillaje",
     anchor: "belleza",
   },
-  {
-    id: "vigo",
-    path: "/vigo",
-    label: "Descubre Vigo",
-    title: "Descubre Vigo",
-    anchor: "vigo",
-  },
   { id: "regalo", path: "/regalo", label: "Regalo", title: "Regalo", anchor: "regalo" },
+  {
+    id: "faq",
+    path: "/faq",
+    label: "Q&A",
+    title: "Preguntas frecuentes",
+    anchor: "preguntas",
+  },
+
 ];
 
 /** Normalizes a URL path so "/" and "/boda/" compare equal to their route. */
