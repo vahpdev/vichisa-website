@@ -120,7 +120,8 @@ repositorio, escríbenos y lo publicamos nosotros.
 Los cambios de textos (nombres, horarios, direcciones, fotos) se hacen en
 GitHub y se publican solos al fusionar el cambio:
 
-1. Editáis el archivo (`src/pages/` tiene una página por sección).
+1. Editáis el archivo (`src/components/SinglePage.astro` tiene todas las
+   secciones de la web, una detrás de otra).
 2. Abrís una rama, por ejemplo `mi-cambio`, y guardáis el cambio.
 3. Abrís una _pull request_ y la revisáis.
 4. Al fusionarla, la web se actualiza sola en unos minutos.
@@ -141,7 +142,7 @@ aparte.
       pendiente).
 - [ ] Copia de seguridad de la base de datos: `npm run db:backup` (guarda el
       volcado en `backups/`, que no se sube al repositorio).
-- [ ] Revisar los textos de cada página una última vez.
+- [ ] Revisar los textos de cada sección una última vez.
 
 ## 11. Si algo falla
 

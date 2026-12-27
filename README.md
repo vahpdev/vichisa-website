@@ -7,20 +7,29 @@ sign in. Guests confirm attendance and dietary needs through the site, and the
 couple manages every response from a private admin panel. The site is in
 Spanish.
 
-## Pages
+## The page
 
-| Route      | Content                                       |
-| ---------- | --------------------------------------------- |
-| `/`        | Home — save-the-date, countdown, RSVP CTA     |
-| `/boda`    | Ceremony, celebration, timeline and maps      |
-| `/rsvp`    | Attendance confirmation                       |
-| `/viaje`   | Airports, trains, hotels and the special rate |
-| `/belleza` | Hair and makeup                               |
-| `/vigo`    | Plans, beaches and restaurants                |
-| `/regalo`  | Gift details                                  |
-| `/faq`     | Frequently asked questions                    |
-| `/login`   | Email + 6-digit code                          |
-| `/admin`   | Private panel for the couple                  |
+The site is **one scrolling page**: the background changes colour as you go
+down, the menu jumps to a section and a seaweed marks the progress. Each
+section carries its own palette with `data-palette`.
+
+The paths that existed before still answer — `/boda` serves the whole page
+and opens on La boda — so the links that were sent out keep working.
+
+| Section      | Content                                       |
+| ------------ | --------------------------------------------- |
+| `#inicio`    | Save-the-date, countdown, RSVP CTA            |
+| `#boda`      | Ceremony, celebration, timeline and maps      |
+| `#rsvp`      | Attendance confirmation                       |
+| `#dresscode` | What to wear                                  |
+| `#preguntas` | Frequently asked questions                    |
+| `#viaje`     | Airports, trains, hotels and the special rate |
+| `#belleza`   | Hair and makeup                               |
+| `#vigo`      | Plans, beaches and restaurants                |
+| `#regalo`    | Gift details                                  |
+
+Two routes are not sections: `/login` (email + 6-digit code) and `/admin`
+(private panel for the couple).
 
 ## Stack
 
