@@ -603,6 +603,62 @@ h2.small {
   gap: 4px 12px;
 }
 
+/* ---------- The Q&A accordion ---------- */
+
+.faq {
+  display: grid;
+}
+
+.faq details {
+  border-top: 1px solid var(--line);
+}
+
+.faq details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  font-weight: 500;
+  font-size: 1.05rem;
+  min-height: 44px;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The plus turns into a cross when the answer is open. */
+.faq summary::after {
+  content: "+";
+  font-family: var(--f-display);
+  font-size: 1.8rem;
+  line-height: 1;
+  color: var(--olive-text);
+  transition: transform 0.3s ease;
+}
+
+.faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.faq details p {
+  padding: 0 0 18px;
+  color: var(--muted);
+  max-width: 62ch;
+}
+
+.faq summary:focus-visible {
+  outline: 2px solid var(--olive-text);
+  outline-offset: 4px;
+}
+
 .tag {
   font-size: 0.78rem;
   letter-spacing: 0.04em;

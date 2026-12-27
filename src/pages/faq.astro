@@ -66,9 +66,9 @@ const faqs: FaqItem[] = [
 <BaseLayout page="faq" title="Preguntas frecuentes">
   <section class="page" id="preguntas" data-palette="preguntas">
     <header class="head">
-      <p class="eyebrow">Dudas</p>
+      <p class="eyebrow">Preguntas frecuentes</p>
       <h1>
-        Preguntas <em>frecuentes</em>
+        Q&amp;<em>A</em>
       </h1>
     </header>
 
@@ -77,14 +77,12 @@ const faqs: FaqItem[] = [
       os ayudamos.
     </p>
 
-    <div class="list">
+    <div class="faq">
       {faqs.map((faq) => (
-        <div class="item">
-          <div class="item-head">
-            <h3>{faq.question}</h3>
-          </div>
+        <details>
+          <summary>{faq.question}</summary>
           <p class="muted">{faq.answer}</p>
-        </div>
+        </details>
       ))}
     </div>
 
