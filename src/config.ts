@@ -33,8 +33,16 @@ export function telUri(phone: string): string {
   return `tel:${phone.replace(/\D/g, "")}`;
 }
 
-/** Palette keys; each maps to a `:root[data-page="…"]` block in tokens.css. */
-export type PageId = "inicio" | "boda" | "rsvp" | "viaje" | "belleza" | "vigo" | "regalo" | "faq";
+/**
+ * Palette keys; each maps to a `:root[data-page="…"]` block in tokens.css.
+ *
+ * The site is becoming a single scrolling page, where the palette belongs to
+ * the *section* (`data-palette`). The two ids that exist only as sections
+ * yet — `dresscode` and `preguntas` — are already part of this union so the
+ * palette tokens and the route table can be built from one list.
+ */
+export type PageId =
+  "inicio" | "boda" | "rsvp" | "dresscode" | "faq" | "viaje" | "belleza" | "vigo" | "regalo";
 
 export interface RouteInfo {
   id: PageId;
@@ -43,22 +51,53 @@ export interface RouteInfo {
   label: string;
   /** Full title used in the pager and headings. */
   title: string;
+  /**
+   * The id of the section in the single-page layout. It is also the hash the
+   * menu links to, and the key of the palette.
+   */
+  anchor: string;
 }
 
 export const ROUTES: readonly RouteInfo[] = [
-  { id: "inicio", path: "/", label: "Inicio", title: "Inicio" },
-  { id: "boda", path: "/boda", label: "La boda", title: "La boda" },
-  { id: "rsvp", path: "/rsvp", label: "RSVP", title: "RSVP" },
-  { id: "viaje", path: "/viaje", label: "Viaje y alojamiento", title: "Viaje y alojamiento" },
+  { id: "inicio", path: "/", label: "Inicio", title: "Inicio", anchor: "inicio" },
+  { id: "boda", path: "/boda", label: "La boda", title: "La boda", anchor: "boda" },
+  { id: "rsvp", path: "/rsvp", label: "RSVP", title: "RSVP", anchor: "rsvp" },
+  {
+    id: "dresscode",
+    path: "/dresscode",
+    label: "Dress code",
+    title: "Dress code",
+    anchor: "dresscode",
+  },
+  {
+    id: "faq",
+    path: "/faq",
+    label: "Q&A",
+    title: "Preguntas frecuentes",
+    anchor: "preguntas",
+  },
+  {
+    id: "viaje",
+    path: "/viaje",
+    label: "Viaje y alojamiento",
+    title: "Viaje y alojamiento",
+    anchor: "viaje",
+  },
   {
     id: "belleza",
     path: "/belleza",
     label: "Peluquería y maquillaje",
     title: "Peluquería y maquillaje",
+    anchor: "belleza",
   },
-  { id: "vigo", path: "/vigo", label: "Descubre Vigo", title: "Descubre Vigo" },
-  { id: "regalo", path: "/regalo", label: "Regalo", title: "Regalo" },
-  { id: "faq", path: "/faq", label: "Dudas", title: "Preguntas frecuentes" },
+  {
+    id: "vigo",
+    path: "/vigo",
+    label: "Descubre Vigo",
+    title: "Descubre Vigo",
+    anchor: "vigo",
+  },
+  { id: "regalo", path: "/regalo", label: "Regalo", title: "Regalo", anchor: "regalo" },
 ];
 
 /** Normalizes a URL path so "/" and "/boda/" compare equal to their route. */

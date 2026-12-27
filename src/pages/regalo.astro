@@ -5,7 +5,7 @@ import { CONTACT_EMAIL, IBAN, IBAN_PENDING } from "../config";
 ---
 
 <BaseLayout page="regalo" title="Regalo">
-  <section class="page">
+  <section class="page" id="regalo" data-palette="regalo">
     <div class="gift">
       <span class="motif" aria-hidden="true"></span>
       <h1>
@@ -46,50 +46,9 @@ import { CONTACT_EMAIL, IBAN, IBAN_PENDING } from "../config";
         </h2>
       </header>
 
-      <div class="list">
-        <div class="item">
-          <div class="item-head">
-            <h3>Mujeres</h3>
-            <span class="tag">Vestido largo</span>
-          </div>
-          <p class="muted">
-            Paleta de colores reservada: blanco y similares. ¡Zapatos de cambio bienvenidos!
-          </p>
-        </div>
-        <div class="item">
-          <div class="item-head">
-            <h3>Hombres</h3>
-            <span class="tag">Traje</span>
-          </div>
-          <p class="muted">Paleta de colores reservada: blanco y similares.</p>
-        </div>
-      </div>
-
       <p class="lead">
-        Parte de la celebración es en grama y hay una pequeña caminata, así que les recomendamos
-        tacón corrido o plataformas, nada de tacón de aguja. ¡Zapatos de cambio bienvenidos!
+        El dress code va en su propia página: <a href="/dresscode">Dress code: Formal</a>.
       </p>
-
-      <div class="row">
-        <a
-          class="cta ghost"
-          href="https://pin.it/6YKAJVSTz"
-          target="_blank"
-          rel="noopener"
-          aria-label="Ideas para ellas (se abre en una pestaña nueva)"
-        >
-          Ideas para ellas
-        </a>
-        <a
-          class="cta ghost"
-          href="https://pin.it/uVmzZlOc7"
-          target="_blank"
-          rel="noopener"
-          aria-label="Ideas para ellos (se abre en una pestaña nueva)"
-        >
-          Ideas para ellos
-        </a>
-      </div>
     </div>
 
     <Pager current="regalo" />
