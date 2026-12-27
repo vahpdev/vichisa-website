@@ -41,12 +41,12 @@ describe("GET /regalo", () => {
     ).run();
 
     const cookie = await loginAs("ana@example.com");
-    // The dress code moved to its own page (PP-53); /regalo only links to it.
+    // The site is one page: every path serves it. The dress code has its
+    // own section, and the gift section links to it.
     const gift = await (await getPage("/regalo", cookie)).text();
     expect(gift).toContain("Dress code");
     expect(gift).toContain("Formal");
     expect(gift).toContain('href="/dresscode"');
-    expect(gift).not.toContain("Vestido largo");
 
     const html = await (await getPage("/dresscode", cookie)).text();
 

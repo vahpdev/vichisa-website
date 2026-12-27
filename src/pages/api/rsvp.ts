@@ -9,11 +9,13 @@ import { submitRsvp } from "../../lib/rsvp-submit";
  * Saves the RSVP (PP-15), then emails the guest and the couple on a real change
  * (PP-16). Session-gated by the middleware; the invitation comes from the
  * session (email or invitation link), so an admin without an invitation gets
- * `error=invitacion`. A plain form POST redirects back to /rsvp, so the flow
- * works without JavaScript.
+ * `error=invitacion`. A plain form POST redirects back to the RSVP section, so
+ * the flow works without JavaScript.
  */
 export const POST: APIRoute = async ({ request, url, locals }) => {
   const back = (params: Record<string, string>) => {
+    // The answer goes back to the RSVP section, which is served on its own
+    // path too, so the query stays readable.
     const target = new URL("/rsvp", url);
     for (const [key, value] of Object.entries(params)) target.searchParams.set(key, value);
     return redirect(`${target.pathname}${target.search}`);

@@ -31,15 +31,13 @@ describe("page palettes", () => {
     }
   });
 
-  it("emits data-palette for every route", async () => {
+  it("emits data-palette for every section of the single page", async () => {
     await seedGuest();
     const cookie = await loginAs("ana@example.com");
 
-    for (const route of ROUTES) {
-      const response = await getPage(route.path, cookie);
-      expect(response.status, route.path).toBe(200);
-      const html = await response.text();
-      expect(html, route.path).toContain(`data-page="${route.id}"`);
+    const html = await (await getPage("/", cookie)).text();
+    for (const palette of PALETTES) {
+      expect(html, palette).toContain(`data-palette="${palette}"`);
     }
   });
 

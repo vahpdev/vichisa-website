@@ -49,7 +49,7 @@ export interface RouteInfo {
   path: string;
   /** Short label used in the menu. */
   label: string;
-  /** Full title used in the pager and headings. */
+  /** Full title used in the headings and the section titles. */
   title: string;
   /**
    * The id of the section in the single-page layout. It is also the hash the
