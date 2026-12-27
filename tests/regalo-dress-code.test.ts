@@ -1,15 +1,17 @@
 import { env, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
+import { ZELLE } from "../src/config";
 import { ADMIN, getPage, loginAs } from "./helpers";
 
 /**
  * PP-37 · the gift page and the new dress-code block. The couple's approved
- * wording is locked here, and the account number is still pending, so the
- * placeholder must never be presented as a real IBAN.
+ * wording is locked here. PP-48 publishes the gift through Zelle: the address
+ * is a real account now, and a typo would send the gift elsewhere, so the
+ * exact value is asserted.
  */
 describe("GET /regalo", () => {
-  it("states that their presence is what matters and marks the account as pending", async () => {
+  it("publishes the couple's Zelle email with its holder", async () => {
     await env.DB.prepare(
       "INSERT INTO invitations (id, label, max_seats, active) VALUES (1, 'Familia Prueba', 2, 1)",
     ).run();
@@ -23,13 +25,19 @@ describe("GET /regalo", () => {
     const html = await response.text();
 
     expect(html).toContain("Su presencia es lo más importante");
-    expect(html).toContain("número de cuenta BBVA");
-    // The placeholder must be explained, not shown as a usable account.
-    expect(html).toContain("El número de cuenta está pendiente");
-    expect(html).toContain("mailto:boda@vichisa.com");
-    expect(html).not.toContain("ES00 0000 0000 0000 0000 0000");
-    expect(html).not.toContain("Copiar número de cuenta");
-    expect(html).not.toContain("Titulares: Isabel y Vicente");
+    expect(html).toContain("nuestro Zelle");
+    expect(html).toContain("Titular: Vicente Hoyos");
+    // The address, both rendered and offered to the clipboard.
+    expect(html).toContain(ZELLE);
+    expect(html).toContain("Copiar correo de Zelle");
+    // No trace of the old IBAN placeholder.
+    expect(html).not.toContain("ES00");
+    expect(html).not.toContain("número de cuenta");
+    expect(html).not.toContain("está pendiente");
+  });
+
+  it("keeps the Zelle address shaped like an email, not a typo", () => {
+    expect(ZELLE).toMatch(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
   });
 
   it("publishes the Formal dress code with both inspiration links", async () => {
