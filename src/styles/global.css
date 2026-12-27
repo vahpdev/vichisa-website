@@ -232,6 +232,115 @@ h2.small {
 
 /* ---------- Home ---------- */
 
+/* The hero of the prototype: the motif, the name, the date, the clock, the
+   call to action and the "scroll down" cue. */
+.hero3 {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: clamp(16px, 3vw, 26px);
+}
+
+.hero3 .motif {
+  width: min(42vw, 200px);
+  aspect-ratio: 235 / 240;
+  max-width: 100%;
+}
+
+.hero3 .meta {
+  font-family: var(--f-display);
+  font-size: clamp(1.15rem, 3.6vw, 1.6rem);
+}
+
+.hero3 .meta i {
+  color: var(--olive-text);
+}
+
+/* The four-box clock. */
+.reloj {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 460px);
+}
+
+.reloj div {
+  border: 1px solid var(--line);
+  padding: 12px 4px 10px;
+  display: grid;
+  gap: 2px;
+  border-radius: 14px;
+  transition:
+    border-color 0.7s ease,
+    background-color 0.7s ease;
+}
+
+.reloj b {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(1.8rem, 7vw, 2.6rem);
+  line-height: 1;
+  color: var(--olive-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.reloj small {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* The "scroll down" cue and the line that breathes under it. */
+.baja {
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-decoration: none;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.baja::after {
+  content: "";
+  width: 1px;
+  height: 34px;
+  background: currentColor;
+}
+
+/* The marquee. Its content is duplicated in the markup so the -50%
+   translate loops without a seam. */
+.cinta {
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+  white-space: nowrap;
+  font-family: var(--f-display);
+  font-size: clamp(1.3rem, 4vw, 2rem);
+  color: var(--olive-text);
+}
+
+.cinta div {
+  display: inline-flex;
+  gap: 1.2em;
+  padding-right: 1.2em;
+}
+
+.cinta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.2em;
+}
+
+.cinta span::after {
+  content: "";
+  width: 0.9em;
+  height: 0.9em;
+  background: currentColor;
+  -webkit-mask: url("/img/motif.png") center / contain no-repeat;
+  mask: url("/img/motif.png") center / contain no-repeat;
+}
+
 .hero {
   padding-block: 30px 10px;
   display: grid;
@@ -248,8 +357,8 @@ h2.small {
 
 .names {
   font-family: var(--f-script);
-  font-size: clamp(3.4rem, 14vw, 5.8rem);
-  line-height: 1.1;
+  font-size: clamp(4rem, 17vw, 9rem);
+  line-height: 1;
   font-weight: 400;
 }
 
@@ -814,4 +923,119 @@ footer p {
 
 footer .contact {
   margin-block: 8px;
+}
+
+/* ---------- Animations (PP-51) ----------
+ *
+ * The prototype has five. They all live inside a single
+ * `prefers-reduced-motion: no-preference` block, so a guest who has asked
+ * the system for less movement gets none of them — not a weaker version.
+ */
+
+/* mecer — the motif sways on its base, not on its centre. */
+@keyframes mecer {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+/* sube — the three parts of the name rise in turn. */
+@keyframes sube {
+  from {
+    opacity: 0.2;
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* linea — the line under the "scroll down" cue breathes. */
+@keyframes linea {
+  0% {
+    transform: scaleY(0);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+
+/* cinta — the marquee slides to the left. */
+@keyframes cinta {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* fade — the page settles in. */
+@keyframes fade {
+  from {
+    opacity: 0.4;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The hero motif sways ±5° over seven seconds. */
+  .hero3 .motif {
+    animation: mecer 7s ease-in-out infinite;
+    transform-origin: 50% 90%;
+  }
+
+  /* The name arrives from below, staggered: Isabel, then "y", then Vicente. */
+  .names span {
+    display: inline-block;
+    animation: sube 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .names span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .names span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  /* The line under the "scroll down" cue. */
+  .baja::after {
+    animation: linea 2s ease-in-out infinite;
+    transform-origin: top;
+  }
+
+  /* The marquee. Its content is duplicated in the markup, so a -50%
+     translate loops seamlessly. */
+  .cinta div {
+    animation: cinta 28s linear infinite;
+  }
+
+  /* The page settles in once, on load. */
+  main.wrap {
+    animation: fade 0.35s ease;
+  }
+
+  /* The content rises into place as it is scrolled into view. Elements
+     start faded only when JavaScript is running, so without it everything
+     is visible from the start. */
+  .js .rev {
+    opacity: 0.15;
+    transform: translateY(28px);
+    transition:
+      opacity 0.8s ease,
+      transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .js .rev.in {
+    opacity: 1;
+    transform: none;
+  }
 }

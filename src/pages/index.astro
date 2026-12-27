@@ -1,23 +1,33 @@
 ---
 import Countdown from "../components/Countdown.astro";
 import Pager from "../components/Pager.astro";
+import Reveal from "../components/Reveal.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { HASHTAG } from "../config";
+
+/** The marquee repeats its content, so the -50% translate loops seamlessly. */
+const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
 ---
 
 <BaseLayout page="inicio" title="Inicio">
   <section class="page" id="inicio" data-palette="inicio">
-    <div class="hero">
+    <div class="hero3">
       <span class="motif" role="img" aria-label="Alga, motivo de la boda"></span>
-      <h1 class="names">Isabel y Vicente</h1>
-      <div class="hero-meta">
-        <span>09 de julio de 2027</span>
-        <span>Vigo, Pontevedra</span>
-      </div>
+      <h1 class="names">
+        <span>Isabel</span> <span>y</span> <span>Vicente</span>
+      </h1>
+      <p class="meta">
+        Viernes, 9 de julio de 2027 · <i>Vigo</i>
+      </p>
       <Countdown />
       <a class="cta" href="/rsvp">
         RSVP
       </a>
+      <a class="baja" href="/boda">
+        Baja para ver más
+      </a>
     </div>
+
     <div class="quick">
       <a href="/boda">
         <span>La boda</span>
@@ -32,6 +42,17 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <small>Planes, playas y dónde comer</small>
       </a>
     </div>
+
     <Pager current="inicio" />
   </section>
+
+  <div class="cinta" aria-hidden="true">
+    <div>
+      {[...MARQUEE, ...MARQUEE].map((item) => (
+        <span>{item}</span>
+      ))}
+    </div>
+  </div>
+
+  <Reveal />
 </BaseLayout>

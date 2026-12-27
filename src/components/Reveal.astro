@@ -1,0 +1,42 @@
+---
+/**
+ * Marks the elements that should rise into place as they are scrolled into
+ * view. It only ever *adds* a class: without JavaScript, and for anyone who
+ * has asked for less motion, the content is simply visible.
+ */
+---
+
+<script>
+  const root = document.documentElement;
+  root.classList.add("js");
+
+  const targets = document.querySelectorAll<HTMLElement>(
+    ".page:not(#inicio) .head, .item, .venue, .stop, .note, .faq details, .gift > *, .contact, form, .lead, .mapas",
+  );
+
+  const reveal = () => {
+    // Only elements that start below the fold wait for the observer.
+    for (const el of targets) {
+      if (el.getBoundingClientRect().top > window.innerHeight) {
+        el.classList.add("rev");
+      }
+    }
+  };
+
+  reveal();
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("in");
+        observer.unobserve(entry.target);
+      }
+    },
+    { rootMargin: "0px 0px -8% 0px" },
+  );
+
+  for (const el of targets) {
+    if (el.classList.contains("rev")) observer.observe(el);
+  }
+</script>

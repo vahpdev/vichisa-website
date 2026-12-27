@@ -3,41 +3,89 @@ import { WEDDING } from "../config";
 
 const DAY_MS = 86_400_000;
 
-function countdown() {
-  const days = Math.ceil((new Date(WEDDING).getTime() - Date.now()) / DAY_MS);
-  if (days > 1) return { number: String(days), label: "días para el gran día" };
-  if (days === 1) return { number: "1", label: "día para el gran día" };
-  return { number: "¡Hoy!", label: "" };
+/**
+ * The four-box clock of the prototype: days, hours, minutes and seconds.
+ * The server renders the days (and zeroes) so the first paint is never
+ * empty; the script keeps it ticking from there.
+ */
+function remaining(now: number): { d: string; h: string; m: string; s: string } {
+  const ms = Math.max(0, new Date(WEDDING).getTime() - now);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    d: String(Math.floor(ms / DAY_MS)),
+    h: pad(Math.floor(ms / 3_600_000) % 24),
+    m: pad(Math.floor(ms / 60_000) % 60),
+    s: pad(Math.floor(ms / 1_000) % 60),
+  };
 }
 
-const initial = countdown();
+const initial = remaining(Date.now());
 ---
 
-<p class="count" aria-live="polite" data-wedding={WEDDING}>
-  <b data-days>{initial.number}</b> <span data-days-label>{initial.label}</span>
+<div class="reloj" aria-label="Cuenta atrás para el 9 de julio de 2027" data-wedding={WEDDING}>
+  <div>
+    <b data-d>{initial.d}</b>
+    <small>días</small>
+  </div>
+  <div>
+    <b data-h>{initial.h}</b>
+    <small>horas</small>
+  </div>
+  <div>
+    <b data-m>{initial.m}</b>
+    <small>min</small>
+  </div>
+  <div>
+    <b data-s>{initial.s}</b>
+    <small>seg</small>
+  </div>
+</div>
+
+<p class="sr-only" aria-live="polite" data-sr>
+  {initial.d} días para el gran día
 </p>
 
 <script>
   const DAY_MS = 86_400_000;
-  const el = document.querySelector("[data-wedding]");
-  if (el instanceof HTMLElement) {
-    const wedding = new Date(el.dataset.wedding ?? "").getTime();
-    const number = el.querySelector("[data-days]");
-    const label = el.querySelector("[data-days-label]");
+  const clock = document.querySelector<HTMLElement>("[data-wedding]");
+
+  if (clock instanceof HTMLElement) {
+    const wedding = new Date(clock.dataset.wedding ?? "").getTime();
+    const cells = {
+      d: clock.querySelector("[data-d]"),
+      h: clock.querySelector("[data-h]"),
+      m: clock.querySelector("[data-m]"),
+      s: clock.querySelector("[data-s]"),
+    };
+    const sr = document.querySelector("[data-sr]");
+
+    const pad = (n: number) => String(n).padStart(2, "0");
+
     const update = () => {
-      const days = Math.ceil((wedding - Date.now()) / DAY_MS);
-      if (days > 1) {
-        if (number) number.textContent = String(days);
-        if (label) label.textContent = "días para el gran día";
-      } else if (days === 1) {
-        if (number) number.textContent = "1";
-        if (label) label.textContent = "día para el gran día";
-      } else {
-        if (number) number.textContent = "¡Hoy!";
-        if (label) label.textContent = "";
+      const ms = Math.max(0, wedding - Date.now());
+      const days = Math.floor(ms / DAY_MS);
+      const values = {
+        d: String(days),
+        h: pad(Math.floor(ms / 3_600_000) % 24),
+        m: pad(Math.floor(ms / 60_000) % 60),
+        s: pad(Math.floor(ms / 1_000) % 60),
+      };
+      for (const [key, cell] of Object.entries(cells)) {
+        if (cell) cell.textContent = values[key as keyof typeof values];
+      }
+      // The visible clock ticks every second; a screen reader does not need
+      // that, so it only hears the days.
+      if (sr) {
+        sr.textContent =
+          days > 0
+            ? `${days} días para el gran día`
+            : days === 0
+              ? "¡Hoy es el gran día!"
+              : "Ya pasó el gran día";
       }
     };
+
     update();
-    window.setInterval(update, 60_000);
+    window.setInterval(update, 1000);
   }
 </script>

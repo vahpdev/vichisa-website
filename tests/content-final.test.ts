@@ -27,19 +27,29 @@ describe("final content batch", () => {
     expect(html).not.toContain("Compartir sus fotos");
     expect(html).not.toContain("Confirmar asistencia");
     expect(html).toContain("RSVP");
-    expect(html).toContain("Isabel y Vicente");
-    expect(html).toContain("09 de julio de 2027");
+    expect(html).toContain("Isabel");
+    expect(html).toContain("Vicente");
+    // The prototype's date line: "Viernes, 9 de julio de 2027 · Vigo".
+    expect(html).toContain("Viernes, 9 de julio de 2027");
+    expect(html).toContain("Vigo");
   });
 
-  it("PP-35 · the countdown separates the number from 'días'", async () => {
+  it("PP-35 · the countdown is the four-box clock of the prototype", async () => {
     const cookie = await seedGuest();
     const html = await (await getPage("/", cookie)).text();
 
-    // A space separates the number from the label, so it reads "196 días".
-    expect(html).toMatch(/<b data-days>\d+<\/b>\s+<span data-days-label>/);
-    expect(html).not.toMatch(/<\/b><span data-days-label>/);
-    // And the label itself starts with "días", never "díasdías".
-    expect(html).toContain("<span data-days-label>días para el gran día</span>");
+    // Four boxes: days, hours, minutes and seconds.
+    expect(html).toMatch(/<b data-d>\d+<\/b>/);
+    expect(html).toMatch(/<b data-h>\d{2}<\/b>/);
+    expect(html).toMatch(/<b data-m>\d{2}<\/b>/);
+    expect(html).toMatch(/<b data-s>\d{2}<\/b>/);
+    // Each box carries its own label.
+    expect(html).toContain("<small>días</small>");
+    expect(html).toContain("<small>horas</small>");
+    expect(html).toContain("<small>min</small>");
+    expect(html).toContain("<small>seg</small>");
+    // And the clock is described for anyone who cannot see it.
+    expect(html).toContain('aria-label="Cuenta atrás');
   });
 
   it("PP-32 · the hotel discounts are published with their codes and contacts", async () => {
