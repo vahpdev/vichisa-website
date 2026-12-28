@@ -6,6 +6,7 @@ import {
   planInvitationMails,
   sendInvitationMails,
   type InvitationMailKind,
+  type InvitationMailPlan,
 } from "../../lib/invitation-mail";
 import { listRsvpOverview, statusLabel } from "../../lib/panel";
 import { rsvpOpen } from "../../lib/rsvp";
@@ -21,30 +22,64 @@ const backToPanel = (values: Record<string, string>) => {
   return Astro.redirect(`${target.pathname}${target.search}`, 303);
 };
 
-const POST_ACTIONS: Record<string, InvitationMailKind> = {
+const PREPARE_ACTIONS: Record<string, InvitationMailKind> = {
+  "preparar-invitaciones": "invitacion",
+  "preparar-recordatorios": "recordatorio",
+};
+const SEND_ACTIONS: Record<string, InvitationMailKind> = {
   "enviar-invitaciones": "invitacion",
   "enviar-recordatorios": "recordatorio",
 };
 
+let confirmKind: InvitationMailKind | null = null;
+let confirmPlan: InvitationMailPlan | null = null;
+let selectedIds: number[] = [];
+
 if (Astro.request.method === "POST") {
   if (!isSameOriginRequest(Astro.request)) return backToPanel({ error: "origen" });
   const form = await Astro.request.formData();
-  const kind = POST_ACTIONS[String(form.get("action") ?? "")];
-  if (!kind) return backToPanel({ error: "accion" });
-  if (!rsvpOpen()) return backToPanel({ error: "plazo" });
-  try {
-    const result = await sendInvitationMails(env, kind, import.meta.env.DEV);
-    return backToPanel({
-      envio: kind,
-      enviados: String(result.sent),
-      fallidos: String(result.failed),
-      omitidos: String(result.skippedAlready),
-      sincorreo: String(result.skippedNoEmail),
-    });
-  } catch (error) {
-    console.error("[admin] mail send failed", error);
-    return backToPanel({ error: "envio" });
+  const action = String(form.get("action") ?? "");
+  const prepareKind = PREPARE_ACTIONS[action];
+  const sendKind = SEND_ACTIONS[action];
+  if (!prepareKind && !sendKind) return backToPanel({ error: "accion" });
+
+  const ids = new Set<number>();
+  for (const raw of form.getAll("invitation")) {
+    const value = Number.parseInt(String(raw), 10);
+    if (Number.isInteger(value) && value > 0) ids.add(value);
   }
+  selectedIds = [...ids];
+
+  // Selection is mandatory: no selected invitees means no emails.
+  if (selectedIds.length === 0) return backToPanel({ error: "seleccion" });
+  if (!rsvpOpen()) return backToPanel({ error: "plazo" });
+
+  if (sendKind) {
+    try {
+      const result = await sendInvitationMails(
+        env,
+        sendKind,
+        import.meta.env.DEV,
+        Date.now(),
+        selectedIds,
+      );
+      return backToPanel({
+        envio: sendKind,
+        enviados: String(result.sent),
+        fallidos: String(result.failed),
+        omitidos: String(result.skippedAlready),
+        sincorreo: String(result.skippedNoEmail),
+      });
+    } catch (error) {
+      console.error("[admin] mail send failed", error);
+      return backToPanel({ error: "envio" });
+    }
+  }
+
+  confirmKind = prepareKind ?? null;
+  confirmPlan = confirmKind
+    ? await planInvitationMails(env.DB, confirmKind, Date.now(), selectedIds)
+    : null;
 }
 
 const overview = await listRsvpOverview(env.DB);
@@ -75,20 +110,6 @@ const syncedAt = lastSync
   : null;
 
 const open = rsvpOpen();
-const [invitePlan, reminderPlan] = await Promise.all([
-  planInvitationMails(env.DB, "invitacion"),
-  planInvitationMails(env.DB, "recordatorio"),
-]);
-
-const requestedAction = params.get("accion");
-const confirmKind: InvitationMailKind | null =
-  requestedAction === "invitaciones"
-    ? "invitacion"
-    : requestedAction === "recordatorios"
-      ? "recordatorio"
-      : null;
-const confirmPlan =
-  confirmKind === "invitacion" ? invitePlan : confirmKind === "recordatorio" ? reminderPlan : null;
 const confirmAddresses = confirmPlan
   ? confirmPlan.eligible.reduce((sum, target) => sum + target.emails.length, 0)
   : 0;
@@ -106,6 +127,7 @@ const mailNoEmail = numberParam("sincorreo");
 const ERROR_MESSAGES: Record<string, string> = {
   origen: "No se pudo completar la acción. Inténtalo de nuevo.",
   accion: "No se pudo completar la acción. Inténtalo de nuevo.",
+  seleccion: "Selecciona al menos un invitado para enviar correos.",
   plazo: "El plazo para confirmar asistencia ha terminado.",
   envio: "No se pudieron enviar los correos. Inténtalo de nuevo.",
 };
@@ -187,8 +209,8 @@ const statusClass = (attending: boolean | null) =>
       ) : confirmPlan.eligible.length === 0 ? (
         <p class="muted small">
           {confirmKind === "invitacion"
-            ? "No hay invitaciones pendientes de enviar."
-            : "No hay recordatorios pendientes de enviar."}
+            ? "Ninguno de los invitados seleccionados necesita invitación por correo."
+            : "Ninguno de los invitados seleccionados necesita recordatorio ahora mismo."}
         </p>
       ) : (
         <>
@@ -204,24 +226,26 @@ const statusClass = (attending: boolean | null) =>
             a <strong>{confirmAddresses}</strong>{" "}
             {confirmAddresses === 1 ? "dirección de correo" : "direcciones de correo"}.
           </p>
-          <p class="muted small">El envío es inmediato y no se puede deshacer.</p>
-          <div class="confirm-actions">
-            <form method="post">
-              <input
-                type="hidden"
-                name="action"
-                value={
-                  confirmKind === "invitacion" ? "enviar-invitaciones" : "enviar-recordatorios"
-                }
-              />
-              <button class="cta" type="submit">
-                Confirmar envío
-              </button>
-            </form>
+          <p class="muted small">
+            Solo se escribe a vuestra selección de {selectedIds.length} invitados, nunca a nadie
+            más. El envío es inmediato y no se puede deshacer.
+          </p>
+          <form method="post" action="/admin" class="confirm-actions">
+            {selectedIds.map((id) => (
+              <input type="hidden" name="invitation" value={id} />
+            ))}
+            <button
+              class="cta"
+              type="submit"
+              name="action"
+              value={confirmKind === "invitacion" ? "enviar-invitaciones" : "enviar-recordatorios"}
+            >
+              Confirmar envío
+            </button>
             <a class="cta ghost" href="/admin">
               Cancelar
             </a>
-          </div>
+          </form>
         </>
       )}
     </section>
@@ -245,135 +269,150 @@ const statusClass = (attending: boolean | null) =>
           {overview.declined} no · {overview.pending} pendientes)
         </p>
 
-        <div class="mail-actions">
-          {open && invitePlan.eligible.length > 0 ? (
-            <a class="cta ghost" href="/admin?accion=invitaciones">
-              Enviar invitaciones ({invitePlan.eligible.length})
-            </a>
-          ) : (
-            <span class="cta ghost disabled" aria-disabled="true">
+        <div class="selection-bar">
+          <p class="muted small" id="invitee-selected-count" aria-live="polite">
+            0 seleccionadas
+          </p>
+          <div class="mail-actions">
+            <button
+              class="cta ghost"
+              type="submit"
+              form="invitee-select-form"
+              name="action"
+              value="preparar-invitaciones"
+              disabled
+            >
               Enviar invitaciones
-            </span>
-          )}
-          {open && reminderPlan.eligible.length > 0 ? (
-            <a class="cta ghost" href="/admin?accion=recordatorios">
-              Enviar recordatorios ({reminderPlan.eligible.length})
-            </a>
-          ) : (
-            <span class="cta ghost disabled" aria-disabled="true">
+            </button>
+            <button
+              class="cta ghost"
+              type="submit"
+              form="invitee-select-form"
+              name="action"
+              value="preparar-recordatorios"
+              disabled
+            >
               Enviar recordatorios
-            </span>
-          )}
-        </div>
-        <p class="muted small mail-summary">
-          Invitaciones: {invitePlan.eligible.length} por enviar · {invitePlan.skippedAlready} ya
-          enviadas · {invitePlan.skippedNoEmail} sin correo.
-          <br />
-          Recordatorios: {reminderPlan.eligible.length} pendientes con correo ·{" "}
-          {reminderPlan.skippedNoEmail} pendientes sin correo · {reminderPlan.skippedAlready}{" "}
-          recordados en las últimas 24 h.
-        </p>
-
-        <div class="invitee-box">
-          <div class="invitee-toolbar">
-            <input
-              type="search"
-              id="invitee-search"
-              placeholder="Buscar invitado, nombre o alergia…"
-              aria-label="Buscar invitados"
-              autocomplete="off"
-            />
-            <label class="filter">
-              Estado
-              <select id="filter-status">
-                <option value="todos">Todos</option>
-                <option value="si">Sí</option>
-                <option value="no">No</option>
-                <option value="pendiente">Pendiente</option>
-              </select>
-            </label>
-            <label class="filter">
-              Plazas
-              <select id="filter-seats">
-                <option value="todas">Todas</option>
-                <option value="1">1 plaza</option>
-                <option value="2">2 plazas</option>
-                <option value="3">3 plazas</option>
-                <option value="4+">4 o más</option>
-              </select>
-            </label>
-            <label class="filter">
-              Confirmados
-              <select id="filter-confirmed">
-                <option value="cualquiera">Cualquiera</option>
-                <option value="0">0</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3+">3 o más</option>
-              </select>
-            </label>
-            <label class="filter">
-              Alergias
-              <select id="filter-dietary">
-                <option value="todas">Todas</option>
-                <option value="con">Con alergias</option>
-                <option value="sin">Sin alergias</option>
-              </select>
-            </label>
-            <button class="cta ghost clear" type="button" id="invitee-clear">
-              Limpiar
             </button>
           </div>
-
-          <p class="muted small" id="invitee-count" role="status" aria-live="polite">
-            Mostrando {overview.rows.length} de {overview.rows.length} invitaciones
-          </p>
-
-          <div class="invitee-scroll">
-            <ul class="invitee-list" id="invitees-list">
-              {overview.rows.map((row) => {
-                const searchText = [
-                  row.label,
-                  ...row.guests,
-                  ...row.attendees,
-                  row.dietaryNotes ?? "",
-                ].join(" ");
-                return (
-                  <li
-                    class={`invitee-item ${statusClass(row.attending)}`}
-                    data-invitee
-                    data-status={statusClass(row.attending)}
-                    data-seats={row.maxSeats}
-                    data-confirmed={row.attending === true ? row.attendees.length : 0}
-                    data-dietary={row.dietaryNotes ? "con" : "sin"}
-                    data-search={searchText}
-                  >
-                    <div class="invitee-top">
-                      <strong class="invitee-label">{row.label}</strong>
-                      <span class="invitee-status">{statusLabel(row.attending)}</span>
-                    </div>
-                    <span class="invitee-meta">
-                      {row.maxSeats} {row.maxSeats === 1 ? "plaza" : "plazas"}
-                      {row.attending === true &&
-                        ` · ${row.attendees.length} ${row.attendees.length === 1 ? "confirmado" : "confirmados"}`}
-                    </span>
-                    {row.attending === true && row.attendees.length > 0 && (
-                      <span class="invitee-names">{row.attendees.join(", ")}</span>
-                    )}
-                    {row.dietaryNotes && (
-                      <span class="invitee-dietary">
-                        <strong>Alergias e intolerancias:</strong> {row.dietaryNotes}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            <p class="empty" id="invitee-empty" hidden>
-              Ningún invitado coincide con la búsqueda o los filtros.
-            </p>
-          </div>
         </div>
+
+        <form method="post" action="/admin" id="invitee-select-form">
+          <div class="invitee-box">
+            <div class="invitee-toolbar">
+              <input
+                type="search"
+                id="invitee-search"
+                placeholder="Buscar invitado, nombre o alergia…"
+                aria-label="Buscar invitados"
+                autocomplete="off"
+              />
+              <label class="filter">
+                Estado
+                <select id="filter-status">
+                  <option value="todos">Todos</option>
+                  <option value="si">Sí</option>
+                  <option value="no">No</option>
+                  <option value="pendiente">Pendiente</option>
+                </select>
+              </label>
+              <label class="filter">
+                Plazas
+                <select id="filter-seats">
+                  <option value="todas">Todas</option>
+                  <option value="1">1 plaza</option>
+                  <option value="2">2 plazas</option>
+                  <option value="3">3 plazas</option>
+                  <option value="4+">4 o más</option>
+                </select>
+              </label>
+              <label class="filter">
+                Confirmados
+                <select id="filter-confirmed">
+                  <option value="cualquiera">Cualquiera</option>
+                  <option value="0">0</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3+">3 o más</option>
+                </select>
+              </label>
+              <label class="filter">
+                Alergias
+                <select id="filter-dietary">
+                  <option value="todas">Todas</option>
+                  <option value="con">Con alergias</option>
+                  <option value="sin">Sin alergias</option>
+                </select>
+              </label>
+              <button class="cta ghost small-btn" type="button" id="invitee-select-all">
+                Seleccionar todos
+              </button>
+              <button class="cta ghost small-btn" type="button" id="invitee-clear">
+                Limpiar
+              </button>
+            </div>
+
+            <p class="muted small" id="invitee-count">
+              Mostrando {overview.rows.length} de {overview.rows.length} invitaciones
+            </p>
+
+            <div class="invitee-scroll">
+              <ul class="invitee-list" id="invitees-list">
+                {overview.rows.map((row) => {
+                  const searchText = [
+                    row.label,
+                    ...row.guests,
+                    ...row.attendees,
+                    row.dietaryNotes ?? "",
+                  ].join(" ");
+                  return (
+                    <li
+                      class={`invitee-item ${statusClass(row.attending)}`}
+                      data-invitee
+                      data-status={statusClass(row.attending)}
+                      data-seats={row.maxSeats}
+                      data-confirmed={row.attending === true ? row.attendees.length : 0}
+                      data-dietary={row.dietaryNotes ? "con" : "sin"}
+                      data-search={searchText}
+                    >
+                      <label class="invitee-select">
+                        <input
+                          type="checkbox"
+                          name="invitation"
+                          value={row.id}
+                          data-invitee-check
+                        />
+                        <span class="sr-only">Seleccionar {row.label}</span>
+                      </label>
+                      <div class="invitee-body">
+                        <div class="invitee-top">
+                          <strong class="invitee-label">{row.label}</strong>
+                          <span class="invitee-status">{statusLabel(row.attending)}</span>
+                        </div>
+                        <span class="invitee-meta">
+                          {row.maxSeats} {row.maxSeats === 1 ? "plaza" : "plazas"}
+                          {row.attending === true &&
+                            ` · ${row.attendees.length} ${row.attendees.length === 1 ? "confirmado" : "confirmados"}`}
+                        </span>
+                        {row.attending === true && row.attendees.length > 0 && (
+                          <span class="invitee-names">{row.attendees.join(", ")}</span>
+                        )}
+                        {row.dietaryNotes && (
+                          <span class="invitee-dietary">
+                            <strong>Alergias e intolerancias:</strong> {row.dietaryNotes}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p class="empty" id="invitee-empty" hidden>
+                Ningún invitado coincide con la búsqueda o los filtros.
+              </p>
+            </div>
+          </div>
+        </form>
       </>
     )}
   </section>
@@ -424,9 +463,45 @@ const statusClass = (attending: boolean | null) =>
     const clear = document.getElementById("invitee-clear");
     const count = document.getElementById("invitee-count");
     const empty = document.getElementById("invitee-empty");
+    const selectAll = document.getElementById("invitee-select-all");
+    const selectedCountEl = document.getElementById("invitee-selected-count");
+    const actionButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('button[form="invitee-select-form"]'),
+    );
+    const checkboxes = Array.from(
+      list.querySelectorAll<HTMLInputElement>("input[data-invitee-check]"),
+    );
+
+    const checkboxOf = (card: HTMLElement): HTMLInputElement | null =>
+      card.querySelector<HTMLInputElement>("input[data-invitee-check]");
+
+    const visibleCheckboxes = (): HTMLInputElement[] => {
+      const result: HTMLInputElement[] = [];
+      for (const card of cards) {
+        if (card.hidden) continue;
+        const box = checkboxOf(card);
+        if (box) result.push(box);
+      }
+      return result;
+    };
 
     const valueOf = (el: Element | null): string =>
       el instanceof HTMLSelectElement || el instanceof HTMLInputElement ? el.value : "";
+
+    // Selection drives the action buttons: nothing selected, nothing to send.
+    const updateSelection = () => {
+      let selected = 0;
+      for (const box of checkboxes) if (box.checked) selected += 1;
+      for (const button of actionButtons) button.disabled = selected === 0;
+      if (selectedCountEl) {
+        selectedCountEl.textContent = `${selected} seleccionada${selected === 1 ? "" : "s"}`;
+      }
+      const visible = visibleCheckboxes();
+      const allVisibleSelected = visible.length > 0 && visible.every((box) => box.checked);
+      if (selectAll) {
+        selectAll.textContent = allVisibleSelected ? "Deseleccionar todos" : "Seleccionar todos";
+      }
+    };
 
     const apply = () => {
       const filters: InviteeFilters = {
@@ -455,12 +530,25 @@ const statusClass = (attending: boolean | null) =>
         count.textContent = `Mostrando ${shown} de ${cards.length} invitaciones`;
       }
       if (empty) empty.hidden = shown > 0;
+      updateSelection();
     };
 
     input.addEventListener("input", apply);
     for (const select of [status, seats, confirmed, dietary]) {
       select?.addEventListener("change", apply);
     }
+    for (const box of checkboxes) box.addEventListener("change", updateSelection);
+
+    // Selects every invitee currently visible (respecting search and filters);
+    // toggles back when they are already all selected.
+    selectAll?.addEventListener("click", () => {
+      const visible = visibleCheckboxes();
+      if (visible.length === 0) return;
+      const targetState = !visible.every((box) => box.checked);
+      for (const box of visible) box.checked = targetState;
+      updateSelection();
+    });
+
     clear?.addEventListener("click", () => {
       input.value = DEFAULT_INVITEE_FILTERS.search;
       if (status instanceof HTMLSelectElement) status.value = DEFAULT_INVITEE_FILTERS.status;
@@ -514,18 +602,26 @@ const statusClass = (attending: boolean | null) =>
     display: grid;
     gap: 4px;
   }
+  .selection-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
   .mail-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
     align-items: center;
   }
-  .cta.disabled {
-    opacity: 0.45;
-    pointer-events: none;
+  .mail-actions .cta {
+    padding: 10px 20px;
   }
-  .mail-summary {
-    line-height: 1.55;
+  .mail-actions .cta:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
   }
   .confirm-box {
     display: grid;
@@ -540,15 +636,16 @@ const statusClass = (attending: boolean | null) =>
     gap: 10px;
     align-items: center;
   }
-  .confirm-actions form {
-    margin: 0;
-  }
   .confirm-actions .cta {
     padding: 10px 20px;
   }
 
   /* The invitee list is self-contained: it fills a bounded part of the
      viewport, the toolbar stays on top and only the list scrolls. */
+  #invitee-select-form {
+    margin: 0;
+    gap: 0;
+  }
   .invitee-box {
     display: grid;
     gap: 10px;
@@ -564,7 +661,7 @@ const statusClass = (attending: boolean | null) =>
     align-items: end;
   }
   .invitee-toolbar input[type="search"] {
-    flex: 1 1 220px;
+    flex: 1 1 200px;
     min-width: 0;
     font: inherit;
     font-size: 0.92rem;
@@ -596,7 +693,7 @@ const statusClass = (attending: boolean | null) =>
     padding: 8px 10px;
     min-height: 40px;
   }
-  .clear {
+  .small-btn {
     padding: 9px 18px;
     min-height: 40px;
   }
@@ -619,12 +716,32 @@ const statusClass = (attending: boolean | null) =>
   }
   .invitee-item {
     display: grid;
-    gap: 4px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
     min-width: 0;
     padding: 10px 12px;
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--bg);
+  }
+  .invitee-select {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    cursor: pointer;
+  }
+  .invitee-select input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--olive-text);
+    cursor: pointer;
+  }
+  .invitee-body {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
   }
   .invitee-top {
     display: flex;

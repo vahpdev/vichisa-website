@@ -35,6 +35,7 @@ export async function planInvitationMails(
   db: D1Database,
   kind: InvitationMailKind,
   now = Date.now(),
+  onlyIds?: readonly number[],
 ): Promise<InvitationMailPlan> {
   const { results: invitations } = await db
     .prepare(
@@ -78,8 +79,10 @@ export async function planInvitationMails(
     skippedAnswered: 0,
   };
   const cooldownCutoff = now - REMINDER_COOLDOWN_MS;
+  const selected = onlyIds ? new Set(onlyIds) : null;
 
   for (const invitation of invitations ?? []) {
+    if (selected && !selected.has(invitation.id)) continue;
     const attending = invitation.attending === null ? null : invitation.attending === 1;
     if (kind === "recordatorio" && attending !== null) {
       plan.skippedAnswered += 1;
@@ -127,8 +130,9 @@ export async function sendInvitationMails(
   kind: InvitationMailKind,
   isDev: boolean,
   now = Date.now(),
+  onlyIds?: readonly number[],
 ): Promise<InvitationMailResult> {
-  const plan = await planInvitationMails(env.DB, kind, now);
+  const plan = await planInvitationMails(env.DB, kind, now, onlyIds);
   const result: InvitationMailResult = {
     kind,
     sent: 0,

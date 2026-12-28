@@ -167,3 +167,22 @@ describe("sendInvitationMails", () => {
     expect(await mailLogCount()).toBe(1);
   });
 });
+
+describe("selected invitees only", () => {
+  it("plans and sends only for the given ids", async () => {
+    await seed(1, "A", { emails: ["a@example.com"] });
+    await seed(2, "B", { emails: ["b@example.com"] });
+    await seed(3, "C", { emails: ["c@example.com"] });
+
+    const plan = await planInvitationMails(env.DB, "invitacion", NOW, [2, 3, 999]);
+    expect(plan.eligible.map((t) => t.id)).toEqual([2, 3]);
+
+    const result = await sendInvitationMails(env, "invitacion", false, NOW, [2]);
+    expect(result).toMatchObject({ sent: 1, failed: 0 });
+    expect(sentEmails).toHaveLength(1);
+    expect(sentEmails[0]?.to).toEqual(["b@example.com"]);
+
+    const reminders = await planInvitationMails(env.DB, "recordatorio", NOW, [1]);
+    expect(reminders.eligible.map((t) => t.id)).toEqual([1]);
+  });
+});

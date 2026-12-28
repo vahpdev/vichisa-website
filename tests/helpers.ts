@@ -52,16 +52,24 @@ export function restoreFetch(): void {
 
 export function postForm(
   path: string,
-  data: Record<string, string>,
+  data: Record<string, string | string[]>,
   cookie?: string,
 ): Promise<Response> {
+  const body = new URLSearchParams();
+  for (const [key, value] of Object.entries(data)) {
+    if (Array.isArray(value)) {
+      for (const entry of value) body.append(key, entry);
+    } else {
+      body.append(key, value);
+    }
+  }
   return SELF.fetch(`http://localhost${path}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
       ...(cookie ? { Cookie: cookie } : {}),
     },
-    body: new URLSearchParams(data).toString(),
+    body: body.toString(),
     redirect: "manual",
   });
 }

@@ -139,7 +139,7 @@ async function seedInvitation(options: {
 }
 
 describe("/admin invitee list", () => {
-  it("renders the search bar, filter toolbar, bounded grid and card data", async () => {
+  it("renders search, filters, per-row checkboxes, select all and disabled action buttons", async () => {
     await seedInvitation({
       id: 1,
       label: "Familia Núñez",
@@ -164,76 +164,109 @@ describe("/admin invitee list", () => {
     const html = await response.text();
 
     expect(html).toContain('id="invitee-search"');
-    expect(html).toContain('aria-label="Buscar invitados"');
     expect(html).toContain('id="filter-status"');
     expect(html).toContain('id="filter-seats"');
     expect(html).toContain('id="filter-confirmed"');
     expect(html).toContain('id="filter-dietary"');
-    expect(html).toContain('id="invitee-clear"');
     expect(html).toContain("Mostrando 3 de 3 invitaciones");
 
-    expect(html).toContain('class="invitee-scroll"');
-    expect(html).toContain('id="invitees-list"');
     expect(html).toContain('class="invitee-list"');
-    expect(html).toContain('class="invitee-item ');
-    expect(html).toContain("data-invitee");
-    expect(html).toContain('data-status="si"');
-    expect(html).toContain('data-status="pendiente"');
-    expect(html).toContain('data-seats="4"');
-    expect(html).toContain('data-confirmed="2"');
-    expect(html).toContain('data-dietary="con"');
     expect(html).toContain("María Núñez");
-    expect(html).toContain("Pedro Núñez");
     expect(html).toContain("Frutos secos");
 
-    // Action buttons: two invitations with email can be invited; one pending
-    // invitation with email can be reminded (the no-email one cannot).
-    expect(html).toContain("Enviar invitaciones (2)");
-    expect(html).toContain("Enviar recordatorios (1)");
-    expect(html).toContain('href="/admin?accion=invitaciones"');
-    expect(html).toContain('href="/admin?accion=recordatorios"');
+    // One checkbox per row, inside the form the action buttons submit.
+    expect(html).toContain('id="invitee-select-form"');
+    const checkboxes = html.match(/type="checkbox" name="invitation" value="\d+"/g) ?? [];
+    expect(checkboxes).toHaveLength(3);
+    expect(html).toContain('value="1"');
+    expect(html).toContain("Seleccionar Familia Núñez");
+
+    // Select-all button and disabled action buttons (until something is chosen).
+    expect(html).toContain('id="invitee-select-all"');
+    expect(html).toContain("Seleccionar todos");
+    expect(html).toContain('value="preparar-invitaciones" disabled');
+    expect(html).toContain('value="preparar-recordatorios" disabled');
+    expect(html).toContain('form="invitee-select-form"');
   });
 
-  it("shows the confirmation step before sending invites", async () => {
+  it("shows the confirmation for only the selected invitees, sending nothing yet", async () => {
     await seedInvitation({ id: 1, label: "Pareja A", emails: ["a@example.com", "b@example.com"] });
-    await seedInvitation({ id: 2, label: "Sin Correo" });
+    await seedInvitation({ id: 2, label: "Otro", emails: ["otro@example.com"] });
+    await seedInvitation({ id: 3, label: "Sin Correo" });
 
     const cookie = await loginAs(ADMIN);
-    const html = await (await getPage("/admin?accion=invitaciones", cookie)).text();
+    const response = await postForm(
+      "/admin",
+      { action: "preparar-invitaciones", invitation: "1" },
+      cookie,
+    );
+    expect(response.status).toBe(200);
+    const html = await response.text();
 
     expect(html).toContain("Enviar invitaciones");
-    expect(html).toContain("Se enviarán");
     expect(html).toMatch(/1<\/strong>\s*invitación/);
     expect(html).toMatch(/2<\/strong>\s*direcciones de correo/);
-    expect(html).toContain('name="action" value="enviar-invitaciones"');
+    expect(html).toContain('type="hidden" name="invitation" value="1"');
+    expect(html).not.toContain('type="hidden" name="invitation" value="2"');
     expect(html).toContain("Confirmar envío");
     expect(html).toContain("Cancelar");
-    // The confirmation alone sends nothing.
     expect(sentEmails).toHaveLength(0);
+
+    // Selecting only an invitation without email explains why nothing will go.
+    const noEmail = await (
+      await postForm("/admin", { action: "preparar-invitaciones", invitation: "3" }, cookie)
+    ).text();
+    expect(noEmail).toContain("Ninguno de los invitados seleccionados");
+    expect(noEmail).not.toContain("Confirmar envío");
   });
 
-  it("sends invitations on POST, reports counts and skips them on a second POST", async () => {
-    await seedInvitation({ id: 1, label: "Pareja A", emails: ["a@example.com", "b@example.com"] });
-    await seedInvitation({ id: 2, label: "Sin Correo" });
+  it("refuses to send when nothing is selected", async () => {
+    await seedInvitation({ id: 1, label: "Pareja A", emails: ["a@example.com"] });
     const cookie = await loginAs(ADMIN);
 
-    const first = await postForm("/admin", { action: "enviar-invitaciones" }, cookie);
+    for (const action of ["preparar-invitaciones", "enviar-invitaciones", "enviar-recordatorios"]) {
+      const response = await postForm("/admin", { action }, cookie);
+      expect(response.status).toBe(303);
+      const target = new URL(response.headers.get("Location") ?? "", "http://localhost");
+      expect(target.searchParams.get("error")).toBe("seleccion");
+    }
+    expect(sentEmails).toHaveLength(0);
+
+    const html = await (await getPage("/admin?error=seleccion", cookie)).text();
+    expect(html).toContain("Selecciona al menos un invitado");
+  });
+
+  it("sends invitations only to the selected ids and skips them next time", async () => {
+    await seedInvitation({ id: 1, label: "Pareja A", emails: ["a@example.com", "b@example.com"] });
+    await seedInvitation({ id: 2, label: "Sin Correo" });
+    await seedInvitation({ id: 3, label: "Tercera", emails: ["tercera@example.com"] });
+    const cookie = await loginAs(ADMIN);
+
+    const first = await postForm(
+      "/admin",
+      { action: "enviar-invitaciones", invitation: "1" },
+      cookie,
+    );
     expect(first.status).toBe(303);
     const location = new URL(first.headers.get("Location") ?? "", "http://localhost");
     expect(location.pathname).toBe("/admin");
     expect(location.searchParams.get("envio")).toBe("invitacion");
     expect(location.searchParams.get("enviados")).toBe("1");
     expect(location.searchParams.get("fallidos")).toBe("0");
-    expect(location.searchParams.get("sincorreo")).toBe("1");
+    expect(location.searchParams.get("sincorreo")).toBe("0");
 
+    // Only invitation 1 was emailed, even though invitation 3 is also eligible.
     expect(sentEmails).toHaveLength(1);
     expect(sentEmails[0]?.to).toEqual(["a@example.com", "b@example.com"]);
 
     const notice = await (await getPage(`${location.pathname}${location.search}`, cookie)).text();
     expect(notice).toContain("Se ha enviado 1 invitación.");
-    expect(notice).toContain("1 sin correo");
 
-    const second = await postForm("/admin", { action: "enviar-invitaciones" }, cookie);
+    const second = await postForm(
+      "/admin",
+      { action: "enviar-invitaciones", invitation: "1" },
+      cookie,
+    );
     expect(second.status).toBe(303);
     const secondLocation = new URL(second.headers.get("Location") ?? "", "http://localhost");
     expect(secondLocation.searchParams.get("enviados")).toBe("0");
@@ -241,10 +274,11 @@ describe("/admin invitee list", () => {
     expect(sentEmails).toHaveLength(1);
   });
 
-  it("sends reminders only to pending invitations", async () => {
-    await seedInvitation({ id: 1, label: "Pendiente", emails: ["p@example.com"] });
+  it("sends reminders only to the selected pending invitations", async () => {
+    await seedInvitation({ id: 1, label: "Pendiente A", emails: ["pa@example.com"] });
+    await seedInvitation({ id: 2, label: "Pendiente B", emails: ["pb@example.com"] });
     await seedInvitation({
-      id: 2,
+      id: 3,
       label: "Confirmado",
       emails: ["si@example.com"],
       attending: true,
@@ -252,21 +286,38 @@ describe("/admin invitee list", () => {
     });
     const cookie = await loginAs(ADMIN);
 
-    const response = await postForm("/admin", { action: "enviar-recordatorios" }, cookie);
+    const response = await postForm(
+      "/admin",
+      { action: "enviar-recordatorios", invitation: ["2"] },
+      cookie,
+    );
     expect(response.status).toBe(303);
     const location = new URL(response.headers.get("Location") ?? "", "http://localhost");
     expect(location.searchParams.get("envio")).toBe("recordatorio");
     expect(location.searchParams.get("enviados")).toBe("1");
 
     expect(sentEmails).toHaveLength(1);
-    expect(sentEmails[0]?.to).toEqual(["p@example.com"]);
+    expect(sentEmails[0]?.to).toEqual(["pb@example.com"]);
     expect(sentEmails[0]?.subject).toContain("Recordatorio");
+
+    // Selecting ids that do not exist is a harmless no-op.
+    const bogus = await postForm(
+      "/admin",
+      { action: "enviar-invitaciones", invitation: ["9999", "abc", "-1"] },
+      cookie,
+    );
+    expect(bogus.status).toBe(303);
+    expect(sentEmails).toHaveLength(1);
   });
 
   it("does not let a guest send mail", async () => {
     await seedGuest();
     const cookie = await loginAs(GUEST);
-    const response = await postForm("/admin", { action: "enviar-invitaciones" }, cookie);
+    const response = await postForm(
+      "/admin",
+      { action: "enviar-invitaciones", invitation: "1" },
+      cookie,
+    );
     expect(response.status).toBe(403);
     expect(sentEmails).toHaveLength(0);
   });
