@@ -24,9 +24,9 @@ En `/admin`, la sección **Confirmaciones** os lo dice todo:
 
 - **Confirmaciones** y **Pendientes**: cuántos han respondido, cuántos sí y
   cuántos no.
-- Cada invitado aparece en una tarjeta con su estado (Sí / No / Pendiente), sus
-  plazas, los nombres de los que vienen y, si lo han escrito, sus **alergias e
-  intolerancias**.
+- Cada invitado aparece en una fila de la lista con su estado (Sí / No /
+  Pendiente), sus plazas, los nombres de los que vienen y, si lo han escrito, sus
+  **alergias e intolerancias**.
 - La lista vive en su propio recuadro con scroll: la página no se alarga aunque
   haya muchos invitados.
 - **Buscar**: escribid un nombre, apellido o alergia y la lista se filtra al
