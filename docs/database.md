@@ -11,19 +11,20 @@ through the `DB` binding (`env.DB`).
 
 ## Schema
 
-| Table                | Columns                                                                                                            | Notes                                                                                                                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `invitations`        | `id`, `label`, `max_seats`, `active`, `updated_at`, `source_key`                                                   | One row per group. `active = 0` means removed from the CSV. `source_key` is the stable CSV key (nullable, unique when set).                                                                |
-| `invitation_emails`  | `email` (PK), `invitation_id`                                                                                      | One email belongs to exactly one invitation.                                                                                                                                               |
-| `guests`             | `id`, `invitation_id`, `name`, `is_primary`                                                                        | Guest names derived from the CSV. At most one primary per invitation.                                                                                                                      |
-| `rsvps`              | `invitation_id` (PK), `attending`, `dietary_notes`, `drinks`, `song`, `message`, `updated_at`                      | The PK enforces **one RSVP per invitation**. No row = pending. `dietary_notes` stores optional allergy/intolerance information.                                                            |
-| `attendees`          | `id`, `invitation_id`, `name`, `allergies`, `intolerances`, `diet`                                                 | Who actually comes; replaced on every RSVP edit.                                                                                                                                           |
-| `auth_codes`         | `email` (PK), `code_hmac`, `expires_at`, `attempts`, `consumed_at`                                                 | One active code per email. Single use via `consumed_at`.                                                                                                                                   |
-| `login_throttle`     | `key` (PK), `window_start`, `count`                                                                                | `key` is `email:…` or `ip:…`.                                                                                                                                                              |
-| `sync_log`           | `id` (PK), `run_at`, `rows`, `invitations`, `errors`, `source`, `filename`, `content_hash`, `deactivated`, `actor` | One row per import run. `errors` is `NULL` or a JSON array. `content_hash` lets the next run skip an unchanged sheet. The five PP-12 columns are nullable so pre-import rows keep working. |
-| `sessions`           | `token_hash` (PK), `email`, `invitation_id`, `created_at`, `expires_at`, `revoked_at`                              | Opaque cookie token; only its SHA-256 hash is stored. Email sessions keep `invitation_id` NULL; invitation-link sessions have `email` NULL and `invitation_id` set.                        |
-| `invitation_tokens`  | `id`, `invitation_id`, `token_hash`, `created_at`, `revoked_at`                                                    | PP-16 revocable links for guests without email. Only the SHA-256 hash is stored.                                                                                                           |
-| `rsvp_notifications` | `invitation_id` (PK), `fingerprint`, `kind`, `sent_at`                                                             | PP-16 idempotency: the last answer emailed per invitation.                                                                                                                                 |
+| Table                 | Columns                                                                                                            | Notes                                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `invitations`         | `id`, `label`, `max_seats`, `active`, `updated_at`, `source_key`                                                   | One row per group. `active = 0` means removed from the CSV. `source_key` is the stable CSV key (nullable, unique when set).                                                                |
+| `invitation_emails`   | `email` (PK), `invitation_id`                                                                                      | One email belongs to exactly one invitation.                                                                                                                                               |
+| `guests`              | `id`, `invitation_id`, `name`, `is_primary`                                                                        | Guest names derived from the CSV. At most one primary per invitation.                                                                                                                      |
+| `rsvps`               | `invitation_id` (PK), `attending`, `dietary_notes`, `drinks`, `song`, `message`, `updated_at`                      | The PK enforces **one RSVP per invitation**. No row = pending. `dietary_notes` stores optional allergy/intolerance information.                                                            |
+| `attendees`           | `id`, `invitation_id`, `name`, `allergies`, `intolerances`, `diet`                                                 | Who actually comes; replaced on every RSVP edit.                                                                                                                                           |
+| `auth_codes`          | `email` (PK), `code_hmac`, `expires_at`, `attempts`, `consumed_at`                                                 | One active code per email. Single use via `consumed_at`.                                                                                                                                   |
+| `login_throttle`      | `key` (PK), `window_start`, `count`                                                                                | `key` is `email:…` or `ip:…`.                                                                                                                                                              |
+| `sync_log`            | `id` (PK), `run_at`, `rows`, `invitations`, `errors`, `source`, `filename`, `content_hash`, `deactivated`, `actor` | One row per import run. `errors` is `NULL` or a JSON array. `content_hash` lets the next run skip an unchanged sheet. The five PP-12 columns are nullable so pre-import rows keep working. |
+| `sessions`            | `token_hash` (PK), `email`, `invitation_id`, `created_at`, `expires_at`, `revoked_at`                              | Opaque cookie token; only its SHA-256 hash is stored. Email sessions keep `invitation_id` NULL; invitation-link sessions have `email` NULL and `invitation_id` set.                        |
+| `invitation_tokens`   | `id`, `invitation_id`, `token_hash`, `created_at`, `revoked_at`                                                    | PP-16 revocable links for guests without email. Only the SHA-256 hash is stored.                                                                                                           |
+| `rsvp_notifications`  | `invitation_id` (PK), `fingerprint`, `kind`, `sent_at`                                                             | PP-16 idempotency: the last answer emailed per invitation.                                                                                                                                 |
+| `invitation_mail_log` | `id` (PK), `invitation_id`, `kind`, `sent_at`                                                                      | Every invitation (`invitacion`) or reminder (`recordatorio`) sent from the panel. Drives the once-only invitation and the 24h reminder cooldown.                                           |
 
 Conventions:
 
@@ -176,6 +177,29 @@ the deadline in `src/config.ts` (`RSVP_DEADLINE`).
   exchanges a live token on an active invitation for a normal session cookie
   (`sessions.email` NULL, `sessions.invitation_id` set). Revoking a token also
   revokes the sessions it minted; email-login sessions are untouched.
+
+## Admin mail: invitations and reminders
+
+The panel (`GET /admin`) lists invitees in a height-bounded, searchable and
+filterable grid; search and filters are client-side (`src/lib/invitee-filter.ts`)
+and never touch the database.
+
+- **Enviar invitaciones** sends `invitationEmail` to every active invitation
+  that has at least one email and no `invitacion` row in
+  `invitation_mail_log`. A second click only reaches new invitations (or ones
+  whose send failed).
+- **Enviar recordatorios** sends `reminderEmail` only to invitations whose RSVP
+  is still pending (`attending IS NULL`), has an email, and has no
+  `recordatorio` row from the last 24 hours (`REMINDER_COOLDOWN_MS`).
+- Both are POSTs to `/admin` behind the same-origin guard, are refused once the
+  RSVP deadline has passed, and first show a confirmation page (`?accion=…`)
+  with the invitation and address counts.
+- Sends go through Resend's `/emails/batch` endpoint (100 emails per request).
+  Each log row is claimed before the request; a rejected batch deletes only
+  those rows, so the next attempt retries the failed invitations and never
+  duplicates the ones already accepted.
+- Invitations without an email are skipped (the page reports how many); those
+  guests use an invitation link (`/admin/enlaces`).
 
 ## Constraints to check by hand
 

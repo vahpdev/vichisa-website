@@ -171,3 +171,47 @@ export function rsvpCoupleEmail(content: RsvpEmailContent): EmailContent {
   ]);
   return { subject, html, text };
 }
+
+/** Invitation email sent from the admin panel (PP-48 follow-up). */
+export function invitationEmail(): EmailContent {
+  const subject = "Isabel y Vicente se casan · 9 de julio de 2027";
+  const text = [
+    "Hola:",
+    "",
+    "Isabel y Vicente se casan el viernes 9 de julio de 2027 en Vigo y nos encantaría contar con vosotros.",
+    "",
+    "Entrad en https://vichisa.com/login con vuestro correo para ver la invitación y confirmar vuestra asistencia antes del 15 de mayo de 2027.",
+    "",
+    "Si tenéis cualquier duda, escribidnos a boda@vichisa.com.",
+    "",
+    "Isabel y Vicente · 9 de julio de 2027 · Vigo",
+  ].join("\n");
+  const html = shell("Nos casamos", [
+    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">El viernes <strong>9 de julio de 2027</strong>, en <strong>Vigo</strong>. Nos encantaría contar con vosotros.</p>`,
+    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Entrad en <a href="https://vichisa.com/login" style="color:#6b801c;">vichisa.com/login</a> con vuestro correo para ver la invitación y confirmar vuestra asistencia antes del <strong>15 de mayo de 2027</strong>.</p>`,
+    `<p style="margin:0;font-size:14px;line-height:1.6;">¿Dudas? Escribidnos a <a href="mailto:boda@vichisa.com" style="color:#6b801c;">boda@vichisa.com</a>.</p>`,
+  ]);
+  return { subject, html, text };
+}
+
+/** Reminder for invitations that have not answered yet. */
+export function reminderEmail(): EmailContent {
+  const subject = "Recordatorio: confirmad vuestra asistencia · Isabel y Vicente";
+  const text = [
+    "Hola:",
+    "",
+    "Todavía no hemos recibido vuestra confirmación para la boda del viernes 9 de julio de 2027 en Vigo.",
+    "",
+    "Entrad en https://vichisa.com/login con vuestro correo y decidnos si podréis venir antes del 15 de mayo de 2027.",
+    "",
+    "Si ya nos habéis avisado por otra vía, ignorad este correo.",
+    "",
+    "Isabel y Vicente · 9 de julio de 2027 · Vigo",
+  ].join("\n");
+  const html = shell("Recordatorio", [
+    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Todavía no hemos recibido vuestra confirmación para la boda del viernes <strong>9 de julio de 2027</strong> en <strong>Vigo</strong>.</p>`,
+    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Entrad en <a href="https://vichisa.com/login" style="color:#6b801c;">vichisa.com/login</a> con vuestro correo y decidnos si podréis venir antes del <strong>15 de mayo de 2027</strong>.</p>`,
+    `<p style="margin:0;font-size:14px;line-height:1.6;">Si ya nos habéis avisado por otra vía, ignorad este correo.</p>`,
+  ]);
+  return { subject, html, text };
+}

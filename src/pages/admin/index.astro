@@ -1,11 +1,51 @@
 ---
 import MinimalLayout from "../../layouts/MinimalLayout.astro";
 import { getEnv } from "../../lib/env";
+import { isSameOriginRequest } from "../../lib/http";
+import {
+  planInvitationMails,
+  sendInvitationMails,
+  type InvitationMailKind,
+} from "../../lib/invitation-mail";
 import { listRsvpOverview, statusLabel } from "../../lib/panel";
+import { rsvpOpen } from "../../lib/rsvp";
 
 // The middleware only lets ADMIN_EMAILS reach this page; everyone else gets 403.
 const session = Astro.locals.session;
 const env = getEnv();
+const params = Astro.url.searchParams;
+
+const backToPanel = (values: Record<string, string>) => {
+  const target = new URL("/admin", Astro.url);
+  for (const [key, value] of Object.entries(values)) target.searchParams.set(key, value);
+  return Astro.redirect(`${target.pathname}${target.search}`, 303);
+};
+
+const POST_ACTIONS: Record<string, InvitationMailKind> = {
+  "enviar-invitaciones": "invitacion",
+  "enviar-recordatorios": "recordatorio",
+};
+
+if (Astro.request.method === "POST") {
+  if (!isSameOriginRequest(Astro.request)) return backToPanel({ error: "origen" });
+  const form = await Astro.request.formData();
+  const kind = POST_ACTIONS[String(form.get("action") ?? "")];
+  if (!kind) return backToPanel({ error: "accion" });
+  if (!rsvpOpen()) return backToPanel({ error: "plazo" });
+  try {
+    const result = await sendInvitationMails(env, kind, import.meta.env.DEV);
+    return backToPanel({
+      envio: kind,
+      enviados: String(result.sent),
+      fallidos: String(result.failed),
+      omitidos: String(result.skippedAlready),
+      sincorreo: String(result.skippedNoEmail),
+    });
+  } catch (error) {
+    console.error("[admin] mail send failed", error);
+    return backToPanel({ error: "envio" });
+  }
+}
 
 const overview = await listRsvpOverview(env.DB);
 
@@ -24,7 +64,7 @@ const lastSync = await env.DB.prepare(
      FROM sync_log ORDER BY id DESC LIMIT 1`,
 ).first<LastSync>();
 
-const outcome = Astro.url.searchParams.get("sync");
+const outcome = params.get("sync");
 const errorCount = lastSync?.errors ? (JSON.parse(lastSync.errors) as unknown[]).length : 0;
 const syncedAt = lastSync
   ? new Intl.DateTimeFormat("es-ES", {
@@ -32,6 +72,45 @@ const syncedAt = lastSync
       timeStyle: "short",
       timeZone: "Europe/Madrid",
     }).format(new Date(lastSync.run_at))
+  : null;
+
+const open = rsvpOpen();
+const [invitePlan, reminderPlan] = await Promise.all([
+  planInvitationMails(env.DB, "invitacion"),
+  planInvitationMails(env.DB, "recordatorio"),
+]);
+
+const requestedAction = params.get("accion");
+const confirmKind: InvitationMailKind | null =
+  requestedAction === "invitaciones"
+    ? "invitacion"
+    : requestedAction === "recordatorios"
+      ? "recordatorio"
+      : null;
+const confirmPlan =
+  confirmKind === "invitacion" ? invitePlan : confirmKind === "recordatorio" ? reminderPlan : null;
+const confirmAddresses = confirmPlan
+  ? confirmPlan.eligible.reduce((sum, target) => sum + target.emails.length, 0)
+  : 0;
+
+const numberParam = (key: string) => {
+  const value = Number.parseInt(params.get(key) ?? "", 10);
+  return Number.isFinite(value) && value >= 0 ? value : 0;
+};
+const mailOutcome = params.get("envio");
+const mailSent = numberParam("enviados");
+const mailFailed = numberParam("fallidos");
+const mailSkipped = numberParam("omitidos");
+const mailNoEmail = numberParam("sincorreo");
+
+const ERROR_MESSAGES: Record<string, string> = {
+  origen: "No se pudo completar la acción. Inténtalo de nuevo.",
+  accion: "No se pudo completar la acción. Inténtalo de nuevo.",
+  plazo: "El plazo para confirmar asistencia ha terminado.",
+  envio: "No se pudieron enviar los correos. Inténtalo de nuevo.",
+};
+const mailError = params.get("error")
+  ? (ERROR_MESSAGES[params.get("error") ?? ""] ?? ERROR_MESSAGES.origen)
   : null;
 
 const statusClass = (attending: boolean | null) =>
@@ -51,6 +130,44 @@ const statusClass = (attending: boolean | null) =>
     <p class="error">No se pudo sincronizar. Revisa la hoja e inténtalo de nuevo.</p>
   )}
 
+  {mailError && (
+    <p class="error" role="alert">
+      {mailError}
+    </p>
+  )}
+  {mailOutcome && (
+    <div class="notice mail-notice" role="status">
+      <p>
+        {mailOutcome === "invitacion"
+          ? mailSent === 1
+            ? "Se ha enviado 1 invitación."
+            : `Se han enviado ${mailSent} invitaciones.`
+          : mailSent === 1
+            ? "Se ha enviado 1 recordatorio."
+            : `Se han enviado ${mailSent} recordatorios.`}
+      </p>
+      {mailFailed > 0 && (
+        <p class="error">
+          {mailFailed === 1
+            ? "1 no se pudo enviar. Vuelve a intentarlo."
+            : `${mailFailed} no se pudieron enviar. Vuelve a intentarlo.`}
+        </p>
+      )}
+      {mailSkipped > 0 && (
+        <p class="muted small">
+          {mailOutcome === "invitacion"
+            ? `${mailSkipped} ya estaban enviadas.`
+            : `${mailSkipped} ya se habían recordado en las últimas 24 horas.`}
+        </p>
+      )}
+      {mailNoEmail > 0 && (
+        <p class="muted small">
+          {mailNoEmail} sin correo; para esos invitados usa un enlace de invitación.
+        </p>
+      )}
+    </div>
+  )}
+
   <nav class="admin-nav" aria-label="Gestión">
     <a class="cta ghost" href="/admin/rsvp">
       Responder por un invitado
@@ -59,6 +176,56 @@ const statusClass = (attending: boolean | null) =>
       Enlaces de invitación
     </a>
   </nav>
+
+  {confirmKind && confirmPlan && (
+    <section class="confirm-box" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">
+        {confirmKind === "invitacion" ? "Enviar invitaciones" : "Enviar recordatorios"}
+      </h2>
+      {!open ? (
+        <p class="error">El plazo para confirmar asistencia ha terminado.</p>
+      ) : confirmPlan.eligible.length === 0 ? (
+        <p class="muted small">
+          {confirmKind === "invitacion"
+            ? "No hay invitaciones pendientes de enviar."
+            : "No hay recordatorios pendientes de enviar."}
+        </p>
+      ) : (
+        <>
+          <p>
+            Se enviarán <strong>{confirmPlan.eligible.length}</strong>{" "}
+            {confirmKind === "invitacion"
+              ? confirmPlan.eligible.length === 1
+                ? "invitación"
+                : "invitaciones"
+              : confirmPlan.eligible.length === 1
+                ? "recordatorio"
+                : "recordatorios"}{" "}
+            a <strong>{confirmAddresses}</strong>{" "}
+            {confirmAddresses === 1 ? "dirección de correo" : "direcciones de correo"}.
+          </p>
+          <p class="muted small">El envío es inmediato y no se puede deshacer.</p>
+          <div class="confirm-actions">
+            <form method="post">
+              <input
+                type="hidden"
+                name="action"
+                value={
+                  confirmKind === "invitacion" ? "enviar-invitaciones" : "enviar-recordatorios"
+                }
+              />
+              <button class="cta" type="submit">
+                Confirmar envío
+              </button>
+            </form>
+            <a class="cta ghost" href="/admin">
+              Cancelar
+            </a>
+          </div>
+        </>
+      )}
+    </section>
+  )}
 
   <section class="panel">
     <div class="panel-head">
@@ -77,24 +244,136 @@ const statusClass = (attending: boolean | null) =>
           {overview.totalInvitations} invitaciones han respondido ({overview.attending} sí ·{" "}
           {overview.declined} no · {overview.pending} pendientes)
         </p>
-        <ul class="rsvp-list">
-          {overview.rows.map((row) => (
-            <li class={`rsvp-row ${statusClass(row.attending)}`}>
-              <div class="rsvp-main">
-                <strong>{row.label}</strong>
-                {row.attending === true && row.attendees.length > 0 && (
-                  <span class="rsvp-names">{row.attendees.join(", ")}</span>
-                )}
-                {row.dietaryNotes && (
-                  <span class="rsvp-dietary">
-                    <strong>Alergias e intolerancias:</strong> {row.dietaryNotes}
-                  </span>
-                )}
-              </div>
-              <span class="rsvp-status">{statusLabel(row.attending)}</span>
-            </li>
-          ))}
-        </ul>
+
+        <div class="mail-actions">
+          {open && invitePlan.eligible.length > 0 ? (
+            <a class="cta ghost" href="/admin?accion=invitaciones">
+              Enviar invitaciones ({invitePlan.eligible.length})
+            </a>
+          ) : (
+            <span class="cta ghost disabled" aria-disabled="true">
+              Enviar invitaciones
+            </span>
+          )}
+          {open && reminderPlan.eligible.length > 0 ? (
+            <a class="cta ghost" href="/admin?accion=recordatorios">
+              Enviar recordatorios ({reminderPlan.eligible.length})
+            </a>
+          ) : (
+            <span class="cta ghost disabled" aria-disabled="true">
+              Enviar recordatorios
+            </span>
+          )}
+        </div>
+        <p class="muted small mail-summary">
+          Invitaciones: {invitePlan.eligible.length} por enviar · {invitePlan.skippedAlready} ya
+          enviadas · {invitePlan.skippedNoEmail} sin correo.
+          <br />
+          Recordatorios: {reminderPlan.eligible.length} pendientes con correo ·{" "}
+          {reminderPlan.skippedNoEmail} pendientes sin correo · {reminderPlan.skippedAlready}{" "}
+          recordados en las últimas 24 h.
+        </p>
+
+        <div class="invitee-box">
+          <div class="invitee-toolbar">
+            <input
+              type="search"
+              id="invitee-search"
+              placeholder="Buscar invitado, nombre o alergia…"
+              aria-label="Buscar invitados"
+              autocomplete="off"
+            />
+            <label class="filter">
+              Estado
+              <select id="filter-status">
+                <option value="todos">Todos</option>
+                <option value="si">Sí</option>
+                <option value="no">No</option>
+                <option value="pendiente">Pendiente</option>
+              </select>
+            </label>
+            <label class="filter">
+              Plazas
+              <select id="filter-seats">
+                <option value="todas">Todas</option>
+                <option value="1">1 plaza</option>
+                <option value="2">2 plazas</option>
+                <option value="3">3 plazas</option>
+                <option value="4+">4 o más</option>
+              </select>
+            </label>
+            <label class="filter">
+              Confirmados
+              <select id="filter-confirmed">
+                <option value="cualquiera">Cualquiera</option>
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3+">3 o más</option>
+              </select>
+            </label>
+            <label class="filter">
+              Alergias
+              <select id="filter-dietary">
+                <option value="todas">Todas</option>
+                <option value="con">Con alergias</option>
+                <option value="sin">Sin alergias</option>
+              </select>
+            </label>
+            <button class="cta ghost clear" type="button" id="invitee-clear">
+              Limpiar
+            </button>
+          </div>
+
+          <p class="muted small" id="invitee-count" role="status" aria-live="polite">
+            Mostrando {overview.rows.length} de {overview.rows.length} invitaciones
+          </p>
+
+          <div class="invitee-scroll">
+            <ul class="invitee-grid" id="invitees-list">
+              {overview.rows.map((row) => {
+                const searchText = [
+                  row.label,
+                  ...row.guests,
+                  ...row.attendees,
+                  row.dietaryNotes ?? "",
+                ].join(" ");
+                return (
+                  <li
+                    class={`invitee-card ${statusClass(row.attending)}`}
+                    data-invitee
+                    data-status={statusClass(row.attending)}
+                    data-seats={row.maxSeats}
+                    data-confirmed={row.attending === true ? row.attendees.length : 0}
+                    data-dietary={row.dietaryNotes ? "con" : "sin"}
+                    data-search={searchText}
+                  >
+                    <div class="invitee-top">
+                      <strong class="invitee-label">{row.label}</strong>
+                      <span class="invitee-status">{statusLabel(row.attending)}</span>
+                    </div>
+                    <span class="invitee-meta">
+                      {row.maxSeats} {row.maxSeats === 1 ? "plaza" : "plazas"}
+                      {row.attending === true &&
+                        ` · ${row.attendees.length} ${row.attendees.length === 1 ? "confirmado" : "confirmados"}`}
+                    </span>
+                    {row.attending === true && row.attendees.length > 0 && (
+                      <span class="invitee-names">{row.attendees.join(", ")}</span>
+                    )}
+                    {row.dietaryNotes && (
+                      <span class="invitee-dietary">
+                        <strong>Alergias e intolerancias:</strong> {row.dietaryNotes}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <p class="empty" id="invitee-empty" hidden>
+              Ningún invitado coincide con la búsqueda o los filtros.
+            </p>
+          </div>
+        </div>
       </>
     )}
   </section>
@@ -125,6 +404,77 @@ const statusClass = (attending: boolean | null) =>
   </form>
 </MinimalLayout>
 
+<script>
+  import {
+    DEFAULT_INVITEE_FILTERS,
+    matchesInviteeFilters,
+    type InviteeFilters,
+  } from "../../lib/invitee-filter";
+
+  const searchField = document.getElementById("invitee-search");
+  const list = document.getElementById("invitees-list");
+
+  if (searchField instanceof HTMLInputElement && list instanceof HTMLElement) {
+    const input = searchField;
+    const cards = Array.from(list.querySelectorAll<HTMLElement>("[data-invitee]"));
+    const status = document.getElementById("filter-status");
+    const seats = document.getElementById("filter-seats");
+    const confirmed = document.getElementById("filter-confirmed");
+    const dietary = document.getElementById("filter-dietary");
+    const clear = document.getElementById("invitee-clear");
+    const count = document.getElementById("invitee-count");
+    const empty = document.getElementById("invitee-empty");
+
+    const valueOf = (el: Element | null): string =>
+      el instanceof HTMLSelectElement || el instanceof HTMLInputElement ? el.value : "";
+
+    const apply = () => {
+      const filters: InviteeFilters = {
+        search: input.value,
+        status: valueOf(status) as InviteeFilters["status"],
+        seats: valueOf(seats) as InviteeFilters["seats"],
+        confirmed: valueOf(confirmed) as InviteeFilters["confirmed"],
+        dietary: valueOf(dietary) as InviteeFilters["dietary"],
+      };
+      let shown = 0;
+      for (const card of cards) {
+        const match = matchesInviteeFilters(
+          {
+            search: card.dataset.search ?? "",
+            status: (card.dataset.status ?? "pendiente") as "si" | "no" | "pendiente",
+            seats: Number(card.dataset.seats ?? "0"),
+            confirmed: Number(card.dataset.confirmed ?? "0"),
+            dietary: card.dataset.dietary === "con",
+          },
+          filters,
+        );
+        card.hidden = !match;
+        if (match) shown += 1;
+      }
+      if (count) {
+        count.textContent = `Mostrando ${shown} de ${cards.length} invitaciones`;
+      }
+      if (empty) empty.hidden = shown > 0;
+    };
+
+    input.addEventListener("input", apply);
+    for (const select of [status, seats, confirmed, dietary]) {
+      select?.addEventListener("change", apply);
+    }
+    clear?.addEventListener("click", () => {
+      input.value = DEFAULT_INVITEE_FILTERS.search;
+      if (status instanceof HTMLSelectElement) status.value = DEFAULT_INVITEE_FILTERS.status;
+      if (seats instanceof HTMLSelectElement) seats.value = DEFAULT_INVITEE_FILTERS.seats;
+      if (confirmed instanceof HTMLSelectElement) {
+        confirmed.value = DEFAULT_INVITEE_FILTERS.confirmed;
+      }
+      if (dietary instanceof HTMLSelectElement) dietary.value = DEFAULT_INVITEE_FILTERS.dietary;
+      apply();
+      input.focus();
+    });
+  }
+</script>
+
 <style>
   .admin-nav {
     display: flex;
@@ -137,7 +487,8 @@ const statusClass = (attending: boolean | null) =>
     gap: 12px;
   }
   .panel h2,
-  .sync h2 {
+  .sync h2,
+  .confirm-box h2 {
     font-family: var(--f-display);
     font-size: 1.3rem;
     margin: 0;
@@ -159,50 +510,170 @@ const statusClass = (attending: boolean | null) =>
     border-left: 2px solid var(--olive-text);
     padding-left: 12px;
   }
-  .rsvp-list {
+  .mail-notice {
+    display: grid;
+    gap: 4px;
+  }
+  .mail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .cta.disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .mail-summary {
+    line-height: 1.55;
+  }
+  .confirm-box {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--olive-text);
+    border-radius: 12px;
+  }
+  .confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .confirm-actions form {
+    margin: 0;
+  }
+  .confirm-actions .cta {
+    padding: 10px 20px;
+  }
+
+  /* The invitee list is self-contained: it fills the viewport height, the
+     toolbar stays on top and only the grid scrolls. */
+  .invitee-box {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .invitee-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: end;
+  }
+  .invitee-toolbar input[type="search"] {
+    flex: 1 1 220px;
+    min-width: 0;
+    font: inherit;
+    font-size: 0.92rem;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    min-height: 40px;
+  }
+  .invitee-toolbar input[type="search"]::placeholder {
+    color: var(--muted);
+    opacity: 0.8;
+  }
+  .filter {
+    display: grid;
+    gap: 3px;
+    font-size: 0.76rem;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .filter select {
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    min-height: 40px;
+  }
+  .clear {
+    padding: 9px 18px;
+    min-height: 40px;
+  }
+  #invitee-count {
+    margin: 0;
+  }
+  .invitee-scroll {
+    height: clamp(260px, 55dvh, 560px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+  }
+  .invitee-grid {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 8px;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    align-content: start;
   }
-  .rsvp-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
+  .invitee-card {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+    min-width: 0;
     padding: 10px 12px;
     border: 1px solid var(--line);
     border-radius: 10px;
+    background: var(--bg);
   }
-  .rsvp-main {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
+  .invitee-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
   }
-  .rsvp-names,
-  .rsvp-dietary {
-    font-size: 0.88rem;
-    color: var(--muted-ink, #6b7256);
+  .invitee-label {
+    overflow-wrap: anywhere;
   }
-  .rsvp-dietary {
+  .invitee-status {
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 2px 8px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+  }
+  .invitee-card.si .invitee-status {
+    color: var(--olive-text);
+  }
+  .invitee-card.no .invitee-status {
+    color: var(--err);
+  }
+  .invitee-card.pendiente .invitee-status {
+    color: var(--muted);
+  }
+  .invitee-meta {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .invitee-names,
+  .invitee-dietary {
+    font-size: 0.86rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .invitee-dietary {
     margin-top: 4px;
     white-space: pre-wrap;
   }
-  .rsvp-status {
-    flex-shrink: 0;
-    font-size: 0.78rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    font-weight: 500;
-  }
-  .rsvp-row.si .rsvp-status {
-    color: var(--olive-text);
-  }
-  .rsvp-row.no .rsvp-status {
-    color: var(--err);
-  }
-  .rsvp-row.pendiente .rsvp-status {
-    color: #8a8f76;
+  .empty {
+    padding: 24px 8px;
+    margin: 0;
+    text-align: center;
+    color: var(--muted);
   }
 </style>

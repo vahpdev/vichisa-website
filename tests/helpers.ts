@@ -30,7 +30,16 @@ export function mockOutbound(sentEmails: SentEmail[]): void {
       return Response.json({ success: true });
     }
     if (hostname === "api.resend.com") {
-      sentEmails.push((await request.json()) as SentEmail);
+      const payload = (await request.json()) as SentEmail | SentEmail[];
+      if (new URL(request.url).pathname.endsWith("/batch")) {
+        const batch = Array.isArray(payload) ? payload : [];
+        const start = sentEmails.length;
+        sentEmails.push(...batch);
+        return Response.json({
+          data: batch.map((_, index) => ({ id: `email_${start + index + 1}` })),
+        });
+      }
+      sentEmails.push(payload as SentEmail);
       return Response.json({ id: `email_${sentEmails.length}` });
     }
     return realFetch(input, init);
