@@ -13,6 +13,8 @@ export interface RsvpOverviewRow {
   attending: boolean | null;
   attendees: string[];
   dietaryNotes: string | null;
+  /** Names imported from the guest sheet (for search, not shown as confirmed). */
+  guests: string[];
 }
 
 export interface RsvpOverview {
@@ -56,6 +58,17 @@ export async function listRsvpOverview(db: D1Database): Promise<RsvpOverview> {
     attendeesByInvitation.set(row.invitation_id, list);
   }
 
+  const { results: guestRows } = await db
+    .prepare("SELECT invitation_id, name FROM guests ORDER BY is_primary DESC, id")
+    .bind()
+    .all<{ invitation_id: number; name: string }>();
+  const guestsByInvitation = new Map<number, string[]>();
+  for (const row of guestRows ?? []) {
+    const list = guestsByInvitation.get(row.invitation_id) ?? [];
+    list.push(row.name);
+    guestsByInvitation.set(row.invitation_id, list);
+  }
+
   const rows: RsvpOverviewRow[] = (invitations ?? []).map((inv) => ({
     id: inv.id,
     label: inv.label,
@@ -63,6 +76,7 @@ export async function listRsvpOverview(db: D1Database): Promise<RsvpOverview> {
     attending: inv.attending === null ? null : inv.attending === 1,
     attendees: attendeesByInvitation.get(inv.id) ?? [],
     dietaryNotes: inv.dietaryNotes,
+    guests: guestsByInvitation.get(inv.id) ?? [],
   }));
 
   // Pending first (they need a nudge), then sí, then no; alphabetical in each.

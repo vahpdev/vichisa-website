@@ -24,13 +24,34 @@ En `/admin`, la sección **Confirmaciones** os lo dice todo:
 
 - **Confirmaciones** y **Pendientes**: cuántos han respondido, cuántos sí y
   cuántos no.
-- Cada invitado aparece con su estado (Sí / No / Pendiente), los nombres de los
-  que vienen y, si lo han escrito, sus **alergias e intolerancias**.
+- Cada invitado aparece en una tarjeta con su estado (Sí / No / Pendiente), sus
+  plazas, los nombres de los que vienen y, si lo han escrito, sus **alergias e
+  intolerancias**.
+- La lista vive en su propio recuadro con scroll: la página no se alarga aunque
+  haya muchos invitados.
+- **Buscar**: escribid un nombre, apellido o alergia y la lista se filtra al
+  momento (sin tildes también funciona).
+- **Filtros**: por estado (Sí / No / Pendiente), plazas, confirmados y
+  alergias. **Limpiar** lo quita todo.
 - **Descargar CSV** os baja la lista completa en una hoja de cálculo, con la
   columna de alergias incluida. Es lo que os lleváis al catering.
 
 Los pendientes (quien aún no ha contestado) son los que necesitan un recordatorio.
-Podéis escribirles vosotros mismos, o pedirles que entren con su correo.
+
+### Enviar invitaciones y recordatorios
+
+En la misma sección tenéis dos botones:
+
+- **Enviar invitaciones**: manda un correo a las invitaciones activas que
+  tienen correo y que aún no la han recibido. Si volvéis a pulsarlo, solo se
+  envía a las invitaciones nuevas (o a las que fallaron el intento anterior).
+- **Enviar recordatorios**: manda un recordatorio solo a las invitaciones que
+  todavía no han contestado y tienen correo.
+
+Los dos piden confirmación antes de enviar: veréis cuántas invitaciones y a
+cuántas direcciones se mandarán. Un invitado sin correo no recibe nada: para
+esos usad **Enlaces de invitación** (punto 7). Los recordatorios no se repiten
+a la misma invitación hasta pasadas 24 horas.
 
 ## 3. Añadir un invitado
 
