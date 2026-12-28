@@ -330,7 +330,7 @@ const statusClass = (attending: boolean | null) =>
           </p>
 
           <div class="invitee-scroll">
-            <ul class="invitee-grid" id="invitees-list">
+            <ul class="invitee-list" id="invitees-list">
               {overview.rows.map((row) => {
                 const searchText = [
                   row.label,
@@ -340,7 +340,7 @@ const statusClass = (attending: boolean | null) =>
                 ].join(" ");
                 return (
                   <li
-                    class={`invitee-card ${statusClass(row.attending)}`}
+                    class={`invitee-item ${statusClass(row.attending)}`}
                     data-invitee
                     data-status={statusClass(row.attending)}
                     data-seats={row.maxSeats}
@@ -547,8 +547,8 @@ const statusClass = (attending: boolean | null) =>
     padding: 10px 20px;
   }
 
-  /* The invitee list is self-contained: it fills the viewport height, the
-     toolbar stays on top and only the grid scrolls. */
+  /* The invitee list is self-contained: it fills a bounded part of the
+     viewport, the toolbar stays on top and only the list scrolls. */
   .invitee-box {
     display: grid;
     gap: 10px;
@@ -609,19 +609,17 @@ const statusClass = (attending: boolean | null) =>
     overscroll-behavior: contain;
     padding-right: 4px;
   }
-  .invitee-grid {
+  .invitee-list {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    gap: 10px;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    align-content: start;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
-  .invitee-card {
+  .invitee-item {
     display: grid;
     gap: 4px;
-    align-content: start;
     min-width: 0;
     padding: 10px 12px;
     border: 1px solid var(--line);
@@ -647,13 +645,13 @@ const statusClass = (attending: boolean | null) =>
     border: 1px solid currentColor;
     border-radius: 999px;
   }
-  .invitee-card.si .invitee-status {
+  .invitee-item.si .invitee-status {
     color: var(--olive-text);
   }
-  .invitee-card.no .invitee-status {
+  .invitee-item.no .invitee-status {
     color: var(--err);
   }
-  .invitee-card.pendiente .invitee-status {
+  .invitee-item.pendiente .invitee-status {
     color: var(--muted);
   }
   .invitee-meta {

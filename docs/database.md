@@ -181,7 +181,7 @@ the deadline in `src/config.ts` (`RSVP_DEADLINE`).
 ## Admin mail: invitations and reminders
 
 The panel (`GET /admin`) lists invitees in a height-bounded, searchable and
-filterable grid; search and filters are client-side (`src/lib/invitee-filter.ts`)
+filterable list; search and filters are client-side (`src/lib/invitee-filter.ts`)
 and never touch the database.
 
 - **Enviar invitaciones** sends `invitationEmail` to every active invitation

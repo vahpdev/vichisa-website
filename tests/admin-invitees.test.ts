@@ -174,7 +174,8 @@ describe("/admin invitee list", () => {
 
     expect(html).toContain('class="invitee-scroll"');
     expect(html).toContain('id="invitees-list"');
-    expect(html).toContain('class="invitee-grid"');
+    expect(html).toContain('class="invitee-list"');
+    expect(html).toContain('class="invitee-item ');
     expect(html).toContain("data-invitee");
     expect(html).toContain('data-status="si"');
     expect(html).toContain('data-status="pendiente"');
