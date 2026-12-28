@@ -184,16 +184,24 @@ The panel (`GET /admin`) lists invitees in a height-bounded, searchable and
 filterable list; search and filters are client-side (`src/lib/invitee-filter.ts`)
 and never touch the database.
 
-- **Enviar invitaciones** sends `invitationEmail` to every active invitation
-  that has at least one email and no `invitacion` row in
-  `invitation_mail_log`. A second click only reaches new invitations (or ones
-  whose send failed).
-- **Enviar recordatorios** sends `reminderEmail` only to invitations whose RSVP
-  is still pending (`attending IS NULL`), has an email, and has no
-  `recordatorio` row from the last 24 hours (`REMINDER_COOLDOWN_MS`).
-- Both are POSTs to `/admin` behind the same-origin guard, are refused once the
-  RSVP deadline has passed, and first show a confirmation page (`?accion=…`)
-  with the invitation and address counts.
+Every row has a checkbox and a **Seleccionar todos** toggle (which selects the
+rows currently visible under the search and filters). The action buttons are
+disabled until at least one invitation is selected, and the server also
+refuses an empty selection.
+
+- **Enviar invitaciones** sends `invitationEmail` to the selected, active
+  invitations that have at least one email and no `invitacion` row in
+  `invitation_mail_log`. A second attempt only reaches unsent (or failed)
+  selections.
+- **Enviar recordatorios** sends `reminderEmail` only to the selected
+  invitations whose RSVP is still pending (`attending IS NULL`), have an
+  email, and have no `recordatorio` row from the last 24 hours
+  (`REMINDER_COOLDOWN_MS`).
+- Both buttons POST `invitation` ids to `/admin` behind the same-origin guard
+  (`preparar-*` actions render the confirmation and `enviar-*` perform the
+  send), are refused with an empty selection or once the RSVP deadline has
+  passed, and confirm with the invitation and address counts of that
+  selection.
 - Sends go through Resend's `/emails/batch` endpoint (100 emails per request).
   Each log row is claimed before the request; a rejected batch deletes only
   those rows, so the next attempt retries the failed invitations and never

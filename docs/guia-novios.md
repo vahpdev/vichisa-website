@@ -24,9 +24,9 @@ En `/admin`, la sección **Confirmaciones** os lo dice todo:
 
 - **Confirmaciones** y **Pendientes**: cuántos han respondido, cuántos sí y
   cuántos no.
-- Cada invitado aparece en una fila de la lista con su estado (Sí / No /
-  Pendiente), sus plazas, los nombres de los que vienen y, si lo han escrito, sus
-  **alergias e intolerancias**.
+- Cada invitado aparece en una fila de la lista con una **casilla para
+  seleccionarlo**, su estado (Sí / No / Pendiente), sus plazas, los nombres de
+  los que vienen y, si lo han escrito, sus **alergias e intolerancias**.
 - La lista vive en su propio recuadro con scroll: la página no se alarga aunque
   haya muchos invitados.
 - **Buscar**: escribid un nombre, apellido o alergia y la lista se filtra al
@@ -40,16 +40,21 @@ Los pendientes (quien aún no ha contestado) son los que necesitan un recordator
 
 ### Enviar invitaciones y recordatorios
 
-En la misma sección tenéis dos botones:
+Los botones de envío solo funcionan **cuando habéis seleccionado invitados**.
+Marcad las casillas de las filas que queráis o usad **Seleccionar todos**: este
+marca todos los invitados que se ven ahora en la lista (teniendo en cuenta la
+búsqueda y los filtros), y vuelve a pulsarlo para desmarcarlos.
 
-- **Enviar invitaciones**: manda un correo a las invitaciones activas que
-  tienen correo y que aún no la han recibido. Si volvéis a pulsarlo, solo se
-  envía a las invitaciones nuevas (o a las que fallaron el intento anterior).
-- **Enviar recordatorios**: manda un recordatorio solo a las invitaciones que
+Con algo seleccionado se encienden los dos botones:
+
+- **Enviar invitaciones**: manda un correo a los invitados seleccionados que
+  tienen correo y que aún no la han recibido.
+- **Enviar recordatorios**: manda un recordatorio a los seleccionados que
   todavía no han contestado y tienen correo.
 
 Los dos piden confirmación antes de enviar: veréis cuántas invitaciones y a
-cuántas direcciones se mandarán. Un invitado sin correo no recibe nada: para
+cuántas direcciones se mandarán, solo de vuestra selección. Para deseleccionar
+a mano, desmarcad la casilla de cada fila. Un invitado sin correo no recibe nada: para
 esos usad **Enlaces de invitación** (punto 7). Los recordatorios no se repiten
 a la misma invitación hasta pasadas 24 horas.
 
