@@ -56,7 +56,6 @@ describe("final content batch", () => {
     const cookie = await seedGuest();
     const html = await (await getPage("/viaje", cookie)).text();
 
-    expect(html).toContain("Conseguimos descuentos en dos hoteles cerca de la boda");
     expect(html).toContain("Attica21 Vigo");
     expect(html).toContain("info.vigo@attica21hotels.com");
     expect(html).toContain("986 46 21 21");
@@ -99,7 +98,7 @@ describe("final content batch", () => {
     const cookie = await seedGuest();
     const html = await (await getPage("/boda", cookie)).text();
 
-    expect(html).toContain("va andando en 3 minutos");
+    expect(html).toContain("va caminando en 3 minutos");
     expect(html).toContain("3:30");
     expect(html).toContain("La fiesta termina a las 3:30 am");
     expect(html).toContain("¿Vienes en carro?");

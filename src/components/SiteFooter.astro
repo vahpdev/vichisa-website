@@ -1,5 +1,5 @@
 ---
-import { CONTACT_EMAIL, HASHTAG, PHONE_ISABEL, PHONE_VICENTE, telUri } from "../config";
+import { HASHTAG } from "../config";
 
 const session = Astro.locals.session;
 ---
@@ -9,30 +9,6 @@ const session = Astro.locals.session;
   <p class="hashtag">
     <b>{HASHTAG}</b>
   </p>
-  <div class="contact">
-    <div>
-      <small>Correo de la boda</small>
-      <span>
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-      </span>
-    </div>
-    <div>
-      <small>Isabel</small>
-      <span>
-        <a class="num" href={telUri(PHONE_ISABEL)}>
-          {PHONE_ISABEL}
-        </a>
-      </span>
-    </div>
-    <div>
-      <small>Vicente</small>
-      <span>
-        <a class="num" href={telUri(PHONE_VICENTE)}>
-          {PHONE_VICENTE}
-        </a>
-      </span>
-    </div>
-  </div>
   <p>ISABEL Y VICENTE · 09 · 07 · 2027 · VIGO</p>
   {session && (
     <form class="session" method="post" action="/api/auth/logout">

@@ -4,7 +4,7 @@ import BackToTop from "./BackToTop.astro";
 import Countdown from "./Countdown.astro";
 import Palette from "./Palette.astro";
 import Reveal from "./Reveal.astro";
-import { CONTACT_EMAIL, HASHTAG, PHONE_ISABEL, PHONE_VICENTE, telUri, ZELLE } from "../config";
+import { CONTACT_EMAIL, telUri, ZELLE } from "../config";
 
 /**
  * The single scrolling page.
@@ -65,8 +65,6 @@ const {
   outcome,
   errorMessage,
 } = rsvp;
-
-const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
 ---
 
 <BaseLayout
@@ -110,14 +108,6 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
     </div>
   </section>
 
-  <div class="cinta" aria-hidden="true">
-    <div>
-      {[...MARQUEE, ...MARQUEE].map((item) => (
-        <span>{item}</span>
-      ))}
-    </div>
-  </div>
-
   <!-- ================= La boda ================= -->
   <section class="page" id="boda" data-palette="boda">
     <header class="head">
@@ -129,7 +119,7 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
 
     <p class="lead">
       La iglesia y el pazo están en la misma avenida de Alcabre, frente a la ría. De uno a otro se
-      va andando en 3 minutos.
+      va caminando en 3 minutos.
     </p>
 
     <div class="venues">
@@ -260,7 +250,7 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
     <p class="lead">
       Confirma antes del <strong>15 de mayo de 2027</strong>. Tu invitación (
       <strong>{label}</strong>) incluye <strong>{maxSeats}</strong>{" "}
-      {maxSeats === 1 ? "plaza" : "plazas"}; puedes cambiar tu respuesta cuando quieras.
+      {maxSeats === 1 ? "invitado" : "invitados"}; puedes cambiar tu respuesta cuando quieras.
     </p>
 
     <p class="lead">¿Dudas? Escríbenos o llámanos:</p>
@@ -269,18 +259,6 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
         <small>Correo de la boda</small>
         <span>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-        </span>
-      </div>
-      <div>
-        <small>Isabel</small>
-        <span class="num">
-          <a href={telUri(PHONE_ISABEL)}>{PHONE_ISABEL}</a>
-        </span>
-      </div>
-      <div>
-        <small>Vicente</small>
-        <span class="num">
-          <a href={telUri(PHONE_VICENTE)}>{PHONE_VICENTE}</a>
         </span>
       </div>
     </div>
@@ -392,57 +370,38 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
 
     <div class="grid2">
       <div class="block">
-        <p class="sub">El código</p>
         <div class="list">
           <div class="item">
             <h3>Mujeres</h3>
-            <p class="muted">Vestido largo.</p>
+            <p class="muted">Vestido largo</p>
+            <a
+              class="cta ghost"
+              href="https://pin.it/6YKAJVSTz"
+              target="_blank"
+              rel="noopener"
+              aria-label="Ideas para ellas (se abre en una pestaña nueva)"
+            >
+              Ideas para ellas
+            </a>
           </div>
           <div class="item">
             <h3>Hombres</h3>
-            <p class="muted">Traje.</p>
+            <p class="muted">Traje</p>
+            <a
+              class="cta ghost"
+              href="https://pin.it/uVmzZlOc7"
+              target="_blank"
+              rel="noopener"
+              aria-label="Ideas para ellos (se abre en una pestaña nueva)"
+            >
+              Ideas para ellos
+            </a>
           </div>
           <div class="item">
             <h3>Colores a evitar</h3>
             <p class="muted">
               Por favor, evita el blanco y los tonos parecidos (marfil, crudo, beige claro,
               champán): esos colores están reservados para la novia.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div class="block">
-        <p class="sub">Inspiración</p>
-        <div class="list">
-          <div class="item">
-            <h3>Zapatos</h3>
-            <p class="muted">
-              Parte de la celebración es en grama y hay una pequeña caminata, así que mejor tacón
-              corrido o plataformas, nada de tacón de aguja. ¡Zapatos de cambio bienvenidos!
-            </p>
-          </div>
-          <div class="item">
-            <h3>Moodboards</h3>
-            <p class="mapas">
-              <a
-                class="cta ghost"
-                href="https://pin.it/6YKAJVSTz"
-                target="_blank"
-                rel="noopener"
-                aria-label="Ideas para ellas (se abre en una pestaña nueva)"
-              >
-                Ideas para ellas
-              </a>
-              <a
-                class="cta ghost"
-                href="https://pin.it/uVmzZlOc7"
-                target="_blank"
-                rel="noopener"
-                aria-label="Ideas para ellos (se abre en una pestaña nueva)"
-              >
-                Ideas para ellos
-              </a>
             </p>
           </div>
         </div>
@@ -513,7 +472,7 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
         <div class="item">
           <div class="item-head">
             <h3>En carro</h3>
-            <span class="tag">Aparcamiento en el pazo</span>
+            <span class="tag">Estacionamiento en el pazo</span>
           </div>
           <p class="muted">
             Puedes dejar el carro en el propio pazo. Si bebes, vuelve en taxi (te lo piden en
@@ -531,28 +490,12 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
         </h2>
       </header>
 
-      <div class="note">
-        <strong>Conseguimos descuentos en dos hoteles cerca de la boda:</strong>
-        <ul class="discounts">
-          <li>
-            <strong>Attica21 Vigo</strong>: tarifa especial para nuestros invitados. Reservas en{" "}
-            <a href="mailto:info.vigo@attica21hotels.com">info.vigo@attica21hotels.com</a> o al{" "}
-            <span class="num">986 46 21 21</span> con la referencia «BODA ISABEL Y VICENTE nº 7547».
-          </li>
-          <li>
-            <strong>Eurostars Mar de Vigo</strong>: 15 % de descuento con el código:{" "}
-            <span class="todo">ISAYVICE</span> - Válido desde hoy hasta el{" "}
-            <span class="num">08/06/2027</span>.
-          </li>
-        </ul>
-      </div>
-
       <p class="lead">
         Julio es temporada alta en las Rías Baixas: reserva cuanto antes. Samil y Alcabre están a
         pocos minutos del pazo; el centro, a unos 10–15 minutos en taxi.
       </p>
 
-      <div class="grid2">
+      <div class="list">
         <div class="block">
           <p class="sub">Para darse un capricho</p>
           <div class="list">
@@ -592,51 +535,63 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
               </div>
               <p class="muted">
                 Primera línea de mar, cerca del puerto y del casco viejo. 15 % de descuento con el
-                código <span class="todo">por confirmar</span>.
+                código: <span class="todo">ISAYVICE</span> - Válido desde hoy hasta el{" "}
+                <span class="num">08/06/2027</span>.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>AC Hotel Vigo</h3>
+                <span class="tag">4★ · Puerto</span>
+              </div>
+              <p class="muted">
+                AC Hotel Palacio Universal, junto al puerto y la estación Marítima, con acceso
+                directo al ferry a las Islas Cíes.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>Maroa</h3>
+                <span class="tag">4★ · Alameda</span>
+              </div>
+              <p class="muted">
+                Boutique de cuatro estrellas junto a la Alameda, con terraza en la azotea y vistas a
+                la ría.
+              </p>
+            </div>
+            <div class="item">
+              <div class="item-head">
+                <h3>NH Collection Vigo</h3>
+                <span class="tag">4★ · Centro</span>
+              </div>
+              <p class="muted">
+                Edificio de principios del XX con fachada neoclásica, en la zona financiera y
+                comercial, a cinco minutos andando del puerto.
               </p>
             </div>
           </div>
         </div>
-
         <div class="block">
-          <p class="sub">Económicos</p>
+          <p class="sub">Apartamentos y Airbnb</p>
           <div class="list">
             <div class="item">
               <div class="item-head">
-                <h3>Hotel Atlántico</h3>
-                <span class="tag">2★ · Centro</span>
+                <h3>Airbnb</h3>
+                <span class="tag">Lista de pisos</span>
               </div>
               <p class="muted">
-                Sencillo y muy bien valorado, junto a la iglesia de Santiago de Vigo.
+                Guardamos una lista con apartamentos en Vigo y las Rías Baixas para los invitados
+                que prefieran quedarse en casa.
               </p>
-            </div>
-            <div class="item">
-              <div class="item-head">
-                <h3>Hotel Airiños</h3>
-                <span class="tag">3★ · Centro</span>
-              </div>
-              <p class="muted">
-                Famoso por su desayuno con zumo natural. Buena base para moverse andando.
-              </p>
-            </div>
-            <div class="item">
-              <div class="item-head">
-                <h3>Hotel Lino</h3>
-                <span class="tag">Centro</span>
-              </div>
-              <p class="muted">
-                Pequeño y económico, en la Rúa Lepanto, cerca de la zona de tapas.
-              </p>
-            </div>
-            <div class="item">
-              <div class="item-head">
-                <h3>B&B Hotel Vigo</h3>
-                <span class="tag">Cadena · Precio ajustado</span>
-              </div>
-              <p class="muted">
-                Habitaciones prácticas a buen precio. Para un grupo, también compensan los
-                apartamentos turísticos en Samil.
-              </p>
+              <a
+                class="cta ghost"
+                href="https://www.airbnb.com/l/6jZZFPGO"
+                target="_blank"
+                rel="noopener"
+                aria-label="Abrir la lista de Airbnb (se abre en una pestaña nueva)"
+              >
+                Ver la lista
+              </a>
             </div>
           </div>
         </div>
@@ -654,7 +609,7 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
     </header>
 
     <p class="lead">
-      Si quieres arreglarte el día de la boda, estas profesionales trabajan con novias e invitadas
+      Si quieres arreglarte el día de la boda, estos profesionales trabajan con novias e invitadas
       en Vigo. Reserva con tiempo: los viernes de julio se llenan.
     </p>
 
@@ -665,7 +620,8 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
           <span class="tag">En el hotel · Vigo</span>
         </div>
         <p class="muted">
-          Está en el hotel y puede habilitar un salón ahí mismo para arreglarse. Información:{" "}
+          Está en el hotel y puede habilitar un salón ahí mismo para arreglarse. Lo ideal es
+          confirmar con la novia para poder gestionar el salón con la wedding planner. Información:{" "}
           <a class="num" href={telUri("+34 986 09 16 42")}>
             +34 986 09 16 42
           </a>{" "}
@@ -673,7 +629,7 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
           <a class="num" href={telUri("+34 674 88 65 84")}>
             +34 674 88 65 84
           </a>{" "}
-          ·<a href="mailto:progreso@salonyoy.com">progreso@salonyoy.com</a>
+          · <a href="mailto:progreso@salonyoy.com">progreso@salonyoy.com</a>
         </p>
       </div>
       <div class="item">
@@ -685,7 +641,7 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
           <a class="num" href={telUri("+34 886 092 782")}>
             +34 886 092 782
           </a>{" "}
-          ·<a href="mailto:info@senoritab.com">info@senoritab.com</a> ·{" "}
+          · <a href="mailto:info@senoritab.com">info@senoritab.com</a> ·{" "}
           <a
             href="https://instagram.com/srta.b_hairsalon"
             target="_blank"
@@ -719,6 +675,57 @@ const MARQUEE = ["Isabel y Vicente", "09 · 07 · 2027", "Vigo", HASHTAG];
           <span class="tag">Maquillaje y peinado</span>
         </div>
         <p class="muted">Maquilladora y peluquera especializada en novias.</p>
+      </div>
+      <div class="item">
+        <div class="item-head">
+          <h3>Sabela Fernández</h3>
+          <span class="tag">Maquillaje</span>
+        </div>
+        <p class="muted">
+          Maquilladora profesional, experta en maquillaje social y editorial, en Vigo.{" "}
+          <a
+            href="https://www.instagram.com/sabela_moreda/"
+            target="_blank"
+            rel="noopener"
+            aria-label="@sabela_moreda en Instagram (se abre en una pestaña nueva)"
+          >
+            @sabela_moreda
+          </a>
+        </p>
+      </div>
+      <div class="item">
+        <div class="item-head">
+          <h3>Moisés Freire</h3>
+          <span class="tag">Peluquería y maquillaje</span>
+        </div>
+        <p class="muted">
+          Hair and makeup artist, especializado en novias y novios.{" "}
+          <a
+            href="https://www.instagram.com/moi_freire_/"
+            target="_blank"
+            rel="noopener"
+            aria-label="@moi_freire_ en Instagram (se abre en una pestaña nueva)"
+          >
+            @moi_freire_
+          </a>
+        </p>
+      </div>
+      <div class="item">
+        <div class="item-head">
+          <h3>Noüs Head Spa</h3>
+          <span class="tag">Peluquería y maquillaje</span>
+        </div>
+        <p class="muted">
+          Peluquería y maquillaje en Vigo, especialistas en novias (Calle Ecuador 51).{" "}
+          <a
+            href="https://www.instagram.com/nousheadspa/"
+            target="_blank"
+            rel="noopener"
+            aria-label="@nousheadspa en Instagram (se abre en una pestaña nueva)"
+          >
+            @nousheadspa
+          </a>
+        </p>
       </div>
     </div>
   </section>
