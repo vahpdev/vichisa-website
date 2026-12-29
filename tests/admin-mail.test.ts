@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { env, SELF } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -111,11 +111,19 @@ describe("sendInvitationMails", () => {
     // Ordered by label: Familia B, then Pareja A.
     expect(sentEmails).toHaveLength(2);
     expect(sentEmails[0]?.to).toEqual(["c@example.com"]);
+    expect(sentEmails[0]?.text).toContain("Invitación: Familia B");
     expect(sentEmails[1]?.to).toEqual(["a@example.com", "b@example.com"]);
-    expect(sentEmails[1]?.subject).toContain("Isabel y Vicente se casan");
+    expect(sentEmails[1]?.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
+    expect(sentEmails[1]?.text).toContain("Invitación: Pareja A");
     expect(sentEmails[1]?.text).toContain("https://vichisa.com/login");
     expect(sentEmails[1]?.text).toContain("15 de mayo de 2027");
+    expect(sentEmails[1]?.text).toContain("Igrexa de Santa Baia de Alcabre");
+    expect(sentEmails[1]?.text).toContain("Pazo Los Escudos");
+    expect(sentEmails[1]?.text).toContain("5:00 p. m.");
     expect(sentEmails[1]?.html).toContain("vichisa.com/login");
+    expect(sentEmails[1]?.html).toContain("https://vichisa.com/img/invitacion.jpg");
+    expect(sentEmails[1]?.html).toContain("Confirmar asistencia");
+    expect(sentEmails[1]?.html).toContain("Pareja A");
     expect(await mailLogCount()).toBe(2);
 
     const second = await sendInvitationMails(env, "invitacion", false, NOW);
@@ -133,7 +141,11 @@ describe("sendInvitationMails", () => {
     expect(sentEmails).toHaveLength(1);
     expect(sentEmails[0]?.to).toEqual(["p@example.com"]);
     expect(sentEmails[0]?.subject).toContain("Recordatorio");
-    expect(sentEmails[0]?.text).toContain("Todavía no hemos recibido vuestra confirmación");
+    expect(sentEmails[0]?.text).toContain("Todavía no hemos recibido su confirmación");
+    expect(sentEmails[0]?.text).toContain("Invitación: Pendiente");
+    expect(sentEmails[0]?.html).toContain("Pendiente");
+    expect(sentEmails[0]?.html).toContain("Confirmar asistencia");
+    expect(sentEmails[0]?.html).not.toContain("invitacion.jpg");
 
     // A double click right after must not send a second reminder.
     const again = await sendInvitationMails(env, "recordatorio", false, NOW);
@@ -165,6 +177,34 @@ describe("sendInvitationMails", () => {
     expect(retry).toMatchObject({ sent: 1, failed: 0 });
     expect(sentEmails).toHaveLength(1);
     expect(await mailLogCount()).toBe(1);
+  });
+});
+
+describe("invitation email image", () => {
+  it("is served publicly so email clients can load it without a session", async () => {
+    const response = await SELF.fetch("http://localhost/img/invitacion.jpg", {
+      redirect: "manual",
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toContain("image/jpeg");
+    expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(10_000);
+  });
+});
+
+describe("personalized labels", () => {
+  it("escapes the invitation label in HTML but keeps it raw in text", async () => {
+    await seed(1, 'Familia <b>López</b> & "Hijos"', { emails: ["l@example.com"] });
+
+    await sendInvitationMails(env, "invitacion", false, NOW);
+    expect(sentEmails[0]?.html).toContain(
+      "Invitación: <strong>Familia &lt;b&gt;López&lt;/b&gt; &amp; &quot;Hijos&quot;</strong>",
+    );
+    expect(sentEmails[0]?.html).not.toContain("<b>López</b>");
+    expect(sentEmails[0]?.text).toContain('Invitación: Familia <b>López</b> & "Hijos"');
+
+    await sendInvitationMails(env, "recordatorio", false, NOW);
+    expect(sentEmails[1]?.html).toContain("&lt;b&gt;López&lt;/b&gt;");
+    expect(sentEmails[1]?.text).toContain('Invitación: Familia <b>López</b> & "Hijos"');
   });
 });
 

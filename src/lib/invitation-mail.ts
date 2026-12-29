@@ -145,7 +145,6 @@ export async function sendInvitationMails(
   if (plan.eligible.length === 0) return result;
 
   const sentAt = new Date(now).toISOString();
-  const content = kind === "invitacion" ? invitationEmail() : reminderEmail();
   const claimed: { logId: number; message: OutboundEmail }[] = [];
 
   // Claim before sending: a second click while this one runs sees the log row
@@ -156,6 +155,8 @@ export async function sendInvitationMails(
     )
       .bind(target.id, kind, sentAt)
       .run();
+    const content =
+      kind === "invitacion" ? invitationEmail(target.label) : reminderEmail(target.label);
     claimed.push({
       logId: Number(insert.meta.last_row_id),
       message: { to: target.emails, content },

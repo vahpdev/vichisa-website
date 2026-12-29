@@ -299,6 +299,7 @@ describe("/admin invitee list", () => {
     expect(sentEmails).toHaveLength(1);
     expect(sentEmails[0]?.to).toEqual(["pb@example.com"]);
     expect(sentEmails[0]?.subject).toContain("Recordatorio");
+    expect(sentEmails[0]?.text).toContain("Invitación: Pendiente B");
 
     // Selecting ids that do not exist is a harmless no-op.
     const bogus = await postForm(

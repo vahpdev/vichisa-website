@@ -91,7 +91,16 @@ function answerText(content: RsvpEmailContent): string {
   return `Venís: ${content.attendees.join(", ")}.`;
 }
 
-function shell(title: string, lines: string[]): string {
+function shell(title: string, lines: string[], image?: { src: string; alt: string }): string {
+  const imageRow = image
+    ? `<tr>
+                <td style="padding:0;line-height:0;">
+                  <img src="${image.src}" alt="${escapeHtml(image.alt)}" width="520"
+                    style="display:block;width:100%;max-width:520px;height:auto;border:0;
+                      border-radius:11px 11px 0 0;" />
+                </td>
+              </tr>`
+    : "";
   return `<!doctype html>
 <html lang="es">
   <body style="margin:0;padding:24px;background:#f7f6f1;color:#1b2b03;
@@ -100,10 +109,10 @@ function shell(title: string, lines: string[]): string {
       <tr>
         <td align="center">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-            style="max-width:520px;background:#ffffff;border:1px solid #e2e0d6;border-radius:12px;
-              padding:32px;">
+            style="max-width:520px;background:#ffffff;border:1px solid #e2e0d6;border-radius:12px;">
+            ${imageRow}
             <tr>
-              <td>
+              <td style="padding:32px;">
                 <p style="margin:0 0 4px;font-size:12px;letter-spacing:2px;text-transform:uppercase;
                   color:#6b801c;">Isabel y Vicente</p>
                 <h1 style="margin:0 0 16px;font-size:22px;font-weight:500;">${escapeHtml(title)}</h1>
@@ -172,46 +181,85 @@ export function rsvpCoupleEmail(content: RsvpEmailContent): EmailContent {
   return { subject, html, text };
 }
 
-/** Invitation email sent from the admin panel (PP-48 follow-up). */
-export function invitationEmail(): EmailContent {
-  const subject = "Isabel y Vicente se casan · 9 de julio de 2027";
+const LOGIN_URL = "https://vichisa.com/login";
+const CONTACT_URL = "mailto:boda@vichisa.com";
+const INVITATION_IMAGE = {
+  src: "https://vichisa.com/img/invitacion.jpg",
+  alt: "Invitación de boda de Isabel América y Vicente Andrés: viernes 9 de julio de 2027, 5:00 p. m.",
+};
+
+/** Table-based CTA that renders reliably in email clients. */
+function ctaButton(label: string, href: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 24px;">
+                  <tr>
+                    <td align="center" bgcolor="#6b801c" style="border-radius:8px;">
+                      <a href="${href}" target="_blank"
+                        style="display:inline-block;padding:14px 30px;font-size:16px;font-weight:600;
+                          color:#ffffff;text-decoration:none;border-radius:8px;">${escapeHtml(label)}</a>
+                    </td>
+                  </tr>
+                </table>`;
+}
+
+/** Invitation email sent from the admin panel. Copy in Venezuelan Spanish. */
+export function invitationEmail(label: string): EmailContent {
+  const subject = "Invitación de boda - Isabel America y Vicente Andrés";
   const text = [
-    "Hola:",
+    "Hola,",
     "",
-    "Isabel y Vicente se casan el viernes 9 de julio de 2027 en Vigo y nos encantaría contar con vosotros.",
+    "¡Nos casamos! Nos encantaría contar con ustedes en este día tan especial para nosotros.",
     "",
-    "Entrad en https://vichisa.com/login con vuestro correo para ver la invitación y confirmar vuestra asistencia antes del 15 de mayo de 2027.",
+    "Viernes 9 de julio de 2027 · 5:00 p. m.",
+    "Ceremonia: Igrexa de Santa Baia de Alcabre (Avenida da Atlántida, 112 · Alcabre, Vigo).",
+    "Recepción: Pazo Los Escudos (Avenida da Atlántida, 106 · Vigo).",
     "",
-    "Si tenéis cualquier duda, escribidnos a boda@vichisa.com.",
+    `Invitación: ${label}`,
     "",
+    `Confirmen su asistencia antes del 15 de mayo de 2027 entrando a ${LOGIN_URL} con su correo electrónico.`,
+    "",
+    "Si tienen alguna pregunta, escríbannos a boda@vichisa.com.",
+    "",
+    "¡Los esperamos!",
     "Isabel y Vicente · 9 de julio de 2027 · Vigo",
   ].join("\n");
-  const html = shell("Nos casamos", [
-    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">El viernes <strong>9 de julio de 2027</strong>, en <strong>Vigo</strong>. Nos encantaría contar con vosotros.</p>`,
-    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Entrad en <a href="https://vichisa.com/login" style="color:#6b801c;">vichisa.com/login</a> con vuestro correo para ver la invitación y confirmar vuestra asistencia antes del <strong>15 de mayo de 2027</strong>.</p>`,
-    `<p style="margin:0;font-size:14px;line-height:1.6;">¿Dudas? Escribidnos a <a href="mailto:boda@vichisa.com" style="color:#6b801c;">boda@vichisa.com</a>.</p>`,
-  ]);
+  const html = shell(
+    "¡Nos casamos!",
+    [
+      `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Nos encantaría contar con ustedes en este día tan especial para nosotros.</p>`,
+      `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;"><strong>Viernes 9 de julio de 2027 · 5:00 p. m.</strong><br>Ceremonia: Igrexa de Santa Baia de Alcabre<br><span style="color:#5c6152;">Avenida da Atlántida, 112 · Alcabre, Vigo</span><br>Recepción: Pazo Los Escudos<br><span style="color:#5c6152;">Avenida da Atlántida, 106 · Vigo</span></p>`,
+      `<p style="margin:0;font-size:14px;line-height:1.6;">Invitación: <strong>${escapeHtml(label)}</strong></p>`,
+      ctaButton("Confirmar asistencia", LOGIN_URL),
+      `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;">Confirmen su asistencia antes del <strong>15 de mayo de 2027</strong> en <a href="${LOGIN_URL}" style="color:#6b801c;">vichisa.com/login</a> con su correo electrónico.</p>`,
+      `<p style="margin:0;font-size:14px;line-height:1.6;">¿Preguntas? Escríbannos a <a href="${CONTACT_URL}" style="color:#6b801c;">boda@vichisa.com</a>. ¡Los esperamos!</p>`,
+    ],
+    INVITATION_IMAGE,
+  );
   return { subject, html, text };
 }
 
 /** Reminder for invitations that have not answered yet. */
-export function reminderEmail(): EmailContent {
-  const subject = "Recordatorio: confirmad vuestra asistencia · Isabel y Vicente";
+export function reminderEmail(label: string): EmailContent {
+  const subject = "Recordatorio: confírmennos su asistencia · Isabel y Vicente";
   const text = [
-    "Hola:",
+    "Hola,",
     "",
-    "Todavía no hemos recibido vuestra confirmación para la boda del viernes 9 de julio de 2027 en Vigo.",
+    "Todavía no hemos recibido su confirmación para nuestra boda del viernes 9 de julio de 2027 en Vigo.",
     "",
-    "Entrad en https://vichisa.com/login con vuestro correo y decidnos si podréis venir antes del 15 de mayo de 2027.",
+    `Invitación: ${label}`,
     "",
-    "Si ya nos habéis avisado por otra vía, ignorad este correo.",
+    `Entren a ${LOGIN_URL} con su correo electrónico y déjennos saber si podrán acompañarnos antes del 15 de mayo de 2027.`,
     "",
+    "Si ya nos avisaron por otra vía, ignoren este correo.",
+    "",
+    "¡Los esperamos!",
     "Isabel y Vicente · 9 de julio de 2027 · Vigo",
   ].join("\n");
-  const html = shell("Recordatorio", [
-    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Todavía no hemos recibido vuestra confirmación para la boda del viernes <strong>9 de julio de 2027</strong> en <strong>Vigo</strong>.</p>`,
-    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Entrad en <a href="https://vichisa.com/login" style="color:#6b801c;">vichisa.com/login</a> con vuestro correo y decidnos si podréis venir antes del <strong>15 de mayo de 2027</strong>.</p>`,
-    `<p style="margin:0;font-size:14px;line-height:1.6;">Si ya nos habéis avisado por otra vía, ignorad este correo.</p>`,
+  const html = shell("Confirmen su asistencia", [
+    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Todavía no hemos recibido su confirmación para nuestra boda del viernes <strong>9 de julio de 2027</strong> en <strong>Vigo</strong>.</p>`,
+    `<p style="margin:0;font-size:14px;line-height:1.6;">Invitación: <strong>${escapeHtml(label)}</strong></p>`,
+    ctaButton("Confirmar asistencia", LOGIN_URL),
+    `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;">Entren a <a href="${LOGIN_URL}" style="color:#6b801c;">vichisa.com/login</a> con su correo electrónico y déjennos saber si podrán acompañarnos antes del <strong>15 de mayo de 2027</strong>.</p>`,
+    `<p style="margin:0;font-size:14px;line-height:1.6;color:#5c6152;">Si ya nos avisaron por otra vía, ignoren este correo.</p>`,
   ]);
   return { subject, html, text };
 }
