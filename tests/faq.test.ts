@@ -58,6 +58,12 @@ describe("GET /faq", () => {
 
     expect(html).toContain("Preguntas");
     expect(html).toContain("frecuentes");
+    expect(html).toMatch(
+      /Aquí resolvemos las dudas que más nos han hecho\.\s+Si la tuya no está aquí,\s+escríbenos y te ayudamos\./,
+    );
+    expect(html).not.toContain("habéis");
+    expect(html).not.toContain("vuestra");
+    expect(html).not.toContain("escribidnos");
     for (const [question, answer] of QUESTIONS) {
       expect(html, question).toContain(question);
       expect(html, question).toContain(answer);
