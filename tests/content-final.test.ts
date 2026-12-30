@@ -115,7 +115,9 @@ describe("final content batch", () => {
 
     expect(html).toContain("En carro");
     expect(html).toContain("dejar el carro en el propio pazo");
-    expect(html).not.toContain("<h3>En coche</h3>");
+    expect(html).toContain("≈ 1 h en carro");
+    expect(html).toContain("alquiler de carro");
+    expect(html).not.toContain("coche");
   });
 
   it("keeps every guest page behind the session gate", async () => {
