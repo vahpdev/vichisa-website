@@ -17,6 +17,7 @@ describe("handover guide", () => {
       ["entrar al panel", ["/login", "ADMIN_EMAILS"]],
       ["ver quién viene", ["Confirmaciones", "Descargar CSV"]],
       ["añadir un invitado", ["ID,Invitado,Correo,Plazas", "Plazas"]],
+      ["editar o quitar invitados", ["Editar", "Eliminar", "Reactivar", "Ver eliminados"]],
       ["sincronizar la hoja", ["Sincronizar ahora", "desactiva"]],
       ["cambiar una respuesta", ["Responder por un invitado", "15 de mayo de 2027"]],
       ["reenviar un código", ["Enviar código", "Caduca en 10 minutos"]],

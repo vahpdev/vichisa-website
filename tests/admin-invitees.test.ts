@@ -174,10 +174,14 @@ describe("/admin invitee list", () => {
     expect(html).toContain("María Núñez");
     expect(html).toContain("Frutos secos");
 
-    // One checkbox per row, inside the form the action buttons submit.
+    // One checkbox per row, associated with the standalone form the action
+    // buttons submit (the form no longer wraps the boxed list, PP-58).
     expect(html).toContain('id="invitee-select-form"');
     const checkboxes = html.match(/type="checkbox" name="invitation" value="\d+"/g) ?? [];
     expect(checkboxes).toHaveLength(3);
+    const associated =
+      html.match(/name="invitation" value="\d+" form="invitee-select-form"/g) ?? [];
+    expect(associated).toHaveLength(3);
     expect(html).toContain('value="1"');
     expect(html).toContain("Seleccionar Familia Núñez");
 

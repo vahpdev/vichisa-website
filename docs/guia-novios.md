@@ -25,8 +25,10 @@ En `/admin`, la sección **Confirmaciones** os lo dice todo:
 - **Confirmaciones** y **Pendientes**: cuántos han respondido, cuántos sí y
   cuántos no.
 - Cada invitado aparece en una fila de la lista con una **casilla para
-  seleccionarlo**, su estado (Sí / No / Pendiente), sus plazas, los nombres de
-  los que vienen y, si lo han escrito, sus **alergias e intolerancias**.
+  seleccionarlo** (solo para enviar correos), su estado (Sí / No / Pendiente), sus
+  plazas, los nombres de los que vienen y, si lo han escrito, sus **alergias e
+  intolerancias**. En cada fila tenéis también **Editar** y **Eliminar** (punto 3,
+  «Corregir, editar o quitar invitados desde el panel»).
 - La lista vive en su propio recuadro con scroll: la página no se alarga aunque
   haya muchos invitados.
 - **Buscar**: escribid un nombre, apellido o alergia y la lista se filtra al
@@ -60,9 +62,11 @@ a la misma invitación hasta pasadas 24 horas.
 
 ## 3. Añadir un invitado
 
-La lista de invitados sale de **una hoja de cálculo de Google** que solo vosotros
-tenéis. Editad esa hoja y luego sincronizad (punto 4). Es la única forma: la web
-lee siempre de la hoja, así que lo que escribáis en la hoja es lo que vale.
+Para **dar de alta un grupo nuevo desde cero** seguís usando **una hoja de cálculo
+de Google** que solo vosotros tenéis: editad esa hoja y luego sincronizad (punto 4).
+Para **corregir o quitar invitados que ya existen** también podéis hacerlo
+directamente desde el panel, sin tocar la hoja (mirad abajo, en «Corregir, editar
+o quitar invitados desde el panel»).
 
 En la hoja, cada persona es una fila y las personas que comparten invitación
 comparten el mismo **ID**:
@@ -79,6 +83,60 @@ ID,Invitado,Correo,Plazas
   entrar por correo (pero podréis darle un enlace, punto 7).
 - **Plazas**: cuántas personas entran con esa invitación (4 en el ejemplo).
 
+### Corregir, editar o quitar invitados desde el panel
+
+No hace falta tocar la hoja para corregir datos de un grupo que ya existe.
+
+**Editar** (botón en la propia fila de la lista, o en la página
+`/admin/invitados`): se abre un formulario con los datos de esa invitación. Podéis
+cambiar:
+
+- **Nombre de la invitación y plazas**: las plazas no pueden bajar del número de
+  personas que ya han confirmado que vienen.
+- **Personas de la invitación**: el nombre de cada una, quién es **Principal**
+  (la titular), quién entra nuevo (filas «Añadir persona») y quién sale (casilla
+  **Quitar**).
+  - Si renombráis a alguien que ya había confirmado, su plaza confirmada pasa al
+    nombre nuevo (y si el título del grupo era ese nombre, el título le acompaña).
+  - Si quitáis a alguien que ya había confirmado, también sale de los asistentes
+    confirmados. Si la invitación había dicho que sí, tiene que quedar al menos
+    una persona confirmada: si al final no viene nadie, cambiad antes su
+    respuesta a «No» en **Responder por un invitado** (punto 5).
+  - Añadir a alguien aquí **no** lo marca como confirmado: solo añade su nombre
+    para que pueda marcarlo en su formulario (o vosotros desde «Responder por un
+    invitado»).
+- **Correos de acceso**: añadir, cambiar o quitar correos. Cada correo solo puede
+  pertenecer a un grupo (si está repetido o en otro grupo, la web os avisa y no
+  guarda nada hasta que lo corrijáis). Si cambiáis o quitáis un correo, la
+  dirección antigua **deja de dar acceso enseguida**. Un grupo puede quedarse sin
+  correo: para entrar usará un enlace (punto 7).
+
+Al pulsar **Guardar cambios** volvéis al formulario con el aviso «Cambios
+guardados», y en la lista esa fila enseña la nota **«Editado a mano»**.
+
+**Importante con la hoja:** en cuanto guardáis un grupo desde el panel, ese grupo
+pasa a depender del panel. Las sincronizaciones con Google (automáticas o con
+**Sincronizar ahora**) ya **no** pisan sus datos ni sus correos. De ese grupo,
+cambiadlo siempre desde el panel para no confundiros editando la hoja.
+
+**Eliminar** (botón en la fila de la lista, o «Eliminar invitación» dentro de
+Editar): primero sale un recuadro de confirmación. Nada se hace hasta que pulsáis
+**Confirmar eliminación** (con **Cancelar** volvéis sin tocar nada). Al confirmar:
+
+- La invitación **desaparece** del listado del panel, de las estadísticas y del
+  CSV, y no recibe invitaciones ni recordatorios por correo.
+- Sus invitados pierden el acceso **en el acto**: ni por código al correo, ni con
+  una sesión que ya tuvieran abierta, ni con sus enlaces de invitación.
+- **No se borra su respuesta**: sus datos de asistencia y alergias se conservan
+  guardados, y tampoco se elimina la fila de la base de datos (queda
+  desactivada). La hoja tampoco puede reactivarla por su cuenta.
+
+**Ver eliminados y reactivar:** cuando hay invitaciones eliminadas aparece el
+enlace **Ver eliminados** debajo de la lista. Ahí veis quiénes están y podéis
+pulsar **Reactivar** (también está dentro de **Editar** de esa invitación).
+Reactivar la devuelve a la lista, a las estadísticas y al CSV, y devuelve el
+acceso a sus invitados (su correo y sus enlaces vuelven a funcionar).
+
 ## 4. Sincronizar la hoja
 
 En `/admin`, abajo del todo, botón **Sincronizar ahora**.
@@ -93,7 +151,9 @@ hoja pulsad el botón para no esperar.
 
 **Importante:** lo que se borra de la hoja no se borra de la web, se **desactiva**.
 La invitación deja de aparecer, pero sus respuestas se conservan por si
-queréis volver a activarla.
+queréis volver a activarla. Los grupos que tengan la nota «Editado a mano» (porque
+los editasteis o los quitasteis desde el panel) no se ven afectados por la
+sincronización.
 
 ## 5. Cambiar una respuesta
 
@@ -170,13 +230,13 @@ aparte.
 
 ## 11. Si algo falla
 
-| Síntoma                               | Qué hacer                                                                                                                                      |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| No os llega el código                 | Pedid otro en `/login`. Si persiste, es probable que el correo esté en spam.                                                                   |
-| Un invitado no puede entrar           | Comprobad que su correo está exactamente en la hoja y que la invitación está activa. Si no tiene correo, usad un enlace de invitación.         |
-| La sincronización falla               | Revisad las filas que os marque el aviso (ID o nombre vacío, email inválido, plazas distintas entre filas del mismo grupo) y corregid la hoja. |
-| Un invitado no aparece                | Está desactivado (se borró de la hoja). Volved a añadirlo a la hoja y sincronizad.                                                             |
-| No os cuadra el número de confirmados | Comprobad que las **plazas** de cada invitación son las correctas en la hoja.                                                                  |
+| Síntoma                               | Qué hacer                                                                                                                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No os llega el código                 | Pedid otro en `/login`. Si persiste, es probable que el correo esté en spam.                                                                                              |
+| Un invitado no puede entrar           | Comprobad en **Editar** (o en la hoja) que su correo es exactamente ese y que la invitación está activa (no eliminada). Si no tiene correo, usad un enlace de invitación. |
+| La sincronización falla               | Revisad las filas que os marque el aviso (ID o nombre vacío, email inválido, plazas distintas entre filas del mismo grupo) y corregid la hoja.                            |
+| Un invitado no aparece                | Mirad **Ver eliminados** debajo de la lista: si está ahí, pulsad **Reactivar**. Si tiene «Editado a mano», revisadlo con **Editar** en vez de la hoja.                    |
+| No os cuadra el número de confirmados | Comprobad que las **plazas** y las personas confirmadas de cada invitación son las correctas (en la hoja o con **Editar**).                                               |
 
 Si nada de esto lo resuelve, escribidnos a **boda@vichisa.com** con lo que
 veáis en pantalla.
