@@ -221,8 +221,14 @@ refuses an empty selection.
   keeps the mockup styling — dark olive frame (`#1b2b04`), cream card (`#f3f1e5`),
   serif heading/italic, hairline dividers and wide dark olive `Confirmar
 asistencia` button (`#1b2b03`) linking to `https://vichisa.com/rsvp` — widened to
-  `max-width: 600px` so the full-bleed card image (`invitacion-2027-v2.jpg`) renders
-  larger (~598 px wide on desktop vs ~478 px previously). Body text is limited to
+  `max-width: 600px` so the full-bleed card image renders larger, and uses a
+  lossless `jpegtran` block crop (`public/img/invitacion-2027-crop.jpg`,
+  `912×1312` at offset `+144+64` — pure JPEG coefficient copy with no
+  re-encoding, ~166 KB vs ~211 KB) served at a fresh URL
+  (`https://vichisa.com/img/invitacion-2027-crop.jpg`). Cropping away excess outer
+  background margin makes the inner paper invite fill ~89% of image width
+  instead of ~67% (~31% larger on screen at the same display width, at native
+  pixel sharpness). Body text is limited to
   Vicente's exact lines: `¡Nos casamos!`, the italic invitation sentence, escaped
   `Invitación: ${escapeHtml(label)}`, the button label, the deadline sentence with
   `vichisa.com/login` (`href` to `/login?next=/rsvp`) and `¿Preguntas? Escríbannos a

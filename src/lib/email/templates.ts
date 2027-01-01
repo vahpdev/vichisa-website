@@ -185,10 +185,11 @@ const LOGIN_URL = "https://vichisa.com/login";
 const RSVP_URL = "https://vichisa.com/rsvp";
 const CONTACT_URL = "mailto:boda@vichisa.com";
 const INVITATION_IMAGE = {
-  // PP-61 · card with corrected family name (PAZO MIRANDA) on a fresh URL so
-  // Gmail's image proxy cannot serve older cached artwork. Both previous files
-  // stay on the server unchanged for emails already delivered.
-  src: "https://vichisa.com/img/invitacion-2027-v2.jpg",
+  // PP-61/PP-63 · lossless-cropped card (912x1312, jpegtran pure block copy — no
+  // re-encoding) on a fresh URL so Gmail never serves older cached artwork and
+  // the paper card fills ~89% of image width instead of ~67%. All earlier card
+  // URLs stay on the server unchanged for emails already delivered.
+  src: "https://vichisa.com/img/invitacion-2027-crop.jpg",
   alt: "Invitación de boda de Isabel América y Vicente Andrés: viernes 9 de julio de 2027, 5:00 p. m.",
 };
 
