@@ -288,6 +288,20 @@ describe("invitation email layout (PP-61 mockup)", () => {
     expect(mail.html).toContain("boda@vichisa.com");
     expect(mail.html).toContain("¡Los esperamos!");
 
+    // Gmail iOS/Android dark-mode opt-out (exact lowercase values per Google docs)
+    // so our dark olive frame and cream card are not luminance-inverted.
+    expect(mail.html).toContain('<meta name="color-scheme" content="light only">');
+    expect(mail.html).toContain('<meta name="supported-color-schemes" content="light only">');
+    expect(mail.html).toContain("color-scheme: only light;");
+    expect(mail.html).toContain('bgcolor="#1b2b04"');
+    expect(mail.html).toContain('bgcolor="#f3f1e5"');
+    expect(mail.html).toContain("-webkit-text-size-adjust:100%");
+    // Addresses pre-linked to Maps with plain gray styling so mail clients do not
+    // auto-link them into blue underlined links.
+    expect(mail.html).toContain("query=Igrexa+de+Santa+Baia+de+Alcabre+Vigo");
+    expect(mail.html).toContain("query=Pazo+Los+Escudos+Hotel+Vigo");
+    expect(mail.html).toContain("color:#6b6e5a;text-decoration:none;");
+
     expect(mail.html.match(/<img\b/g)).toHaveLength(1);
     expect(mail.text).toContain("Invitación: Isabel Pazo");
     expect(mail.text).toContain("Igrexa de Santa Baia de Alcabre");

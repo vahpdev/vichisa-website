@@ -232,6 +232,15 @@ refuses an empty selection.
   stay on the server unchanged so emails already delivered keep their original
   card; the new filename avoids Gmail's proxy cache. `reminderEmail` is
   unchanged and has no image.
+- **Gmail dark-mode opt-out (PP-62):** Gmail iOS dark mode does full luminance
+  inversion (turns light cream dark _and_ dark olive backgrounds/buttons pale
+  green). `invitationEmail` therefore ships `<meta name="color-scheme"
+content="light only">` and `<meta name="supported-color-schemes"
+content="light only">` (exact lowercase values per Google's 2026 spec for
+  Google accounts) plus `:root { color-scheme: only light; }`, matching `bgcolor`
+  attributes and `-webkit-text-size-adjust:100%`. Venue address lines are wrapped
+  in links to the site's Google Maps URLs with `color:#6b6e5a;text-decoration:none;`
+  so mail clients do not auto-link them as blue underlined links.
 - Sends go through Resend's `/emails/batch` endpoint (100 emails per request).
   Each log row is claimed before the request; a rejected batch deletes only
   those rows, so the next attempt retries the failed invitations and never
