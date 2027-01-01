@@ -49,9 +49,11 @@ búsqueda y los filtros), y vuelve a pulsarlo para desmarcarlos.
 
 Con algo seleccionado se encienden los tres botones:
 
-- **Enviar invitaciones**: manda un correo con la tarjeta de invitación en imagen
-  a los invitados seleccionados que tienen correo y que aún no la han recibido.
-  Es seguro de pulsar varias veces: no vuelve a escribir a quien ya la recibió.
+- **Enviar invitaciones**: manda un correo que lleva solo la tarjeta de
+  invitación en imagen y un botón **RSVP** que abre directamente la página de
+  confirmación en la web, dirigido a los invitados seleccionados que tienen
+  correo y que aún no la han recibido. Es seguro de pulsar varias veces: no
+  vuelve a escribir a quien ya la recibió.
 - **Enviar recordatorios**: manda un recordatorio de texto (sin la tarjeta en
   imagen) a los seleccionados que todavía no han contestado y tienen correo.
 - **Reenviar invitaciones**: vuelve a mandar la invitación completa (con la

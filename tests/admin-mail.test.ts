@@ -6,13 +6,16 @@ import {
   REMINDER_COOLDOWN_MS,
   sendInvitationMails,
 } from "../src/lib/invitation-mail";
+import { invitationEmail } from "../src/lib/email/templates";
 import {
   ADMIN,
+  CODE,
   getPage,
   loginAs,
   mockOutbound,
   postForm,
   restoreFetch,
+  seedCode,
   seedGuest,
   type SentEmail,
 } from "./helpers";
@@ -120,20 +123,20 @@ describe("sendInvitationMails", () => {
     // Ordered by label: Familia B, then Pareja A.
     expect(sentEmails).toHaveLength(2);
     expect(sentEmails[0]?.to).toEqual(["c@example.com"]);
-    expect(sentEmails[0]?.text).toContain("Invitación: Familia B");
     expect(sentEmails[1]?.to).toEqual(["a@example.com", "b@example.com"]);
-    expect(sentEmails[1]?.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
-    expect(sentEmails[1]?.text).toContain("Invitación: Pareja A");
-    expect(sentEmails[1]?.text).toContain("https://vichisa.com/login");
-    expect(sentEmails[1]?.text).toContain("15 de mayo de 2027");
-    expect(sentEmails[1]?.text).toContain("Igrexa de Santa Baia de Alcabre");
-    expect(sentEmails[1]?.text).toContain("Pazo Los Escudos");
-    expect(sentEmails[1]?.text).toContain("5:00 p. m.");
-    expect(sentEmails[1]?.html).toContain("vichisa.com/login");
-    expect(sentEmails[1]?.html).toContain("https://vichisa.com/img/invitacion-2027.jpg");
-    expect(sentEmails[1]?.html).not.toContain('https://vichisa.com/img/invitacion.jpg"');
-    expect(sentEmails[1]?.html).toContain("Confirmar asistencia");
-    expect(sentEmails[1]?.html).toContain("Pareja A");
+    for (const [mail, label] of [
+      [sentEmails[0]!, "Familia B"],
+      [sentEmails[1]!, "Pareja A"],
+    ] as const) {
+      expect(mail.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
+      expect(mail.html).toContain('src="https://vichisa.com/img/invitacion-2027.jpg"');
+      expect(mail.html).not.toContain('src="https://vichisa.com/img/invitacion.jpg"');
+      expect(mail.html).toContain('href="https://vichisa.com/rsvp"');
+      expect(mail.html).toContain(">RSVP</a>");
+      expect(mail.text).toBe("RSVP: https://vichisa.com/rsvp");
+      expect(mail.html).not.toContain(label);
+      expect(mail.text).not.toContain(label);
+    }
     expect(await mailLogCount()).toBe(2);
 
     const second = await sendInvitationMails(env, "invitacion", false, NOW);
@@ -226,19 +229,62 @@ describe("invitation email image", () => {
 });
 
 describe("personalized labels", () => {
-  it("escapes the invitation label in HTML but keeps it raw in text", async () => {
+  it("keeps the invitation email label-free while reminders still escape the label", async () => {
     await seed(1, 'Familia <b>López</b> & "Hijos"', { emails: ["l@example.com"] });
 
     await sendInvitationMails(env, "invitacion", false, NOW);
-    expect(sentEmails[0]?.html).toContain(
-      "Invitación: <strong>Familia &lt;b&gt;López&lt;/b&gt; &amp; &quot;Hijos&quot;</strong>",
-    );
-    expect(sentEmails[0]?.html).not.toContain("<b>López</b>");
-    expect(sentEmails[0]?.text).toContain('Invitación: Familia <b>López</b> & "Hijos"');
+    expect(sentEmails[0]?.html).not.toContain("López");
+    expect(sentEmails[0]?.text).not.toContain("López");
 
     await sendInvitationMails(env, "recordatorio", false, NOW);
     expect(sentEmails[1]?.html).toContain("&lt;b&gt;López&lt;/b&gt;");
+    expect(sentEmails[1]?.html).not.toContain("<b>López</b>");
     expect(sentEmails[1]?.text).toContain('Invitación: Familia <b>López</b> & "Hijos"');
+  });
+});
+
+describe("minimal image-only invitation template (PP-60)", () => {
+  it("renders only the image and an RSVP button to /rsvp, with no other visible HTML text", () => {
+    const mail = invitationEmail();
+    expect(mail.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
+
+    const body = mail.html.match(/<body[^>]*>([\s\S]*)<\/body>/)?.[1] ?? "";
+    const withoutImages = body.replace(/<img\b[^>]*>/g, "");
+    const visibleText = withoutImages
+      .replace(/<[^>]+>/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    expect(visibleText).toBe("RSVP");
+    expect(body.match(/<img\b/g)).toHaveLength(1);
+    expect(body.match(/<a\s/g)).toHaveLength(1);
+    expect(mail.html).not.toContain("<p");
+    expect(mail.html).not.toContain("<h1");
+    expect(mail.html).not.toContain("mailto:");
+    expect(mail.html).not.toContain("¡Nos casamos!");
+    expect(mail.html).not.toContain("15 de mayo");
+    expect(mail.html).toContain('src="https://vichisa.com/img/invitacion-2027.jpg"');
+    expect(mail.html).toContain('alt="Invitación de boda de Isabel América y Vicente Andrés');
+    expect(mail.html).toContain('href="https://vichisa.com/rsvp"');
+    expect(mail.text).toBe("RSVP: https://vichisa.com/rsvp");
+  });
+
+  it("the RSVP button target routes through login back to /rsvp when logged out", async () => {
+    await seed(1, "Familia RSVP", { emails: ["rsvp-target@example.com"] });
+
+    const anonymous = await getPage("/rsvp");
+    expect(anonymous.status).toBe(303);
+    const loginUrl = new URL(anonymous.headers.get("Location") ?? "", "http://localhost");
+    expect(loginUrl.pathname).toBe("/login");
+    expect(loginUrl.searchParams.get("next")).toBe("/rsvp");
+
+    await seedCode("rsvp-target@example.com");
+    const verify = await postForm("/api/auth/verify", {
+      email: "rsvp-target@example.com",
+      code: CODE,
+      next: "/rsvp",
+    });
+    expect(verify.headers.get("Location")).toBe("/rsvp");
   });
 });
 
@@ -316,7 +362,9 @@ describe("resending invitations (PP-59)", () => {
     expect(sentEmails[0]?.to).toEqual(["r1@example.com", "r2@example.com"]);
     expect(sentEmails[0]?.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
     expect(sentEmails[0]?.html).toContain("https://vichisa.com/img/invitacion-2027.jpg");
-    expect(sentEmails[0]?.text).toContain("Invitación: Pareja Resend");
+    expect(sentEmails[0]?.html).toContain('href="https://vichisa.com/rsvp"');
+    expect(sentEmails[0]?.text).toBe("RSVP: https://vichisa.com/rsvp");
+    expect(sentEmails[0]?.html).not.toContain("Pareja Resend");
 
     const logs = await env.DB.prepare(
       "SELECT kind, sent_at FROM invitation_mail_log WHERE invitation_id = 1 ORDER BY sent_at",

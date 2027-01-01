@@ -217,12 +217,19 @@ refuses an empty selection.
   send), are refused with an empty selection or once the RSVP deadline has
   passed, and confirm with the invitation and address counts of that
   selection.
-- **Invitation artwork (PP-59):** `invitationEmail` embeds
-  `https://vichisa.com/img/invitacion-2027.jpg` (the 1200×1440 portrait card).
-  The fresh filename bypasses Gmail's image proxy cache for new and resent
-  emails. The old `public/img/invitacion.jpg` (landscape) is kept on the server
-  unchanged so emails delivered before PP-59 keep rendering their original
-  card. `reminderEmail` has no image.
+- **Invitation artwork & minimal layout (PP-59 / PP-60):** `invitationEmail()`
+  (no label argument) renders **only** the card image
+  (`https://vichisa.com/img/invitacion-2027.jpg`, 1200×1440 portrait) and a
+  centered **RSVP** button linking to `https://vichisa.com/rsvp`. Its visible
+  HTML text is exactly `RSVP` (no `shell()` copy, label, dates or contact
+  footer); it keeps its non-empty subject and the image `alt` for clients with
+  images disabled, and its plain-text part is `RSVP: https://vichisa.com/rsvp`.
+  The `/rsvp` URL works logged-out through `/login` with `next=/rsvp` back to
+  `/rsvp` (`safeNext` preserves it through request and verify). The fresh
+  filename bypasses Gmail's image proxy cache for new and resent emails. The
+  old `public/img/invitacion.jpg` (landscape) stays on the server unchanged so
+  emails delivered before PP-59 keep their original image. `reminderEmail`
+  is unchanged and has no image.
 - Sends go through Resend's `/emails/batch` endpoint (100 emails per request).
   Each log row is claimed before the request; a rejected batch deletes only
   those rows, so the next attempt retries the failed invitations and never

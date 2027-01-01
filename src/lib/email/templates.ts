@@ -182,7 +182,6 @@ export function rsvpCoupleEmail(content: RsvpEmailContent): EmailContent {
 }
 
 const LOGIN_URL = "https://vichisa.com/login";
-const CONTACT_URL = "mailto:boda@vichisa.com";
 const INVITATION_IMAGE = {
   // PP-59 · portrait card on a fresh URL so Gmail's image proxy cannot serve the
   // old cached landscape artwork. /img/invitacion.jpg stays on the server so
@@ -204,39 +203,54 @@ function ctaButton(label: string, href: string): string {
                 </table>`;
 }
 
-/** Invitation email sent from the admin panel. Copy in Venezuelan Spanish. */
-export function invitationEmail(label: string): EmailContent {
+const RSVP_URL = "https://vichisa.com/rsvp";
+
+/**
+ * Invitation email sent from the admin panel (both "Enviar invitaciones" and
+ * "Reenviar invitaciones"). PP-60 · artwork only plus a centered RSVP button:
+ * no body copy, label, dates or footer text. Subject and image alt stay so
+ * clients have a subject and accessible fallback text when images are blocked.
+ * /rsvp sends logged-out guests through /login with next=/rsvp back to /rsvp.
+ */
+export function invitationEmail(): EmailContent {
   const subject = "Invitación de boda - Isabel America y Vicente Andrés";
-  const text = [
-    "Hola,",
-    "",
-    "¡Nos casamos! Nos encantaría contar con ustedes en este día tan especial para nosotros.",
-    "",
-    "Viernes 9 de julio de 2027 · 5:00 p. m.",
-    "Ceremonia: Igrexa de Santa Baia de Alcabre (Avenida da Atlántida, 112 · Alcabre, Vigo).",
-    "Recepción: Pazo Los Escudos (Avenida da Atlántida, 106 · Vigo).",
-    "",
-    `Invitación: ${label}`,
-    "",
-    `Confirmen su asistencia antes del 15 de mayo de 2027 entrando a ${LOGIN_URL} con su correo electrónico.`,
-    "",
-    "Si tienen alguna pregunta, escríbannos a boda@vichisa.com.",
-    "",
-    "¡Los esperamos!",
-    "Isabel y Vicente · 9 de julio de 2027 · Vigo",
-  ].join("\n");
-  const html = shell(
-    "¡Nos casamos!",
-    [
-      `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Nos encantaría contar con ustedes en este día tan especial para nosotros.</p>`,
-      `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;"><strong>Viernes 9 de julio de 2027 · 5:00 p. m.</strong><br>Ceremonia: Igrexa de Santa Baia de Alcabre<br><span style="color:#5c6152;">Avenida da Atlántida, 112 · Alcabre, Vigo</span><br>Recepción: Pazo Los Escudos<br><span style="color:#5c6152;">Avenida da Atlántida, 106 · Vigo</span></p>`,
-      `<p style="margin:0;font-size:14px;line-height:1.6;">Invitación: <strong>${escapeHtml(label)}</strong></p>`,
-      ctaButton("Confirmar asistencia", LOGIN_URL),
-      `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;">Confirmen su asistencia antes del <strong>15 de mayo de 2027</strong> en <a href="${LOGIN_URL}" style="color:#6b801c;">vichisa.com/login</a> con su correo electrónico.</p>`,
-      `<p style="margin:0;font-size:14px;line-height:1.6;">¿Preguntas? Escríbannos a <a href="${CONTACT_URL}" style="color:#6b801c;">boda@vichisa.com</a>. ¡Los esperamos!</p>`,
-    ],
-    INVITATION_IMAGE,
-  );
+  const text = `RSVP: ${RSVP_URL}`;
+  const html = `<!doctype html>
+<html lang="es">
+  <body style="margin:0;padding:24px;background:#f7f6f1;color:#1b2b03;
+    font-family:system-ui,-apple-system,'Segoe UI',sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+            style="max-width:520px;background:#ffffff;border:1px solid #e2e0d6;border-radius:12px;">
+            <tr>
+              <td style="padding:0;line-height:0;">
+                <img src="${INVITATION_IMAGE.src}" alt="${escapeHtml(INVITATION_IMAGE.alt)}" width="520"
+                  style="display:block;width:100%;max-width:520px;height:auto;border:0;
+                    border-radius:11px 11px 0 0;" />
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:24px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" align="center"
+                  style="margin:0 auto;">
+                  <tr>
+                    <td align="center" bgcolor="#6b801c" style="border-radius:8px;">
+                      <a href="${RSVP_URL}" target="_blank"
+                        style="display:inline-block;padding:14px 36px;font-size:16px;font-weight:600;
+                          color:#ffffff;text-decoration:none;border-radius:8px;">RSVP</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
   return { subject, html, text };
 }
 
