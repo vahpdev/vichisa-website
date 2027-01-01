@@ -1,5 +1,10 @@
 ---
 import MinimalLayout from "../../layouts/MinimalLayout.astro";
+import {
+  deactivateInvitation,
+  listDeactivatedInvitees,
+  reactivateInvitation,
+} from "../../lib/admin-invitees";
 import { getEnv } from "../../lib/env";
 import { isSameOriginRequest } from "../../lib/http";
 import {
@@ -39,6 +44,33 @@ if (Astro.request.method === "POST") {
   if (!isSameOriginRequest(Astro.request)) return backToPanel({ error: "origen" });
   const form = await Astro.request.formData();
   const action = String(form.get("action") ?? "");
+
+  // PP-58 · Deactivate / reactivate from the panel. These must not depend on
+  // mail checkbox selection or the RSVP deadline (couples clean up their list
+  // at any time). Deactivation is active = 0; RSVPs are never deleted.
+  if (action === "confirmar-baja" || action === "reactivar") {
+    const rawId = String(form.get("invitation") ?? "").trim();
+    const id = /^\d+$/.test(rawId) ? Number.parseInt(rawId, 10) : 0;
+    const target =
+      id > 0
+        ? await env.DB.prepare("SELECT id FROM invitations WHERE id = ?1")
+            .bind(id)
+            .first<{ id: number }>()
+        : null;
+    if (!target) return backToPanel({ error: "invitacion" });
+
+    if (action === "confirmar-baja") {
+      await deactivateInvitation(env.DB, id);
+      return backToPanel({ eliminado: "1" });
+    }
+
+    await reactivateInvitation(env.DB, id);
+    if (String(form.get("volver") ?? "") === "editar") {
+      return Astro.redirect(`/admin/invitados?id=${id}`, 303);
+    }
+    return backToPanel({ reactivado: "1" });
+  }
+
   const prepareKind = PREPARE_ACTIONS[action];
   const sendKind = SEND_ACTIONS[action];
   if (!prepareKind && !sendKind) return backToPanel({ error: "accion" });
@@ -83,6 +115,27 @@ if (Astro.request.method === "POST") {
 }
 
 const overview = await listRsvpOverview(env.DB);
+
+// Two-step deactivation target (?baja=<id>) and the optional deactivated list
+// (?eliminados=1). Deactivated rows never join the active stats or CSV export.
+const bajaRaw = params.get("baja") ?? "";
+const bajaId = /^\d+$/.test(bajaRaw) ? Number.parseInt(bajaRaw, 10) : 0;
+const bajaTarget =
+  bajaId > 0
+    ? await env.DB.prepare("SELECT id, label FROM invitations WHERE id = ?1 AND active = 1")
+        .bind(bajaId)
+        .first<{ id: number; label: string }>()
+    : null;
+
+const showDeactivated = params.get("eliminados") === "1";
+const deactivatedRows = showDeactivated ? await listDeactivatedInvitees(env.DB) : [];
+const deactivatedCount = showDeactivated
+  ? deactivatedRows.length
+  : ((
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM invitations WHERE active = 0").first<{
+        n: number;
+      }>()
+    )?.n ?? 0);
 
 // Latest import run, for the "last synced" summary. Rows written before the
 // PP-12 migration have NULL deactivated/actor; the counts tolerate that.
@@ -130,6 +183,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   seleccion: "Selecciona al menos un invitado para enviar correos.",
   plazo: "El plazo para confirmar asistencia ha terminado.",
   envio: "No se pudieron enviar los correos. Inténtalo de nuevo.",
+  invitacion: "Esa invitación no existe.",
 };
 const mailError = params.get("error")
   ? (ERROR_MESSAGES[params.get("error") ?? ""] ?? ERROR_MESSAGES.origen)
@@ -150,6 +204,16 @@ const statusClass = (attending: boolean | null) =>
   )}
   {outcome === "error" && (
     <p class="error">No se pudo sincronizar. Revisa la hoja e inténtalo de nuevo.</p>
+  )}
+  {params.get("eliminado") === "1" && (
+    <p class="notice" role="status">
+      Invitación eliminada del listado. Puedes reactivarla desde «Ver eliminados».
+    </p>
+  )}
+  {params.get("reactivado") === "1" && (
+    <p class="notice" role="status">
+      Invitación reactivada. Ya vuelve a aparecer en la lista y sus invitados pueden entrar.
+    </p>
   )}
 
   {mailError && (
@@ -251,6 +315,31 @@ const statusClass = (attending: boolean | null) =>
     </section>
   )}
 
+  {bajaTarget && (
+    <section class="confirm-box" aria-labelledby="remove-confirm-title">
+      <h2 id="remove-confirm-title">Eliminar invitación</h2>
+      <p>
+        Vas a quitar a <strong>{bajaTarget.label}</strong> de la lista.
+      </p>
+      <p class="muted small">
+        Desaparecerá del panel, de las estadísticas y del CSV. Sus accesos, sesiones y enlaces
+        dejarán de funcionar enseguida, y no recibirá invitaciones ni recordatorios. Su respuesta
+        guardada se conserva y podéis reactivarla desde «Ver eliminados»; la hoja de cálculo no la
+        volverá a activar.
+      </p>
+      <form method="post" action="/admin" class="confirm-actions">
+        <input type="hidden" name="action" value="confirmar-baja" />
+        <input type="hidden" name="invitation" value={bajaTarget.id} />
+        <button class="cta" type="submit">
+          Confirmar eliminación
+        </button>
+        <a class="cta ghost" href="/admin">
+          Cancelar
+        </a>
+      </form>
+    </section>
+  )}
+
   <section class="panel">
     <div class="panel-head">
       <h2>Confirmaciones</h2>
@@ -297,53 +386,55 @@ const statusClass = (attending: boolean | null) =>
           </div>
         </div>
 
-        <form method="post" action="/admin" id="invitee-select-form">
-          <div class="invitee-box">
-            <div class="invitee-toolbar">
-              <input
-                type="search"
-                id="invitee-search"
-                placeholder="Buscar invitado, nombre o alergia…"
-                aria-label="Buscar invitados"
-                autocomplete="off"
-              />
-              <label class="filter">
-                Estado
-                <select id="filter-status">
-                  <option value="todos">Todos</option>
-                  <option value="si">Sí</option>
-                  <option value="no">No</option>
-                  <option value="pendiente">Pendiente</option>
-                </select>
-              </label>
-              <label class="filter">
-                Plazas
-                <select id="filter-seats">
-                  <option value="todas">Todas</option>
-                  <option value="1">1 plaza</option>
-                  <option value="2">2 plazas</option>
-                  <option value="3">3 plazas</option>
-                  <option value="4+">4 o más</option>
-                </select>
-              </label>
-              <label class="filter">
-                Confirmados
-                <select id="filter-confirmed">
-                  <option value="cualquiera">Cualquiera</option>
-                  <option value="0">0</option>
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="3+">3 o más</option>
-                </select>
-              </label>
-              <label class="filter">
-                Alergias
-                <select id="filter-dietary">
-                  <option value="todas">Todas</option>
-                  <option value="con">Con alergias</option>
-                  <option value="sin">Sin alergias</option>
-                </select>
-              </label>
+        <form method="post" action="/admin" id="invitee-select-form"></form>
+
+        <div class="invitee-box">
+          <div class="invitee-toolbar">
+            <input
+              type="search"
+              id="invitee-search"
+              placeholder="Buscar invitado o alergia…"
+              aria-label="Buscar invitados"
+              autocomplete="off"
+            />
+            <label class="filter">
+              Estado
+              <select id="filter-status">
+                <option value="todos">Todos</option>
+                <option value="si">Sí</option>
+                <option value="no">No</option>
+                <option value="pendiente">Pendiente</option>
+              </select>
+            </label>
+            <label class="filter">
+              Plazas
+              <select id="filter-seats">
+                <option value="todas">Todas</option>
+                <option value="1">1 plaza</option>
+                <option value="2">2 plazas</option>
+                <option value="3">3 plazas</option>
+                <option value="4+">4 o más</option>
+              </select>
+            </label>
+            <label class="filter">
+              Confirmados
+              <select id="filter-confirmed">
+                <option value="cualquiera">Cualquiera</option>
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3+">3 o más</option>
+              </select>
+            </label>
+            <label class="filter">
+              Alergias
+              <select id="filter-dietary">
+                <option value="todas">Todas</option>
+                <option value="con">Con alergias</option>
+                <option value="sin">Sin alergias</option>
+              </select>
+            </label>
+            <div class="toolbar-buttons">
               <button class="cta ghost small-btn" type="button" id="invitee-select-all">
                 Seleccionar todos
               </button>
@@ -351,71 +442,133 @@ const statusClass = (attending: boolean | null) =>
                 Limpiar
               </button>
             </div>
-
-            <p class="muted small" id="invitee-count">
-              Mostrando {overview.rows.length} de {overview.rows.length} invitaciones
-            </p>
-
-            <div class="invitee-scroll">
-              <ul class="invitee-list" id="invitees-list">
-                {overview.rows.map((row) => {
-                  const searchText = [
-                    row.label,
-                    ...row.guests,
-                    ...row.attendees,
-                    row.dietaryNotes ?? "",
-                  ].join(" ");
-                  return (
-                    <li
-                      class={`invitee-item ${statusClass(row.attending)}`}
-                      data-invitee
-                      data-status={statusClass(row.attending)}
-                      data-seats={row.maxSeats}
-                      data-confirmed={row.attending === true ? row.attendees.length : 0}
-                      data-dietary={row.dietaryNotes ? "con" : "sin"}
-                      data-search={searchText}
-                    >
-                      <label class="invitee-select">
-                        <input
-                          type="checkbox"
-                          name="invitation"
-                          value={row.id}
-                          data-invitee-check
-                        />
-                        <span class="sr-only">Seleccionar {row.label}</span>
-                      </label>
-                      <div class="invitee-body">
-                        <div class="invitee-top">
-                          <strong class="invitee-label">{row.label}</strong>
-                          <span class="invitee-status">{statusLabel(row.attending)}</span>
-                        </div>
-                        <span class="invitee-meta">
-                          {row.maxSeats} {row.maxSeats === 1 ? "plaza" : "plazas"}
-                          {row.attending === true &&
-                            ` · ${row.attendees.length} ${row.attendees.length === 1 ? "confirmado" : "confirmados"}`}
-                        </span>
-                        {row.attending === true && row.attendees.length > 0 && (
-                          <span class="invitee-names">{row.attendees.join(", ")}</span>
-                        )}
-                        {row.dietaryNotes && (
-                          <span class="invitee-dietary">
-                            <strong>Alergias e intolerancias:</strong> {row.dietaryNotes}
-                          </span>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              <p class="empty" id="invitee-empty" hidden>
-                Ningún invitado coincide con la búsqueda o los filtros.
-              </p>
-            </div>
           </div>
-        </form>
+
+          <p class="muted small" id="invitee-count">
+            Mostrando {overview.rows.length} de {overview.rows.length} invitaciones
+          </p>
+
+          <div class="invitee-scroll">
+            <ul class="invitee-list" id="invitees-list">
+              {overview.rows.map((row) => {
+                const searchText = [
+                  row.label,
+                  ...row.guests,
+                  ...row.attendees,
+                  row.dietaryNotes ?? "",
+                ].join(" ");
+                return (
+                  <li
+                    class={`invitee-item ${statusClass(row.attending)}`}
+                    data-invitee
+                    data-status={statusClass(row.attending)}
+                    data-seats={row.maxSeats}
+                    data-confirmed={row.attending === true ? row.attendees.length : 0}
+                    data-dietary={row.dietaryNotes ? "con" : "sin"}
+                    data-search={searchText}
+                  >
+                    <label class="invitee-select">
+                      <input
+                        type="checkbox"
+                        name="invitation"
+                        value={row.id}
+                        form="invitee-select-form"
+                        data-invitee-check
+                      />
+                      <span class="sr-only">Seleccionar {row.label}</span>
+                    </label>
+                    <div class="invitee-body">
+                      <div class="invitee-top">
+                        <strong class="invitee-label">{row.label}</strong>
+                        <span class="invitee-status">{statusLabel(row.attending)}</span>
+                      </div>
+                      <span class="invitee-meta">
+                        {row.maxSeats} {row.maxSeats === 1 ? "plaza" : "plazas"}
+                        {row.attending === true &&
+                          ` · ${row.attendees.length} ${row.attendees.length === 1 ? "confirmado" : "confirmados"}`}
+                      </span>
+                      {row.manualOverride && <span class="manual-note">Editado a mano</span>}
+                      {row.attending === true && row.attendees.length > 0 && (
+                        <span class="invitee-names">{row.attendees.join(", ")}</span>
+                      )}
+                      {row.dietaryNotes && (
+                        <span class="invitee-dietary">
+                          <strong>Alergias e intolerancias:</strong> {row.dietaryNotes}
+                        </span>
+                      )}
+                      <div class="invitee-actions">
+                        <a class="row-action" href={`/admin/invitados?id=${row.id}`}>
+                          Editar
+                        </a>
+                        <a class="row-action danger" href={`/admin?baja=${row.id}`}>
+                          Eliminar
+                        </a>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <p class="empty" id="invitee-empty" hidden>
+              Ningún invitado coincide con la búsqueda o los filtros.
+            </p>
+          </div>
+        </div>
       </>
     )}
+
+    {(deactivatedCount > 0 || showDeactivated) && (
+      <div class="deactivated-bar">
+        {showDeactivated ? (
+          <a class="small-link" href="/admin">
+            Ocultar eliminados
+          </a>
+        ) : (
+          <a class="small-link" href="/admin?eliminados=1">
+            Ver eliminados ({deactivatedCount})
+          </a>
+        )}
+      </div>
+    )}
   </section>
+
+  {showDeactivated && (
+    <section class="deactivated-section" aria-labelledby="deactivated-title">
+      <h2 id="deactivated-title">Eliminados ({deactivatedRows.length})</h2>
+      {deactivatedRows.length === 0 ? (
+        <p class="muted small">No hay invitaciones eliminadas.</p>
+      ) : (
+        <ul class="invitee-list">
+          {deactivatedRows.map((row) => (
+            <li class="invitee-item deactivated" data-deactivated={row.id}>
+              <div class="invitee-body">
+                <div class="invitee-top">
+                  <strong class="invitee-label">{row.label}</strong>
+                  <span class="invitee-status">Eliminado</span>
+                </div>
+                <span class="invitee-meta">
+                  {row.maxSeats} {row.maxSeats === 1 ? "plaza" : "plazas"}
+                </span>
+                {row.manualOverride && <span class="manual-note">Editado a mano</span>}
+                <div class="invitee-actions">
+                  <a class="row-action" href={`/admin/invitados?id=${row.id}`}>
+                    Editar
+                  </a>
+                  <form method="post" action="/admin" class="reactivate-form">
+                    <input type="hidden" name="action" value="reactivar" />
+                    <input type="hidden" name="invitation" value={row.id} />
+                    <button type="submit" class="link-btn">
+                      Reactivar
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )}
 
   <section class="sync">
     <h2>Sincronización</h2>
@@ -429,18 +582,22 @@ const statusClass = (attending: boolean | null) =>
     ) : (
       <p class="muted small">Aún no se ha sincronizado la hoja de invitados.</p>
     )}
-    <form method="post" action="/admin/sync">
-      <button class="cta" type="submit">
-        Sincronizar ahora
-      </button>
-    </form>
+    <div class="plain-action">
+      <form method="post" action="/admin/sync">
+        <button class="cta" type="submit">
+          Sincronizar ahora
+        </button>
+      </form>
+    </div>
   </section>
 
-  <form method="post" action="/api/auth/logout">
-    <button class="cta ghost" type="submit">
-      Cerrar sesión
-    </button>
-  </form>
+  <div class="plain-action logout-block">
+    <form method="post" action="/api/auth/logout">
+      <button class="cta ghost" type="submit">
+        Cerrar sesión
+      </button>
+    </form>
+  </div>
 </MinimalLayout>
 
 <script>
@@ -630,21 +787,51 @@ const statusClass = (attending: boolean | null) =>
     border: 1px solid var(--olive-text);
     border-radius: 12px;
   }
-  .confirm-actions {
+  /* Descendant selectors give higher specificity than MinimalLayout's
+     `.auth form` and the global boxed `form` rule, without !important. */
+  .confirm-box form.confirm-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
     align-items: center;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    border-radius: 0;
   }
   .confirm-actions .cta {
     padding: 10px 20px;
+  }
+  .plain-action form {
+    display: block;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    border-radius: 0;
+  }
+  .deactivated-section {
+    display: grid;
+    gap: 10px;
+  }
+  .deactivated-section h2 {
+    font-family: var(--f-display);
+    font-size: 1.2rem;
+    margin: 0;
+  }
+  .deactivated-bar {
+    display: flex;
+    align-items: center;
+  }
+  .small-link {
+    font-size: 0.88rem;
   }
 
   /* The invitee list is self-contained: it fills a bounded part of the
      viewport, the toolbar stays on top and only the list scrolls. */
   #invitee-select-form {
-    margin: 0;
-    gap: 0;
+    display: none;
   }
   .invitee-box {
     display: grid;
@@ -661,7 +848,7 @@ const statusClass = (attending: boolean | null) =>
     align-items: end;
   }
   .invitee-toolbar input[type="search"] {
-    flex: 1 1 200px;
+    flex: 1 1 230px;
     min-width: 0;
     font: inherit;
     font-size: 0.92rem;
@@ -690,11 +877,18 @@ const statusClass = (attending: boolean | null) =>
     background: var(--bg);
     border: 1px solid var(--line);
     border-radius: 8px;
-    padding: 8px 10px;
+    padding: 8px;
     min-height: 40px;
+    width: 100%;
+    max-width: 100%;
+  }
+  .toolbar-buttons {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
   }
   .small-btn {
-    padding: 9px 18px;
+    padding: 9px 14px;
     min-height: 40px;
   }
   #invitee-count {
@@ -703,6 +897,7 @@ const statusClass = (attending: boolean | null) =>
   .invitee-scroll {
     height: clamp(260px, 55dvh, 560px);
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
     padding-right: 4px;
   }
@@ -715,6 +910,9 @@ const statusClass = (attending: boolean | null) =>
     gap: 8px;
   }
   .invitee-item {
+    /* Anchor .sr-only labels to their row so they are clipped by
+       .invitee-scroll instead of stretching the whole page (PP-58). */
+    position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 10px;
@@ -724,6 +922,9 @@ const statusClass = (attending: boolean | null) =>
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--bg);
+  }
+  .invitee-item.deactivated {
+    grid-template-columns: minmax(0, 1fr);
   }
   .invitee-select {
     display: inline-flex;
@@ -785,10 +986,86 @@ const statusClass = (attending: boolean | null) =>
     margin-top: 4px;
     white-space: pre-wrap;
   }
+  .manual-note {
+    font-size: 0.76rem;
+    color: var(--olive-text);
+  }
+  .invitee-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-top: 4px;
+  }
+  .row-action {
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .row-action.danger {
+    color: var(--err);
+  }
+  .invitee-actions form {
+    display: inline-flex;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    border-radius: 0;
+  }
+  .link-btn {
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--olive-text);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
   .empty {
     padding: 24px 8px;
     margin: 0;
     text-align: center;
     color: var(--muted);
+  }
+  @media (max-width: 640px) {
+    .invitee-toolbar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: end;
+      gap: 8px;
+    }
+    .invitee-toolbar input[type="search"] {
+      grid-column: 1 / -1;
+      width: 100%;
+      min-height: 38px;
+      padding: 7px 10px;
+    }
+    .invitee-toolbar .filter {
+      font-size: 0.7rem;
+      line-height: 1.2;
+      gap: 2px;
+    }
+    .invitee-toolbar .filter select {
+      min-height: 36px;
+      padding: 6px 8px;
+      font-size: 0.86rem;
+    }
+    .invitee-toolbar .toolbar-buttons {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .invitee-toolbar .small-btn {
+      width: 100%;
+      min-height: 36px;
+      padding: 7px 10px;
+      font-size: 0.86rem;
+    }
   }
 </style>

@@ -311,3 +311,113 @@ describe("/admin/sync endpoint", () => {
     expect(anonymous.status).toBe(401);
   });
 });
+
+describe("panel edits win over sheet sync (PP-58)", () => {
+  it("skips edited and removed groups on a changed sheet and on 'Sincronizar ahora', while syncing the rest", async () => {
+    sheetBody = csv(
+      "1,Ana Original,ana@example.com,2",
+      "2,Bea Original,bea@example.com,2",
+      "3,Cris Original,cris@example.com,2",
+      "5,Normal Original,normal@example.com,2",
+    );
+    await runCsvImport(env, "cron");
+    const initial = (await allInvitations()).map((r) => ({ id: r.id, key: r.source_key }));
+    const idByKey = new Map(initial.map((r) => [r.key, r.id]));
+    const id1 = idByKey.get("1")!;
+    const id2 = idByKey.get("2")!;
+    const id3 = idByKey.get("3")!;
+    const id5 = idByKey.get("5")!;
+    const anaRow = await env.DB.prepare("SELECT id FROM guests WHERE invitation_id = ?1")
+      .bind(id1)
+      .first<{ id: number }>();
+    const cridRow = await env.DB.prepare("SELECT id FROM guests WHERE invitation_id = ?1")
+      .bind(id3)
+      .first<{ id: number }>();
+
+    const cookie = await loginAs(ADMIN);
+
+    // Edit group 1 via the panel (label, seats, guest rename, extra email).
+    const edit1 = await postForm(
+      "/admin/invitados",
+      {
+        action: "save",
+        invitation: String(id1),
+        label: "Ana Editada Panel",
+        maxSeats: "3",
+        memberKey: [`id:${anaRow!.id}`, "new:0"],
+        memberName: ["Ana Panel", "Nuevo Panel"],
+        primaryKey: `id:${anaRow!.id}`,
+        emailKey: ["ana@example.com", ""],
+        emailValue: ["ana.panel@example.com", "extra.panel@example.com"],
+      },
+      cookie,
+    );
+    expect(edit1.status).toBe(303);
+
+    // Also edit group 3 lightly (sets manual_override) and later drop it from the sheet:
+    // deactivateMissing must NOT deactivate a manual_override group.
+    const edit3 = await postForm(
+      "/admin/invitados",
+      {
+        action: "save",
+        invitation: String(id3),
+        label: "Cris Panel",
+        maxSeats: "2",
+        memberKey: [`id:${cridRow!.id}`],
+        memberName: ["Cris Original"],
+        primaryKey: `id:${cridRow!.id}`,
+        emailKey: ["cris@example.com"],
+        emailValue: ["cris@example.com"],
+      },
+      cookie,
+    );
+    expect(edit3.status).toBe(303);
+
+    // Remove (deactivate) group 2 from the panel.
+    const remove2 = await postForm(
+      "/admin",
+      { action: "confirmar-baja", invitation: String(id2) },
+      cookie,
+    );
+    expect(remove2.status).toBe(303);
+
+    // Sheet changes (different content hash): contradicts groups 1 & 2, drops 3, edits 5, adds 4.
+    sheetBody = csv(
+      "1,Ana Hoja Cambiada,ana.hoja@example.com,5",
+      "2,Bea Hoja Vuelve,bea@example.com,2",
+      "4,Nueva Cuatro,cuatro@example.com,2",
+      "5,Normal Cambiado En Hoja,normal@example.com,6",
+    );
+    const sync = await postForm("/admin/sync", {}, cookie);
+    expect(sync.status).toBe(303);
+    expect(sync.headers.get("Location")).toBe("/admin?sync=imported");
+
+    const rows = await allInvitations();
+    const g1 = rows.find((r) => r.id === id1)!;
+    expect(g1).toMatchObject({ label: "Ana Editada Panel", max_seats: 3, active: 1 });
+    expect(await guestsFor(id1)).toEqual([
+      { name: "Ana Panel", is_primary: 1 },
+      { name: "Nuevo Panel", is_primary: 0 },
+    ]);
+    expect(await emailsFor(id1)).toEqual(["ana.panel@example.com", "extra.panel@example.com"]);
+
+    // Removed group 2 is NEVER reactivated by the sheet, and its guests/emails untouched.
+    const g2 = rows.find((r) => r.id === id2)!;
+    expect(g2).toMatchObject({ label: "Bea Original", active: 0 });
+    expect(await guestsFor(id2)).toEqual([{ name: "Bea Original", is_primary: 1 }]);
+    expect(await emailsFor(id2)).toEqual(["bea@example.com"]);
+
+    // Edited group 3 is absent from the sheet, yet stays active under panel control.
+    const g3 = rows.find((r) => r.id === id3)!;
+    expect(g3).toMatchObject({ label: "Cris Panel", active: 1 });
+
+    // Un-edited group 5 still follows the sheet, and new group 4 is imported.
+    const g5 = rows.find((r) => r.id === id5)!;
+    expect(g5).toMatchObject({ label: "Normal Cambiado En Hoja", max_seats: 6, active: 1 });
+    expect(rows.some((r) => r.source_key === "4")).toBe(true);
+
+    // sync_log counts only the groups actually upserted (4 and 5 = 2).
+    const log = await lastSyncLog();
+    expect(log?.invitations).toBe(2);
+  });
+});

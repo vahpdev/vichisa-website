@@ -1,8 +1,9 @@
 /**
- * PP-17 · read-only RSVP overview for the admin panel, plus the CSV export.
+ * PP-17 · RSVP overview for the admin panel, plus the CSV export.
  * Only active invitations are listed (deactivated ones keep their RSVP but can
- * no longer attend). The panel changes nothing — responses move only through
- * the guest form (PP-15) or the sheet import (PP-12).
+ * no longer attend). RSVP answers move only through the guest form (PP-15),
+ * the admin answer-on-behalf path (PP-16) or the sheet import (PP-12); guest
+ * metadata edits from the panel (PP-58) live in `src/lib/admin-invitees.ts`.
  */
 
 export interface RsvpOverviewRow {
@@ -15,6 +16,8 @@ export interface RsvpOverviewRow {
   dietaryNotes: string | null;
   /** Names imported from the guest sheet (for search, not shown as confirmed). */
   guests: string[];
+  /** true = edited by hand in /admin; the sheet sync no longer touches it. */
+  manualOverride: boolean;
 }
 
 export interface RsvpOverview {
@@ -32,7 +35,8 @@ export async function listRsvpOverview(db: D1Database): Promise<RsvpOverview> {
   const { results: invitations } = await db
     .prepare(
       `SELECT i.id AS id, i.label AS label, i.max_seats AS maxSeats,
-              r.attending AS attending, r.dietary_notes AS dietaryNotes
+              r.attending AS attending, r.dietary_notes AS dietaryNotes,
+              i.manual_override AS manualOverride
          FROM invitations i
          LEFT JOIN rsvps r ON r.invitation_id = i.id
         WHERE i.active = 1`,
@@ -44,6 +48,7 @@ export async function listRsvpOverview(db: D1Database): Promise<RsvpOverview> {
       maxSeats: number;
       attending: number | null;
       dietaryNotes: string | null;
+      manualOverride: number;
     }>();
 
   const { results: attendeeRows } = await db
@@ -77,6 +82,7 @@ export async function listRsvpOverview(db: D1Database): Promise<RsvpOverview> {
     attendees: attendeesByInvitation.get(inv.id) ?? [],
     dietaryNotes: inv.dietaryNotes,
     guests: guestsByInvitation.get(inv.id) ?? [],
+    manualOverride: inv.manualOverride === 1,
   }));
 
   // Pending first (they need a nudge), then sí, then no; alphabetical in each.

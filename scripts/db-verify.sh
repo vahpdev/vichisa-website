@@ -101,6 +101,14 @@ check "link session without email is allowed" "1" \
 check_contains "session without email or invitation rejected" "CHECK constraint failed" \
   "$(run "INSERT INTO sessions (token_hash, expires_at) VALUES ('hash-empty', strftime('%Y-%m-%dT%H:%M:%fZ','now','+30 days'));")"
 
+# PP-58 · manual_override and admin_removed are strict booleans, default 0.
+check "manual_override defaults to 0" "0" \
+  "$(sql "SELECT manual_override FROM invitations WHERE id=1;")"
+check_contains "manual_override rejects non-boolean" "CHECK constraint failed" \
+  "$(run "UPDATE invitations SET manual_override=2 WHERE id=1;")"
+check_contains "admin_removed rejects non-boolean" "CHECK constraint failed" \
+  "$(run "UPDATE invitations SET admin_removed=5 WHERE id=1;")"
+
 if [ "$fail" -eq 0 ]; then
   echo "All schema hardening checks passed."
 else

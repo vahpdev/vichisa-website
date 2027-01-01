@@ -1,0 +1,439 @@
+---
+import MinimalLayout from "../../layouts/MinimalLayout.astro";
+import {
+  applyInviteeEditPlan,
+  INVITATION_LABEL_MAX,
+  NEW_EMAIL_ROWS,
+  NEW_MEMBER_ROWS,
+  parseInviteeEditForm,
+  readInvitationDetail,
+} from "../../lib/admin-invitees";
+import { getEnv } from "../../lib/env";
+import { isSameOriginRequest } from "../../lib/http";
+import { ATTENDEE_NAME_MAX } from "../../lib/rsvp";
+
+// PP-58 · edit one invitation (group label, seats, guest names and login emails).
+// Deactivating / reactivating lives in /admin so confirmation and list redirects
+// are shared with the panel rows. Same contract as the rest of /admin: admin-only
+// via middleware, same-origin POST, POST -> 303, works without JavaScript.
+
+const env = getEnv();
+
+const backToEdit = (id: string, values: Record<string, string>) => {
+  const target = new URL("/admin/invitados", Astro.url);
+  if (id) target.searchParams.set("id", id);
+  for (const [key, value] of Object.entries(values)) target.searchParams.set(key, value);
+  return Astro.redirect(`${target.pathname}${target.search}`, 303);
+};
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const id = String(form.get("invitation") ?? "");
+  if (!isSameOriginRequest(Astro.request)) return backToEdit(id, { error: "origen" });
+  if (String(form.get("action") ?? "") !== "save") return backToEdit(id, { error: "accion" });
+
+  const parsed = await parseInviteeEditForm(env.DB, form);
+  if (!parsed.ok) return backToEdit(id, { error: parsed.error });
+
+  try {
+    await applyInviteeEditPlan(env.DB, parsed.plan);
+  } catch (error) {
+    if (String(error).includes("UNIQUE constraint failed: invitation_emails.email")) {
+      return backToEdit(String(parsed.plan.invitationId), { error: "correo-duplicado" });
+    }
+    throw error;
+  }
+
+  return backToEdit(String(parsed.plan.invitationId), { guardado: "1" });
+}
+
+const params = Astro.url.searchParams;
+const idRaw = params.get("id") ?? "";
+const id = /^\d+$/.test(idRaw) ? Number.parseInt(idRaw, 10) : 0;
+const detail = await readInvitationDetail(env.DB, id);
+if (!detail) return Astro.redirect("/admin?error=invitacion", 303);
+
+const memberRows = [
+  ...detail.members.map((m) => ({
+    key: `id:${m.id}`,
+    name: m.name,
+    isPrimary: m.isPrimary,
+    isNew: false,
+  })),
+  ...Array.from({ length: NEW_MEMBER_ROWS }, (_, i) => ({
+    key: `new:${i}`,
+    name: "",
+    isPrimary: false,
+    isNew: true,
+  })),
+];
+
+const emailRows = [
+  ...detail.emails.map((email) => ({ key: email, value: email, isNew: false })),
+  ...Array.from({ length: NEW_EMAIL_ROWS }, () => ({ key: "", value: "", isNew: true })),
+];
+
+const ERROR_MESSAGES: Record<string, string> = {
+  origen: "No se pudo guardar. Inténtalo de nuevo.",
+  accion: "No se pudo completar la acción. Inténtalo de nuevo.",
+  invitacion: "Esa invitación no existe.",
+  label: `Ponle un nombre a la invitación (máximo ${INVITATION_LABEL_MAX} caracteres).`,
+  plazas:
+    "Las plazas deben ser un número entero de 1 a 999 y no pueden ser menos que las personas ya confirmadas.",
+  miembros: "La invitación tiene que tener al menos una persona.",
+  "miembro-vacio":
+    "Hay una persona sin nombre. Escribe su nombre o marca «Quitar» si ya no forma parte.",
+  nombre: `Ningún nombre puede pasar de ${ATTENDEE_NAME_MAX} caracteres.`,
+  "miembro-duplicado": "Hay dos personas con el mismo nombre en la invitación. Revisa los nombres.",
+  nadie:
+    "No puedes quitar a todas las personas confirmadas de una invitación que viene. Si al final no viene nadie, cambia antes su respuesta a «No» en «Responder por un invitado».",
+  correo: "Revisa los correos: uno no tiene formato válido (o quedó vacío sin marcar «Quitar»).",
+  "correo-duplicado":
+    "Uno de los correos está repetido o ya pertenece a otra invitación. Cada correo solo puede estar en un grupo.",
+};
+const errorMessage = params.get("error")
+  ? (ERROR_MESSAGES[params.get("error") ?? ""] ?? ERROR_MESSAGES.origen)
+  : null;
+
+const attendingText =
+  detail.attending === true
+    ? `Sí · ${detail.attendees.join(", ") || "sin nombres"}`
+    : detail.attending === false
+      ? "No"
+      : "Pendiente";
+---
+
+<MinimalLayout title="Editar invitación" wide>
+  <div class="edit-intro">
+    <p class="muted small">
+      Invitación <strong>{detail.id}</strong>
+      {detail.sourceKey
+        ? ` · Hoja de invitados (ID ${detail.sourceKey})`
+        : " · Sin ID de hoja"} · {detail.active ? "Activa" : "Eliminada (inactiva)"}
+    </p>
+    {detail.active && (
+      <p class="muted small">
+        Respuesta guardada: {attendingText} ·{" "}
+        <a href={`/admin/rsvp?invitacion=${detail.id}`}>Cambiar respuesta</a>
+      </p>
+    )}
+    {detail.sourceKey && !detail.manualOverride && (
+      <p class="muted small">
+        Al guardar desde aquí, este grupo pasa a depender del panel: los cambios posteriores en la
+        hoja de Google ya no sobrescribirán sus datos.
+      </p>
+    )}
+    {detail.manualOverride && (
+      <p class="muted small">
+        Editado a mano: la sincronización de la hoja no modifica este grupo.
+      </p>
+    )}
+  </div>
+
+  {!detail.active && (
+    <p class="notice">
+      Esta invitación está eliminada: no aparece en el listado activo y sus accesos están cortados.
+      Puedes corregir sus datos abajo y reactivarla desde el recuadro «Reactivar invitación».
+    </p>
+  )}
+  {params.get("guardado") === "1" && (
+    <p class="notice" role="status">
+      Cambios guardados. Ya están en vigor.
+    </p>
+  )}
+  {errorMessage && (
+    <p class="error" role="alert">
+      {errorMessage}
+    </p>
+  )}
+
+  <form method="post" action="/admin/invitados" class="edit-form">
+    <input type="hidden" name="invitation" value={detail.id} />
+    <input type="hidden" name="action" value="save" />
+
+    <fieldset>
+      <legend>Datos del grupo</legend>
+      <div class="group-fields">
+        <label class="field">
+          Nombre de la invitación
+          <input
+            type="text"
+            name="label"
+            value={detail.label}
+            maxlength={INVITATION_LABEL_MAX}
+            required
+          />
+        </label>
+        <label class="field seats-field">
+          Plazas
+          <input
+            type="number"
+            name="maxSeats"
+            value={detail.maxSeats}
+            min="1"
+            max="999"
+            step="1"
+            required
+          />
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Personas de la invitación</legend>
+      <p class="muted small">
+        «Principal» marca a la persona titular. Quitar a alguien que ya confirmó también lo quita de
+        los asistentes confirmados; añadir a alguien aquí no confirma su asistencia.
+      </p>
+      <div class="rows">
+        {memberRows.map((m, i) => (
+          <div class="edit-row member-row">
+            <input type="hidden" name="memberKey" value={m.key} />
+            <label class="row-input">
+              <span class="sr-only">{m.isNew ? `Nueva persona ${i + 1}` : "Nombre"}</span>
+              <input
+                type="text"
+                name="memberName"
+                value={m.name}
+                maxlength={ATTENDEE_NAME_MAX}
+                placeholder={m.isNew ? "Añadir persona (opcional)" : "Nombre y apellidos"}
+              />
+            </label>
+            <label class="inline-check">
+              <input type="radio" name="primaryKey" value={m.key} checked={m.isPrimary} />
+              <span>Principal</span>
+            </label>
+            {m.isNew ? (
+              <span class="row-spacer" aria-hidden="true"></span>
+            ) : (
+              <label class="inline-check">
+                <input type="checkbox" name="memberRemove" value={m.key} />
+                <span>Quitar</span>
+              </label>
+            )}
+          </div>
+        ))}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Correos de acceso</legend>
+      <p class="muted small">
+        Cada correo solo puede estar en un grupo. Si editas una dirección, la antigua deja de dar
+        acceso; para eliminarla sin poner otra, marca «Quitar». Un grupo puede quedarse sin correo
+        (usa enlaces de invitación).
+      </p>
+      <div class="rows">
+        {emailRows.map((e, i) => (
+          <div class="edit-row email-row">
+            <input type="hidden" name="emailKey" value={e.key} />
+            <label class="row-input">
+              <span class="sr-only">{e.isNew ? `Nuevo correo ${i + 1}` : `Correo ${i + 1}`}</span>
+              <input
+                type="email"
+                name="emailValue"
+                value={e.value}
+                placeholder="correo@ejemplo.com"
+              />
+            </label>
+            {e.isNew ? (
+              <span class="row-spacer" aria-hidden="true"></span>
+            ) : (
+              <label class="inline-check">
+                <input type="checkbox" name="emailRemove" value={e.key} />
+                <span>Quitar</span>
+              </label>
+            )}
+          </div>
+        ))}
+      </div>
+    </fieldset>
+
+    <div class="edit-actions">
+      <button class="cta" type="submit">
+        Guardar cambios
+      </button>
+      <a class="cta ghost" href="/admin">
+        Cancelar
+      </a>
+    </div>
+  </form>
+
+  <section class="state-box">
+    {detail.active ? (
+      <>
+        <h2>Eliminar invitación</h2>
+        <p class="muted small">
+          La quita del listado, las estadísticas y el CSV y corta sus accesos al momento. Su
+          respuesta se conserva y podéis reactivarla después.
+        </p>
+        <a class="cta ghost" href={`/admin?baja=${detail.id}`}>
+          Eliminar invitación
+        </a>
+      </>
+    ) : (
+      <>
+        <h2>Reactivar invitación</h2>
+        <p class="muted small">
+          Vuelve a aparecer en el panel, puede recibir correos y sus invitados recuperan el acceso
+          con su correo o enlace.
+        </p>
+        <form method="post" action="/admin" class="state-form">
+          <input type="hidden" name="action" value="reactivar" />
+          <input type="hidden" name="invitation" value={detail.id} />
+          <input type="hidden" name="volver" value="editar" />
+          <button class="cta" type="submit">
+            Reactivar invitación
+          </button>
+        </form>
+      </>
+    )}
+  </section>
+
+  <p class="small">
+    <a href="/admin">Volver al panel</a>
+  </p>
+</MinimalLayout>
+
+<style>
+  .edit-intro {
+    display: grid;
+    gap: 6px;
+  }
+  .edit-intro p,
+  .state-box p {
+    margin: 0;
+  }
+  .edit-form {
+    display: grid;
+    gap: 24px;
+  }
+  .edit-form fieldset {
+    display: grid;
+    gap: 12px;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .edit-form fieldset + fieldset {
+    padding-top: 20px;
+    position: relative;
+  }
+  .edit-form fieldset + fieldset::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--line);
+  }
+  .edit-form legend {
+    font-family: var(--f-display);
+    font-size: 1.25rem;
+    padding: 0;
+    margin-bottom: 2px;
+  }
+  .group-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7rem;
+    gap: 14px;
+    align-items: start;
+  }
+  .edit-form input[type="number"] {
+    width: 100%;
+    font: inherit;
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .rows {
+    display: grid;
+    gap: 8px;
+  }
+  .edit-row {
+    display: grid;
+    align-items: center;
+    gap: 10px;
+  }
+  .member-row {
+    grid-template-columns: minmax(0, 1fr) 6.5rem 5rem;
+  }
+  .email-row {
+    grid-template-columns: minmax(0, 1fr) 5rem;
+  }
+  .row-spacer {
+    display: block;
+  }
+  .row-input {
+    position: relative;
+    min-width: 0;
+  }
+  .inline-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .inline-check input[type="radio"],
+  .inline-check input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: var(--olive-text);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .edit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .state-box {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .state-box h2 {
+    font-family: var(--f-display);
+    font-size: 1.25rem;
+    margin: 0;
+  }
+  .state-box .cta {
+    padding: 10px 20px;
+    justify-self: start;
+  }
+  .state-box form.state-form {
+    display: block;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    border-radius: 0;
+  }
+  @media (max-width: 480px) {
+    .group-fields {
+      grid-template-columns: minmax(0, 1fr) 5.5rem;
+      gap: 10px;
+    }
+    .member-row {
+      grid-template-columns: 6.5rem 1fr;
+    }
+    .member-row .row-input {
+      grid-column: 1 / -1;
+    }
+    .member-row .inline-check:last-child {
+      justify-self: end;
+    }
+  }
+</style>

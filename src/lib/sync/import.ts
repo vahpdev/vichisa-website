@@ -21,6 +21,10 @@ import { columnIndex, parseCsvRows } from "./csv";
  * - A group that disappears from the sheet is deactivated (`active = 0`),
  *   never deleted — its RSVPs survive (children are ON DELETE RESTRICT).
  * - Manual invitations (NULL source_key) are never touched.
+ * - Groups edited or removed from /admin (`manual_override = 1` or
+ *   `admin_removed = 1`, PP-58) are never touched either: panel edits win over
+ *   the sheet, a removed group is never reactivated, and `deactivateMissing`
+ *   leaves `manual_override` groups under panel control.
  * - Row problems (missing ID/name, bad email, mismatched Plazas) are collected
  *   into `errors` and stored on the sync_log row; they never abort the run.
  */
@@ -30,7 +34,7 @@ export interface SyncSummary {
   contentHash: string;
   /** Data rows parsed (header excluded). */
   rows: number;
-  /** Groups (invitations) upserted. */
+  /** Groups (invitations) upserted (excludes groups skipped for manual override). */
   invitations: number;
   /** Invitations deactivated because they vanished from the sheet. */
   deactivated: number;
@@ -76,8 +80,9 @@ export async function runCsvImport(env: Env, actor: string): Promise<SyncSummary
   const { groups, errors, rowCount } = buildGroups(text);
 
   const seenKeys = new Set<string>();
+  let upserted = 0;
   for (const group of groups) {
-    await upsertGroup(env.DB, group);
+    if (await upsertGroup(env.DB, group)) upserted++;
     seenKeys.add(group.sourceKey);
   }
   const deactivated = await deactivateMissing(env.DB, seenKeys);
@@ -89,7 +94,7 @@ export async function runCsvImport(env: Env, actor: string): Promise<SyncSummary
     .bind(
       nowIso(),
       rowCount,
-      groups.length,
+      upserted,
       errors.length > 0 ? JSON.stringify(errors) : null,
       SOURCE,
       filenameFromUrl(url),
@@ -103,7 +108,7 @@ export async function runCsvImport(env: Env, actor: string): Promise<SyncSummary
     status: "imported",
     contentHash,
     rows: rowCount,
-    invitations: groups.length,
+    invitations: upserted,
     deactivated,
     errors,
   };
@@ -199,12 +204,23 @@ function buildGroups(text: string): { groups: ParsedGroup[]; errors: string[]; r
   return { groups, errors, rowCount };
 }
 
-/** Upserts one group and mirrors its guests and emails. */
-async function upsertGroup(db: D1Database, group: ParsedGroup): Promise<void> {
+/**
+ * Upserts one group and mirrors its guests and emails.
+ * Returns false without writing anything when the group has been edited or
+ * removed from /admin (`manual_override` or `admin_removed`).
+ */
+async function upsertGroup(db: D1Database, group: ParsedGroup): Promise<boolean> {
   const existing = await db
-    .prepare("SELECT id FROM invitations WHERE source_key = ?1")
+    .prepare(
+      `SELECT id, manual_override AS manualOverride, admin_removed AS adminRemoved
+         FROM invitations WHERE source_key = ?1`,
+    )
     .bind(group.sourceKey)
-    .first<{ id: number }>();
+    .first<{ id: number; manualOverride: number; adminRemoved: number }>();
+
+  if (existing && (existing.manualOverride === 1 || existing.adminRemoved === 1)) {
+    return false;
+  }
 
   let invitationId: number;
   if (existing) {
@@ -248,12 +264,17 @@ async function upsertGroup(db: D1Database, group: ParsedGroup): Promise<void> {
       .bind(email, invitationId)
       .run();
   }
+
+  return true;
 }
 
 /** Sets active = 0 on sheet-managed invitations that are gone from the sheet. */
 async function deactivateMissing(db: D1Database, seenKeys: Set<string>): Promise<number> {
   const { results } = await db
-    .prepare("SELECT id, source_key FROM invitations WHERE source_key IS NOT NULL AND active = 1")
+    .prepare(
+      `SELECT id, source_key FROM invitations
+        WHERE source_key IS NOT NULL AND active = 1 AND manual_override = 0`,
+    )
     .bind()
     .all<{ id: number; source_key: string }>();
 
