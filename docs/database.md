@@ -217,20 +217,25 @@ refuses an empty selection.
   send), are refused with an empty selection or once the RSVP deadline has
   passed, and confirm with the invitation and address counts of that
   selection.
-- **Invitation artwork & layout (PP-59 / PP-61):** `invitationEmail(label)`
-  renders the couple's approved mockup layout: dark olive background
-  (`#1b2b04`) with `ISABEL Y VICENTE` eyebrow and footer, cream inner card
-  (`#f3f1e5`) with the 1200×1440 card image full-bleed on top
-  (`https://vichisa.com/img/invitacion-2027-v2.jpg`, the corrected `PAZO MIRANDA`
-  card), serif heading `¡Nos casamos!`, italic line, ceremony and reception
-  blocks with addresses, escaped `Invitación: ${escapeHtml(label)}`, a wide dark
-  olive `CONFIRMAR ASISTENCIA` button linking to `https://vichisa.com/rsvp`
-  (deep-linking through login via `next` when logged out) and the deadline /
-  `vichisa.com/login` (`?next=/rsvp`) / contact lines below. Uses table-based
-  inline CSS and web-safe serif/sans stacks because Gmail strips `@font-face`.
-  Both earlier image URLs (`/img/invitacion.jpg` and `/img/invitacion-2027.jpg`)
-  stay on the server unchanged so emails already delivered keep their original
-  card; the new filename avoids Gmail's proxy cache. `reminderEmail` is
+- **Invitation artwork & concise layout (PP-59 / PP-63):** `invitationEmail(label)`
+  keeps the mockup styling — dark olive frame (`#1b2b04`), cream card (`#f3f1e5`),
+  serif heading/italic, hairline dividers and wide dark olive `Confirmar
+asistencia` button (`#1b2b03`) linking to `https://vichisa.com/rsvp` — widened to
+  `max-width: 600px` so the full-bleed card image renders larger, and uses a
+  lossless `jpegtran` block crop (`public/img/invitacion-2027-crop.jpg`,
+  `912×1312` at offset `+144+64` — pure JPEG coefficient copy with no
+  re-encoding, ~166 KB vs ~211 KB) served at a fresh URL
+  (`https://vichisa.com/img/invitacion-2027-crop.jpg`). Cropping away excess outer
+  background margin makes the inner paper invite fill ~89% of image width
+  instead of ~67% (~31% larger on screen at the same display width, at native
+  pixel sharpness). Body text is limited to
+  Vicente's exact lines: `¡Nos casamos!`, the italic invitation sentence, escaped
+  `Invitación: ${escapeHtml(label)}`, the button label, the deadline sentence with
+  `vichisa.com/login` (`href` to `/login?next=/rsvp`) and `¿Preguntas? Escríbannos a
+boda@vichisa.com` (no outer header/footer text, no date/venue blocks, no
+  `¡Los esperamos!`). Uses table-based inline CSS and web-safe serif/sans stacks.
+  Older image URLs (`/img/invitacion.jpg` and `/img/invitacion-2027.jpg`) stay on
+  the server unchanged for previously delivered emails. `reminderEmail` is
   unchanged and has no image.
 - **Gmail dark-mode opt-out (PP-62):** Gmail iOS dark mode does full luminance
   inversion (turns light cream dark _and_ dark olive backgrounds/buttons pale
