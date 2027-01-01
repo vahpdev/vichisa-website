@@ -24,7 +24,7 @@ through the `DB` binding (`env.DB`).
 | `sessions`            | `token_hash` (PK), `email`, `invitation_id`, `created_at`, `expires_at`, `revoked_at`                              | Opaque cookie token; only its SHA-256 hash is stored. Email sessions keep `invitation_id` NULL; invitation-link sessions have `email` NULL and `invitation_id` set.                                                                                   |
 | `invitation_tokens`   | `id`, `invitation_id`, `token_hash`, `created_at`, `revoked_at`                                                    | PP-16 revocable links for guests without email. Only the SHA-256 hash is stored.                                                                                                                                                                      |
 | `rsvp_notifications`  | `invitation_id` (PK), `fingerprint`, `kind`, `sent_at`                                                             | PP-16 idempotency: the last answer emailed per invitation.                                                                                                                                                                                            |
-| `invitation_mail_log` | `id` (PK), `invitation_id`, `kind`, `sent_at`                                                                      | Every invitation (`invitacion`) or reminder (`recordatorio`) sent from the panel. Drives the once-only invitation and the 24h reminder cooldown.                                                                                                      |
+| `invitation_mail_log` | `id` (PK), `invitation_id`, `kind`, `sent_at`                                                                      | Every invitation (`invitacion`) or reminder (`recordatorio`) sent from the panel. Drives once-only default invitations (explicit resends append more rows), the 24h reminder cooldown and failure rollback by row `id`.                               |
 
 Conventions:
 
@@ -193,15 +193,36 @@ refuses an empty selection.
   invitations that have at least one email and no `invitacion` row in
   `invitation_mail_log`. A second attempt only reaches unsent (or failed)
   selections.
+- **Reenviar invitaciones** (PP-59) sends `invitationEmail` to every selected,
+  active invitation with an email — even those already logged as invited or
+  with an RSVP answer (pending, Sí or No). Only missing-email and inactive
+  groups are skipped. `planInvitationMails` and `sendInvitationMails` take a
+  trailing `{ resend: true }` options argument that bypasses only the
+  `invitacion` `lastSent` skip (reminder cooldown/answered rules ignore it).
+  It posts `preparar-reenvio-invitaciones` / `enviar-reenvio-invitaciones`
+  (button label «Confirmar reenvío», explicit warning that already-invited
+  guests receive it again). Each successful resend appends a new `kind =
+'invitacion'` log row, so `MAX(sent_at)` moves forward and the regular
+  «Enviar invitaciones» button still skips that group afterwards. On provider
+  failure only the newly inserted `logId` is deleted; earlier history stays.
+  Result URLs carry `reenvio=1` so the notice reads «Se han reenviado N
+  invitaciones.». No schema change: `invitation_mail_log` has no unique
+  constraint on `(invitation_id, kind)`.
 - **Enviar recordatorios** sends `reminderEmail` only to the selected
   invitations whose RSVP is still pending (`attending IS NULL`), have an
   email, and have no `recordatorio` row from the last 24 hours
   (`REMINDER_COOLDOWN_MS`).
-- Both buttons POST `invitation` ids to `/admin` behind the same-origin guard
+- All three buttons POST `invitation` ids to `/admin` behind the same-origin guard
   (`preparar-*` actions render the confirmation and `enviar-*` perform the
   send), are refused with an empty selection or once the RSVP deadline has
   passed, and confirm with the invitation and address counts of that
   selection.
+- **Invitation artwork (PP-59):** `invitationEmail` embeds
+  `https://vichisa.com/img/invitacion-2027.jpg` (the 1200×1440 portrait card).
+  The fresh filename bypasses Gmail's image proxy cache for new and resent
+  emails. The old `public/img/invitacion.jpg` (landscape) is kept on the server
+  unchanged so emails delivered before PP-59 keep rendering their original
+  card. `reminderEmail` has no image.
 - Sends go through Resend's `/emails/batch` endpoint (100 emails per request).
   Each log row is claimed before the request; a rejected batch deletes only
   those rows, so the next attempt retries the failed invitations and never

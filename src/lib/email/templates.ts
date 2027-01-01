@@ -184,7 +184,10 @@ export function rsvpCoupleEmail(content: RsvpEmailContent): EmailContent {
 const LOGIN_URL = "https://vichisa.com/login";
 const CONTACT_URL = "mailto:boda@vichisa.com";
 const INVITATION_IMAGE = {
-  src: "https://vichisa.com/img/invitacion.jpg",
+  // PP-59 · portrait card on a fresh URL so Gmail's image proxy cannot serve the
+  // old cached landscape artwork. /img/invitacion.jpg stays on the server so
+  // already-delivered emails keep rendering the original card.
+  src: "https://vichisa.com/img/invitacion-2027.jpg",
   alt: "Invitación de boda de Isabel América y Vicente Andrés: viernes 9 de julio de 2027, 5:00 p. m.",
 };
 
