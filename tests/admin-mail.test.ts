@@ -133,14 +133,14 @@ describe("sendInvitationMails", () => {
       expect(mail.html).not.toContain('src="https://vichisa.com/img/invitacion.jpg"');
       expect(mail.html).not.toContain('src="https://vichisa.com/img/invitacion-2027.jpg"');
       expect(mail.html).toContain("¡Nos casamos!");
-      expect(mail.html).toContain("Igrexa de Santa Baia de Alcabre");
-      expect(mail.html).toContain("Pazo Los Escudos");
       expect(mail.html).toContain("15 de mayo de 2027");
       expect(mail.html).toContain(`Invitación: ${label}`);
       expect(mail.html).toContain('href="https://vichisa.com/rsvp"');
       expect(mail.html).toContain(">Confirmar asistencia</a>");
+      expect(mail.html).not.toContain("Igrexa de Santa Baia");
+      expect(mail.html).not.toContain("¡Los esperamos!");
       expect(mail.text).toContain(`Invitación: ${label}`);
-      expect(mail.text).toContain("Igrexa de Santa Baia de Alcabre");
+      expect(mail.text).not.toContain("Igrexa de Santa Baia");
     }
     expect(await mailLogCount()).toBe(2);
 
@@ -258,55 +258,68 @@ describe("personalized labels", () => {
   });
 });
 
-describe("invitation email layout (PP-61 mockup)", () => {
-  it("renders the dark olive frame, cream card, new image, venues, label and CTA from the mockup", () => {
+describe("invitation email layout (PP-63 concise copy, larger image)", () => {
+  it("keeps the mockup styling at 600px width with ONLY Vicente's requested body text", () => {
     const mail = invitationEmail("Isabel Pazo");
     expect(mail.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
 
+    // Styling + larger image container
     expect(mail.html).toContain("background-color:#1b2b04");
     expect(mail.html).toContain("background-color:#f3f1e5");
-    expect(mail.html).toContain("ISABEL Y VICENTE");
-    expect(mail.html).toContain('src="https://vichisa.com/img/invitacion-2027-v2.jpg"');
-    expect(mail.html).toContain('alt="Invitación de boda de Isabel América y Vicente Andrés');
-    expect(mail.html).toContain("¡Nos casamos!");
-    expect(mail.html).toContain(
-      "Nos encantaría contar con ustedes en este día tan especial para nosotros.",
-    );
-    expect(mail.html).toContain("VIERNES 9 DE JULIO DE 2027");
-    expect(mail.html).toContain("5:00 P. M.");
-    expect(mail.html).toContain("CEREMONIA");
-    expect(mail.html).toContain("Igrexa de Santa Baia de Alcabre");
-    expect(mail.html).toContain("Avenida da Atlántida, 112 · Alcabre, Vigo");
-    expect(mail.html).toContain("RECEPCIÓN");
-    expect(mail.html).toContain("Pazo Los Escudos");
-    expect(mail.html).toContain("Avenida da Atlántida, 106 · Vigo");
-    expect(mail.html).toContain("Invitación: Isabel Pazo");
     expect(mail.html).toContain('bgcolor="#1b2b03"');
-    expect(mail.html).toContain("Confirmar asistencia");
-    expect(mail.html).toContain("15 de mayo de 2027");
-    expect(mail.html).toContain(">vichisa.com/login</a>");
-    expect(mail.html).toContain("boda@vichisa.com");
-    expect(mail.html).toContain("¡Los esperamos!");
+    expect(mail.html).toContain("max-width:600px");
+    expect(mail.html).toContain("table-layout:fixed");
+    expect(mail.html).not.toContain('width="430"');
+    expect(mail.html).toContain('src="https://vichisa.com/img/invitacion-2027-v2.jpg"');
+    expect(mail.html).toContain('width="598"');
+    expect(mail.html).toContain('alt="Invitación de boda de Isabel América y Vicente Andrés');
+    expect(mail.html.match(/<img\b/g)).toHaveLength(1);
 
-    // Gmail iOS/Android dark-mode opt-out (exact lowercase values per Google docs)
-    // so our dark olive frame and cream card are not luminance-inverted.
+    // Exact visible text: only the lines Vicente listed (plus spaces between blocks)
+    const body = mail.html.match(/<body[^>]*>([\s\S]*)<\/body>/)?.[1] ?? "";
+    const visibleText = body
+      .replace(/<img\b[^>]*>/g, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    expect(visibleText).toBe(
+      [
+        "¡Nos casamos!",
+        "Nos encantaría contar con ustedes en este día tan especial para nosotros.",
+        "Invitación: Isabel Pazo",
+        "Confirmar asistencia",
+        "Confirmen su asistencia antes del 15 de mayo de 2027 en vichisa.com/login con su correo electrónico.",
+        "¿Preguntas? Escríbannos a boda@vichisa.com",
+      ].join(" "),
+    );
+
+    // Removed copy is gone in both HTML and text
+    for (const gone of [
+      "ISABEL Y VICENTE</p>",
+      "VIERNES 9 DE JULIO",
+      "5:00 P. M.",
+      "CEREMONIA",
+      "Igrexa",
+      "RECEPCIÓN",
+      "Pazo Los Escudos",
+      "Avenida da Atlántida",
+      "¡Los esperamos!",
+    ]) {
+      expect(mail.html, gone).not.toContain(gone);
+    }
+    expect(mail.text).not.toContain("Igrexa");
+    expect(mail.text).not.toContain("¡Los esperamos!");
+    expect(mail.text).toContain("Invitación: Isabel Pazo");
+    expect(mail.text).toContain("https://vichisa.com/login");
+
+    // PP-62 Gmail dark-mode protections preserved
     expect(mail.html).toContain('<meta name="color-scheme" content="light only">');
     expect(mail.html).toContain('<meta name="supported-color-schemes" content="light only">');
     expect(mail.html).toContain("color-scheme: only light;");
     expect(mail.html).toContain('bgcolor="#1b2b04"');
     expect(mail.html).toContain('bgcolor="#f3f1e5"');
     expect(mail.html).toContain("-webkit-text-size-adjust:100%");
-    // Addresses pre-linked to Maps with plain gray styling so mail clients do not
-    // auto-link them into blue underlined links.
-    expect(mail.html).toContain("query=Igrexa+de+Santa+Baia+de+Alcabre+Vigo");
-    expect(mail.html).toContain("query=Pazo+Los+Escudos+Hotel+Vigo");
-    expect(mail.html).toContain("color:#6b6e5a;text-decoration:none;");
-
-    expect(mail.html.match(/<img\b/g)).toHaveLength(1);
-    expect(mail.text).toContain("Invitación: Isabel Pazo");
-    expect(mail.text).toContain("Igrexa de Santa Baia de Alcabre");
-    expect(mail.text).toContain("Pazo Los Escudos");
-    expect(mail.text).toContain("https://vichisa.com/login");
   });
 
   it("the RSVP button target routes through login back to /rsvp when logged out", async () => {

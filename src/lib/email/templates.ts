@@ -210,11 +210,10 @@ const SANS = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 
 /**
  * Invitation email sent from the admin panel (both "Enviar invitaciones" and
- * "Reenviar invitaciones"). PP-61 · dark olive frame, cream inner card, portrait
- * card image full-bleed on top and the couple's approved layout below it, with
- * the personalized invitation label. Table-based inline CSS only so it renders
- * reliably in Gmail, Outlook and Apple Mail (web-safe serif/sans stacks because
- * Gmail strips @font-face).
+ * "Reenviar invitaciones"). PP-63 · keeps the dark olive frame, cream card,
+ * serif/italic typography, hairline dividers and wide dark button styling,
+ * enlarged to a 600px card so the card image is bigger, with ONLY Vicente's
+ * requested body lines. Keeps PP-62 Gmail `light only` dark-mode opt-out.
  */
 export function invitationEmail(label: string): EmailContent {
   const subject = "Invitación de boda - Isabel America y Vicente Andrés";
@@ -223,23 +222,17 @@ export function invitationEmail(label: string): EmailContent {
     "",
     "Nos encantaría contar con ustedes en este día tan especial para nosotros.",
     "",
-    "VIERNES 9 DE JULIO DE 2027 · 5:00 P. M.",
-    "",
-    "Ceremonia: Igrexa de Santa Baia de Alcabre (Avenida da Atlántida, 112 · Alcabre, Vigo)",
-    "Recepción: Pazo Los Escudos (Avenida da Atlántida, 106 · Vigo)",
-    "",
     `Invitación: ${label}`,
+    "",
+    `CONFIRMAR ASISTENCIA: ${RSVP_URL}`,
     "",
     `Confirmen su asistencia antes del 15 de mayo de 2027 en ${LOGIN_URL} con su correo electrónico.`,
     "",
-    "¿Preguntas? Escríbannos a boda@vichisa.com.",
-    "¡Los esperamos!",
-    "",
-    "9 de julio de 2027 · Vigo · boda@vichisa.com",
+    "¿Preguntas? Escríbannos a boda@vichisa.com",
   ].join("\n");
 
   const divider = (topSpace: number) => `<tr>
-                <td style="padding:${topSpace}px 26px 0;">
+                <td style="padding:${topSpace}px 36px 0;">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                     <tr>
                       <td style="border-top:1px solid #d9d7cb;height:1px;line-height:1px;font-size:0;">&nbsp;</td>
@@ -261,104 +254,57 @@ export function invitationEmail(label: string): EmailContent {
   <body bgcolor="#1b2b04" style="margin:0;padding:0;background-color:#1b2b04;color:#1b2b03;
     font-family:${SANS};-webkit-text-size-adjust:100%;text-size-adjust:100%;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#1b2b04"
-      style="background-color:#1b2b04;-webkit-text-size-adjust:100%;text-size-adjust:100%;">
+      style="width:100%;table-layout:fixed;background-color:#1b2b04;-webkit-text-size-adjust:100%;text-size-adjust:100%;">
       <tr>
-        <td align="center" style="padding:26px 14px 42px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-            style="max-width:480px;">
+        <td align="center" style="padding:22px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3f1e5"
+            style="width:100%;max-width:600px;table-layout:fixed;background-color:#f3f1e5;border:1px solid #e3e1d3;border-radius:4px;">
             <tr>
-              <td align="center" style="padding:0 0 30px;">
-                <p style="margin:0;font-family:${SANS};font-size:12px;line-height:17px;letter-spacing:0.28em;
-                  color:#bac2a6;">ISABEL Y VICENTE</p>
+              <td style="padding:0;line-height:0;">
+                <img src="${INVITATION_IMAGE.src}" alt="${escapeHtml(INVITATION_IMAGE.alt)}" width="598"
+                  style="display:block;width:100%;max-width:100%;height:auto;border:0;
+                    border-radius:3px 3px 0 0;" />
               </td>
             </tr>
             <tr>
-              <td>
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3f1e5"
-                  style="background-color:#f3f1e5;border:1px solid #e3e1d3;border-radius:4px;">
-                  <tr>
-                    <td style="padding:0;line-height:0;">
-                      <img src="${INVITATION_IMAGE.src}" alt="${escapeHtml(INVITATION_IMAGE.alt)}" width="480"
-                        style="display:block;width:100%;max-width:100%;height:auto;border:0;
-                          border-radius:3px 3px 0 0;" />
-                    </td>
-                  </tr>
-                  <tr>
-                    <td align="center" style="padding:50px 26px 0;">
-                      <p style="margin:0 0 28px;font-family:${SERIF};font-size:32px;line-height:38px;
-                        font-weight:normal;color:#1b2b03;">¡Nos casamos!</p>
-                      <p style="margin:0 auto;max-width:350px;font-family:${SERIF};font-style:italic;
-                        font-size:17px;line-height:32px;color:#555843;">Nos encantaría contar con ustedes en este día tan especial para nosotros.</p>
-                    </td>
-                  </tr>
-                  ${divider(28)}
-                  <tr>
-                    <td align="center" style="padding:36px 20px 0;">
-                      <p style="margin:0;font-family:${SERIF};font-size:13px;line-height:20px;letter-spacing:0.2em;
-                        color:#4b4f3b;">VIERNES 9 DE JULIO DE 2027</p>
-                      <p style="margin:8px 0 0;font-family:${SERIF};font-size:13px;line-height:20px;letter-spacing:0.2em;
-                        color:#666954;">5:00 P. M.</p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td align="center" style="padding:28px 20px 0;">
-                      <p style="margin:0 0 8px;font-family:${SANS};font-size:11px;line-height:16px;letter-spacing:0.24em;
-                        color:#7b7e69;">CEREMONIA</p>
-                      <p style="margin:0 0 6px;font-family:${SANS};font-size:17px;line-height:22px;font-weight:500;
-                        color:#232a12;">Igrexa de Santa Baia de Alcabre</p>
-                      <p style="margin:0;font-family:${SANS};font-size:13px;line-height:20px;
-                        color:#6b6e5a;"><a href="https://www.google.com/maps/search/?api=1&amp;query=Igrexa+de+Santa+Baia+de+Alcabre+Vigo" style="color:#6b6e5a;text-decoration:none;">Avenida da Atlántida, 112 · Alcabre, Vigo</a></p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td align="center" style="padding:28px 20px 0;">
-                      <p style="margin:0 0 8px;font-family:${SANS};font-size:11px;line-height:16px;letter-spacing:0.24em;
-                        color:#7b7e69;">RECEPCIÓN</p>
-                      <p style="margin:0 0 6px;font-family:${SANS};font-size:17px;line-height:22px;font-weight:500;
-                        color:#232a12;">Pazo Los Escudos</p>
-                      <p style="margin:0;font-family:${SANS};font-size:13px;line-height:20px;
-                        color:#6b6e5a;"><a href="https://www.google.com/maps/search/?api=1&amp;query=Pazo+Los+Escudos+Hotel+Vigo" style="color:#6b6e5a;text-decoration:none;">Avenida da Atlántida, 106 · Vigo</a></p>
-                    </td>
-                  </tr>
-                  ${divider(38)}
-                  <tr>
-                    <td align="center" style="padding:30px 20px 0;">
-                      <p style="margin:0;font-family:${SERIF};font-size:16px;line-height:22px;
-                        color:#2d3320;">Invitación: ${escapeHtml(label)}</p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td align="center" style="padding:22px 0 0;">
-                      <table role="presentation" width="333" cellpadding="0" cellspacing="0" align="center"
-                        style="width:333px;max-width:80%;margin:0 auto;">
-                        <tr>
-                          <td align="center" bgcolor="#1b2b03" style="border-radius:2px;">
-                            <a href="${RSVP_URL}" target="_blank"
-                              style="display:block;padding:16px 18px;font-family:${SANS};font-size:13px;line-height:20px;
-                                font-weight:500;letter-spacing:0.18em;text-transform:uppercase;
-                                color:#f2f1e9;text-decoration:none;">Confirmar asistencia</a>
-                          </td>
-                        </tr>
-                      </table>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td align="center" style="padding:34px 26px 36px;">
-                      <p style="margin:0 0 14px;font-family:${SERIF};font-size:14px;line-height:1.85;
-                        color:#454a34;">Confirmen su asistencia antes del <strong>15 de mayo de 2027</strong> en
-                        <a href="${LOGIN_URL}?next=/rsvp" style="color:#56631b;text-decoration:underline;">vichisa.com/login</a> con su correo electrónico.</p>
-                      <p style="margin:0 0 8px;font-family:${SERIF};font-size:14px;line-height:25px;
-                        color:#454a34;">¿Preguntas? Escríbannos a <a href="${CONTACT_URL}" style="color:#56631b;text-decoration:underline;">boda@vichisa.com</a></p>
-                      <p style="margin:0;font-family:${SERIF};font-size:14px;line-height:24px;color:#454a34;">¡Los esperamos!</p>
-                    </td>
-                  </tr>
-                </table>
+              <td align="center" style="padding:40px 32px 0;">
+                <p style="margin:0 0 16px;font-family:${SERIF};font-size:34px;line-height:40px;
+                  font-weight:normal;color:#1b2b03;">¡Nos casamos!</p>
+                <p style="margin:0 auto;max-width:480px;font-family:${SERIF};font-style:italic;
+                  font-size:19px;line-height:28px;color:#555843;">Nos encantaría contar con ustedes en este día tan especial para nosotros.</p>
+              </td>
+            </tr>
+            ${divider(30)}
+            <tr>
+              <td align="center" style="padding:28px 24px 0;">
+                <p style="margin:0;font-family:${SERIF};font-size:18px;line-height:26px;
+                  color:#2d3320;">Invitación: ${escapeHtml(label)}</p>
               </td>
             </tr>
             <tr>
-              <td align="center" style="padding:24px 8px 4px;">
-                <p style="margin:0;font-family:${SANS};font-size:11px;letter-spacing:0.18em;
-                  color:#bac2a6;">9 DE JULIO DE 2027 · VIGO · <a href="${CONTACT_URL}" style="color:#bac2a6;text-decoration:none;">boda@vichisa.com</a></p>
+              <td align="center" style="padding:24px 16px 0;">
+                <div style="max-width:430px;margin:0 auto;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                    style="width:100%;table-layout:fixed;">
+                    <tr>
+                      <td align="center" bgcolor="#1b2b03" style="border-radius:2px;">
+                        <a href="${RSVP_URL}" target="_blank"
+                          style="display:block;padding:17px 18px;font-family:${SANS};font-size:14px;line-height:20px;
+                            font-weight:500;letter-spacing:0.18em;text-transform:uppercase;
+                            color:#f2f1e9;text-decoration:none;">Confirmar asistencia</a>
+                      </td>
+                    </tr>
+                  </table>
+                </div>
+              </td>
+            </tr>
+            ${divider(32)}
+            <tr>
+              <td align="center" style="padding:28px 32px 44px;">
+                <p style="margin:0 0 20px;font-family:${SERIF};font-size:15px;line-height:1.75;
+                  color:#454a34;">Confirmen su asistencia antes del <strong>15 de mayo de 2027</strong> en <a href="${LOGIN_URL}?next=/rsvp" style="color:#56631b;text-decoration:underline;">vichisa.com/login</a> con su correo electrónico.</p>
+                <p style="margin:0;font-family:${SERIF};font-size:15px;line-height:1.75;
+                  color:#454a34;">¿Preguntas? Escríbannos a <a href="${CONTACT_URL}" style="color:#56631b;text-decoration:underline;">boda@vichisa.com</a></p>
               </td>
             </tr>
           </table>

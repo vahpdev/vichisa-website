@@ -50,9 +50,10 @@ búsqueda y los filtros), y vuelve a pulsarlo para desmarcarlos.
 Con algo seleccionado se encienden los tres botones:
 
 - **Enviar invitaciones**: manda un correo con la tarjeta de invitación en
-  imagen, la fecha, ceremonia y recepción, el nombre de la invitación, un botón
-  **Confirmar asistencia** y el enlace a la web para confirmar; va dirigido a
-  los invitados seleccionados que tienen correo y que aún no la han recibido.
+  imagen grande, un saludo breve, el nombre de la invitación, un botón
+  **Confirmar asistencia** y el enlace con el plazo para confirmar en la web; va
+  dirigido a los invitados seleccionados que tienen correo y que aún no la han
+  recibido.
   Es seguro de pulsar varias veces: no vuelve a escribir a quien ya la recibió.
 - **Enviar recordatorios**: manda un recordatorio de texto (sin la tarjeta en
   imagen) a los seleccionados que todavía no han contestado y tienen correo.
