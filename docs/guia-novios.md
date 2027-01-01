@@ -40,23 +40,33 @@ En `/admin`, la sección **Confirmaciones** os lo dice todo:
 
 Los pendientes (quien aún no ha contestado) son los que necesitan un recordatorio.
 
-### Enviar invitaciones y recordatorios
+### Enviar invitaciones, reenviarlas y recordatorios
 
 Los botones de envío solo funcionan **cuando habéis seleccionado invitados**.
 Marcad las casillas de las filas que queráis o usad **Seleccionar todos**: este
 marca todos los invitados que se ven ahora en la lista (teniendo en cuenta la
 búsqueda y los filtros), y vuelve a pulsarlo para desmarcarlos.
 
-Con algo seleccionado se encienden los dos botones:
+Con algo seleccionado se encienden los tres botones:
 
-- **Enviar invitaciones**: manda un correo a los invitados seleccionados que
-  tienen correo y que aún no la han recibido.
-- **Enviar recordatorios**: manda un recordatorio a los seleccionados que
-  todavía no han contestado y tienen correo.
+- **Enviar invitaciones**: manda un correo con la tarjeta de invitación en imagen
+  a los invitados seleccionados que tienen correo y que aún no la han recibido.
+  Es seguro de pulsar varias veces: no vuelve a escribir a quien ya la recibió.
+- **Enviar recordatorios**: manda un recordatorio de texto (sin la tarjeta en
+  imagen) a los seleccionados que todavía no han contestado y tienen correo.
+- **Reenviar invitaciones**: vuelve a mandar la invitación completa (con la
+  tarjeta actual en imagen) a todos los seleccionados que tienen correo,
+  **aunque ya la hayan recibido antes**. Sirve para mandar la tarjeta nueva a
+  quien recibió la antigua o cuando un invitado os pide que se la mandéis otra
+  vez. Da igual si ya contestaron Sí o No: si solo queréis reenviar a quien aún
+  no ha contestado, poned el filtro **Estado** en **Pendiente** y pulsad
+  **Seleccionar todos** antes de **Reenviar invitaciones**.
 
-Los dos piden confirmación antes de enviar: veréis cuántas invitaciones y a
-cuántas direcciones se mandarán, solo de vuestra selección. Para deseleccionar
-a mano, desmarcad la casilla de cada fila. Un invitado sin correo no recibe nada: para
+Los tres piden confirmación antes de enviar: veréis cuántas invitaciones (o
+recordatorios) y a cuántas direcciones se mandarán, solo de vuestra selección.
+En reenvío la confirmación os avisa de que se manda aunque ya la hayan recibido
+antes y el botón dice **Confirmar reenvío**. Para deseleccionar a mano,
+desmarcad la casilla de cada fila. Un invitado sin correo no recibe nada: para
 esos usad **Enlaces de invitación** (punto 7). Los recordatorios no se repiten
 a la misma invitación hasta pasadas 24 horas.
 

@@ -27,16 +27,24 @@ const backToPanel = (values: Record<string, string>) => {
   return Astro.redirect(`${target.pathname}${target.search}`, 303);
 };
 
-const PREPARE_ACTIONS: Record<string, InvitationMailKind> = {
-  "preparar-invitaciones": "invitacion",
-  "preparar-recordatorios": "recordatorio",
+interface MailActionSpec {
+  kind: InvitationMailKind;
+  resend?: boolean;
+}
+
+const PREPARE_ACTIONS: Record<string, MailActionSpec> = {
+  "preparar-invitaciones": { kind: "invitacion" },
+  "preparar-recordatorios": { kind: "recordatorio" },
+  "preparar-reenvio-invitaciones": { kind: "invitacion", resend: true },
 };
-const SEND_ACTIONS: Record<string, InvitationMailKind> = {
-  "enviar-invitaciones": "invitacion",
-  "enviar-recordatorios": "recordatorio",
+const SEND_ACTIONS: Record<string, MailActionSpec> = {
+  "enviar-invitaciones": { kind: "invitacion" },
+  "enviar-recordatorios": { kind: "recordatorio" },
+  "enviar-reenvio-invitaciones": { kind: "invitacion", resend: true },
 };
 
 let confirmKind: InvitationMailKind | null = null;
+let confirmResend = false;
 let confirmPlan: InvitationMailPlan | null = null;
 let selectedIds: number[] = [];
 
@@ -71,9 +79,9 @@ if (Astro.request.method === "POST") {
     return backToPanel({ reactivado: "1" });
   }
 
-  const prepareKind = PREPARE_ACTIONS[action];
-  const sendKind = SEND_ACTIONS[action];
-  if (!prepareKind && !sendKind) return backToPanel({ error: "accion" });
+  const prepareSpec = PREPARE_ACTIONS[action];
+  const sendSpec = SEND_ACTIONS[action];
+  if (!prepareSpec && !sendSpec) return backToPanel({ error: "accion" });
 
   const ids = new Set<number>();
   for (const raw of form.getAll("invitation")) {
@@ -86,17 +94,19 @@ if (Astro.request.method === "POST") {
   if (selectedIds.length === 0) return backToPanel({ error: "seleccion" });
   if (!rsvpOpen()) return backToPanel({ error: "plazo" });
 
-  if (sendKind) {
+  if (sendSpec) {
     try {
       const result = await sendInvitationMails(
         env,
-        sendKind,
+        sendSpec.kind,
         import.meta.env.DEV,
         Date.now(),
         selectedIds,
+        { resend: sendSpec.resend },
       );
       return backToPanel({
-        envio: sendKind,
+        envio: sendSpec.kind,
+        ...(sendSpec.resend ? { reenvio: "1" } : {}),
         enviados: String(result.sent),
         fallidos: String(result.failed),
         omitidos: String(result.skippedAlready),
@@ -108,9 +118,12 @@ if (Astro.request.method === "POST") {
     }
   }
 
-  confirmKind = prepareKind ?? null;
+  confirmKind = prepareSpec?.kind ?? null;
+  confirmResend = prepareSpec?.resend === true;
   confirmPlan = confirmKind
-    ? await planInvitationMails(env.DB, confirmKind, Date.now(), selectedIds)
+    ? await planInvitationMails(env.DB, confirmKind, Date.now(), selectedIds, {
+        resend: confirmResend,
+      })
     : null;
 }
 
@@ -172,6 +185,7 @@ const numberParam = (key: string) => {
   return Number.isFinite(value) && value >= 0 ? value : 0;
 };
 const mailOutcome = params.get("envio");
+const resendOutcome = params.get("reenvio") === "1" && mailOutcome === "invitacion";
 const mailSent = numberParam("enviados");
 const mailFailed = numberParam("fallidos");
 const mailSkipped = numberParam("omitidos");
@@ -224,13 +238,17 @@ const statusClass = (attending: boolean | null) =>
   {mailOutcome && (
     <div class="notice mail-notice" role="status">
       <p>
-        {mailOutcome === "invitacion"
+        {resendOutcome
           ? mailSent === 1
-            ? "Se ha enviado 1 invitación."
-            : `Se han enviado ${mailSent} invitaciones.`
-          : mailSent === 1
-            ? "Se ha enviado 1 recordatorio."
-            : `Se han enviado ${mailSent} recordatorios.`}
+            ? "Se ha reenviado 1 invitación."
+            : `Se han reenviado ${mailSent} invitaciones.`
+          : mailOutcome === "invitacion"
+            ? mailSent === 1
+              ? "Se ha enviado 1 invitación."
+              : `Se han enviado ${mailSent} invitaciones.`
+            : mailSent === 1
+              ? "Se ha enviado 1 recordatorio."
+              : `Se han enviado ${mailSent} recordatorios.`}
       </p>
       {mailFailed > 0 && (
         <p class="error">
@@ -266,20 +284,31 @@ const statusClass = (attending: boolean | null) =>
   {confirmKind && confirmPlan && (
     <section class="confirm-box" aria-labelledby="confirm-title">
       <h2 id="confirm-title">
-        {confirmKind === "invitacion" ? "Enviar invitaciones" : "Enviar recordatorios"}
+        {confirmResend
+          ? "Reenviar invitaciones"
+          : confirmKind === "invitacion"
+            ? "Enviar invitaciones"
+            : "Enviar recordatorios"}
       </h2>
       {!open ? (
         <p class="error">El plazo para confirmar asistencia ha terminado.</p>
       ) : confirmPlan.eligible.length === 0 ? (
         <p class="muted small">
-          {confirmKind === "invitacion"
-            ? "Ninguno de los invitados seleccionados necesita invitación por correo."
-            : "Ninguno de los invitados seleccionados necesita recordatorio ahora mismo."}
+          {confirmResend
+            ? "Ninguno de los invitados seleccionados tiene correo electrónico para reenviar la invitación."
+            : confirmKind === "invitacion"
+              ? "Ninguno de los invitados seleccionados necesita invitación por correo."
+              : "Ninguno de los invitados seleccionados necesita recordatorio ahora mismo."}
         </p>
       ) : (
         <>
           <p>
-            Se enviarán <strong>{confirmPlan.eligible.length}</strong>{" "}
+            {confirmResend
+              ? confirmPlan.eligible.length === 1
+                ? "Se reenviará"
+                : "Se reenviarán"
+              : "Se enviarán"}{" "}
+            <strong>{confirmPlan.eligible.length}</strong>{" "}
             {confirmKind === "invitacion"
               ? confirmPlan.eligible.length === 1
                 ? "invitación"
@@ -290,10 +319,24 @@ const statusClass = (attending: boolean | null) =>
             a <strong>{confirmAddresses}</strong>{" "}
             {confirmAddresses === 1 ? "dirección de correo" : "direcciones de correo"}.
           </p>
-          <p class="muted small">
-            Solo se escribe a vuestra selección de {selectedIds.length} invitados, nunca a nadie
-            más. El envío es inmediato y no se puede deshacer.
-          </p>
+          {confirmResend ? (
+            <p class="muted small">
+              Se vuelve a enviar la invitación completa (con la tarjeta actual) a todos los
+              invitados seleccionados que tienen correo, aunque ya la hayan recibido antes. El envío
+              es inmediato y no se puede deshacer.
+            </p>
+          ) : (
+            <p class="muted small">
+              Solo se escribe a vuestra selección de {selectedIds.length} invitados, nunca a nadie
+              más. El envío es inmediato y no se puede deshacer.
+            </p>
+          )}
+          {confirmPlan.skippedNoEmail > 0 && (
+            <p class="muted small">
+              {confirmPlan.skippedNoEmail} sin correo; para esos invitados usa un enlace de
+              invitación.
+            </p>
+          )}
           <form method="post" action="/admin" class="confirm-actions">
             {selectedIds.map((id) => (
               <input type="hidden" name="invitation" value={id} />
@@ -302,9 +345,15 @@ const statusClass = (attending: boolean | null) =>
               class="cta"
               type="submit"
               name="action"
-              value={confirmKind === "invitacion" ? "enviar-invitaciones" : "enviar-recordatorios"}
+              value={
+                confirmResend
+                  ? "enviar-reenvio-invitaciones"
+                  : confirmKind === "invitacion"
+                    ? "enviar-invitaciones"
+                    : "enviar-recordatorios"
+              }
             >
-              Confirmar envío
+              {confirmResend ? "Confirmar reenvío" : "Confirmar envío"}
             </button>
             <a class="cta ghost" href="/admin">
               Cancelar
@@ -382,6 +431,17 @@ const statusClass = (attending: boolean | null) =>
               disabled
             >
               Enviar recordatorios
+            </button>
+            <button
+              class="cta ghost"
+              type="submit"
+              form="invitee-select-form"
+              name="action"
+              value="preparar-reenvio-invitaciones"
+              title="Vuelve a enviar la invitación aunque ya se haya enviado antes"
+              disabled
+            >
+              Reenviar invitaciones
             </button>
           </div>
         </div>

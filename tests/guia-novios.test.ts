@@ -16,6 +16,10 @@ describe("handover guide", () => {
     const topics: [string, string[]][] = [
       ["entrar al panel", ["/login", "ADMIN_EMAILS"]],
       ["ver quién viene", ["Confirmaciones", "Descargar CSV"]],
+      [
+        "enviar y reenviar invitaciones",
+        ["Enviar invitaciones", "Enviar recordatorios", "Reenviar invitaciones"],
+      ],
       ["añadir un invitado", ["ID,Invitado,Correo,Plazas", "Plazas"]],
       ["editar o quitar invitados", ["Editar", "Eliminar", "Reactivar", "Ver eliminados"]],
       ["sincronizar la hoja", ["Sincronizar ahora", "desactiva"]],

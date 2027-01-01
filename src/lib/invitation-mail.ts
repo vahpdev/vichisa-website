@@ -5,12 +5,20 @@ import { invitationEmail, reminderEmail } from "./email/templates";
  * Admin bulk emails: the first invitation and the reminders for guests who
  * have not answered yet.
  *
- * `invitation_mail_log` records every send. An invitation is sent at most once
- * (a new guest appears in the sheet later, or a failed send is retried); a
- * reminder is allowed again after 24 hours, so a double click cannot duplicate
- * emails while a later round still can. A failed email rolls its log row back.
+ * `invitation_mail_log` records every send. The regular "Enviar invitaciones"
+ * button is still once-only (`resend` unset/false): a new guest appears later,
+ * or a failed send is retried. Explicit bulk resends pass `{ resend: true }`
+ * (PP-59) and skip the already-sent filter for selected active invitations
+ * with an email — every resend still appends a `kind = 'invitacion'` log row, so
+ * once-only tracking and `MAX(sent_at)` stay intact. A failed email deletes only
+ * its own newly claimed log row by id, never earlier history.
  */
 export type InvitationMailKind = "invitacion" | "recordatorio";
+
+export interface InvitationMailOptions {
+  /** Only used with kind = "invitacion": include already-invited groups (PP-59). */
+  resend?: boolean;
+}
 
 export const REMINDER_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
@@ -36,6 +44,7 @@ export async function planInvitationMails(
   kind: InvitationMailKind,
   now = Date.now(),
   onlyIds?: readonly number[],
+  options: InvitationMailOptions = {},
 ): Promise<InvitationMailPlan> {
   const { results: invitations } = await db
     .prepare(
@@ -80,6 +89,7 @@ export async function planInvitationMails(
   };
   const cooldownCutoff = now - REMINDER_COOLDOWN_MS;
   const selected = onlyIds ? new Set(onlyIds) : null;
+  const isResend = options.resend === true && kind === "invitacion";
 
   for (const invitation of invitations ?? []) {
     if (selected && !selected.has(invitation.id)) continue;
@@ -97,7 +107,7 @@ export async function planInvitationMails(
 
     const lastSent = lastSentByInvitation.get(invitation.id);
     if (kind === "invitacion") {
-      if (lastSent) {
+      if (lastSent && !isResend) {
         plan.skippedAlready += 1;
         continue;
       }
@@ -131,8 +141,9 @@ export async function sendInvitationMails(
   isDev: boolean,
   now = Date.now(),
   onlyIds?: readonly number[],
+  options: InvitationMailOptions = {},
 ): Promise<InvitationMailResult> {
-  const plan = await planInvitationMails(env.DB, kind, now, onlyIds);
+  const plan = await planInvitationMails(env.DB, kind, now, onlyIds, options);
   const result: InvitationMailResult = {
     kind,
     sent: 0,

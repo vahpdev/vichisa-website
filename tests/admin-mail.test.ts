@@ -6,7 +6,16 @@ import {
   REMINDER_COOLDOWN_MS,
   sendInvitationMails,
 } from "../src/lib/invitation-mail";
-import { mockOutbound, restoreFetch, type SentEmail } from "./helpers";
+import {
+  ADMIN,
+  getPage,
+  loginAs,
+  mockOutbound,
+  postForm,
+  restoreFetch,
+  seedGuest,
+  type SentEmail,
+} from "./helpers";
 
 const sentEmails: SentEmail[] = [];
 const NOW = new Date("2026-12-28T12:00:00.000Z").getTime();
@@ -121,7 +130,8 @@ describe("sendInvitationMails", () => {
     expect(sentEmails[1]?.text).toContain("Pazo Los Escudos");
     expect(sentEmails[1]?.text).toContain("5:00 p. m.");
     expect(sentEmails[1]?.html).toContain("vichisa.com/login");
-    expect(sentEmails[1]?.html).toContain("https://vichisa.com/img/invitacion.jpg");
+    expect(sentEmails[1]?.html).toContain("https://vichisa.com/img/invitacion-2027.jpg");
+    expect(sentEmails[1]?.html).not.toContain('https://vichisa.com/img/invitacion.jpg"');
     expect(sentEmails[1]?.html).toContain("Confirmar asistencia");
     expect(sentEmails[1]?.html).toContain("Pareja A");
     expect(await mailLogCount()).toBe(2);
@@ -146,6 +156,7 @@ describe("sendInvitationMails", () => {
     expect(sentEmails[0]?.html).toContain("Pendiente");
     expect(sentEmails[0]?.html).toContain("Confirmar asistencia");
     expect(sentEmails[0]?.html).not.toContain("invitacion.jpg");
+    expect(sentEmails[0]?.html).not.toContain("invitacion-2027.jpg");
 
     // A double click right after must not send a second reminder.
     const again = await sendInvitationMails(env, "recordatorio", false, NOW);
@@ -181,13 +192,36 @@ describe("sendInvitationMails", () => {
 });
 
 describe("invitation email image", () => {
-  it("is served publicly so email clients can load it without a session", async () => {
-    const response = await SELF.fetch("http://localhost/img/invitacion.jpg", {
-      redirect: "manual",
-    });
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toContain("image/jpeg");
-    expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(10_000);
+  async function fetchImageSha(
+    path: string,
+  ): Promise<{ status: number; type: string | null; sha: string; bytes: number }> {
+    const response = await SELF.fetch(`http://localhost${path}`, { redirect: "manual" });
+    const buf = await response.arrayBuffer();
+    const digest = await crypto.subtle.digest("SHA-256", buf);
+    const sha = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    return {
+      status: response.status,
+      type: response.headers.get("Content-Type"),
+      sha,
+      bytes: buf.byteLength,
+    };
+  }
+
+  it("serves the new portrait card publicly at its fresh URL for new and resent emails", async () => {
+    const img = await fetchImageSha("/img/invitacion-2027.jpg");
+    expect(img.status).toBe(200);
+    expect(img.type).toContain("image/jpeg");
+    expect(img.bytes).toBe(201_104);
+    // Exact 1200x1440 JPEG uploaded by Vicente (no recompression).
+    expect(img.sha).toBe("691976bd93a187fe90a7a1fd3daa8c78341c7b0440046a1419994c022175818f");
+  });
+
+  it("keeps the old landscape card at its original URL so already-sent emails stay unchanged", async () => {
+    const oldImg = await fetchImageSha("/img/invitacion.jpg");
+    expect(oldImg.status).toBe(200);
+    expect(oldImg.type).toContain("image/jpeg");
+    expect(oldImg.bytes).toBe(188_835);
+    expect(oldImg.sha).toBe("a5544065d84e8e3b39200dffe37bfc7ef9bc218a3b52613c22a62acea9e6ac87");
   });
 });
 
@@ -224,5 +258,213 @@ describe("selected invitees only", () => {
 
     const reminders = await planInvitationMails(env.DB, "recordatorio", NOW, [1]);
     expect(reminders.eligible.map((t) => t.id)).toEqual([1]);
+  });
+});
+
+describe("resending invitations (PP-59)", () => {
+  it("planInvitationMails resend includes already-invited selected groups regardless of RSVP, skipping only no-email/inactive", async () => {
+    await seed(1, "A ya invitada", { emails: ["a@example.com"] });
+    await seed(2, "B nueva", { emails: ["b@example.com"] });
+    await seed(3, "C ya invitada que asiste", { emails: ["c@example.com"], attending: true });
+    await seed(4, "D sin correo");
+    await seed(5, "E inactiva", { emails: ["e@example.com"], active: 0 });
+    await seed(6, "F no seleccionada", { emails: ["f@example.com"] });
+    await log(1, "invitacion", "2026-12-01T00:00:00.000Z");
+    await log(3, "invitacion", "2026-12-02T00:00:00.000Z");
+    await log(5, "invitacion", "2026-12-01T00:00:00.000Z");
+
+    const ids = [1, 2, 3, 4, 5];
+    const normal = await planInvitationMails(env.DB, "invitacion", NOW, ids);
+    expect(normal.eligible.map((t) => t.id)).toEqual([2]);
+    expect(normal.skippedAlready).toBe(2);
+    expect(normal.skippedNoEmail).toBe(1);
+
+    const resend = await planInvitationMails(env.DB, "invitacion", NOW, ids, { resend: true });
+    expect(resend.eligible.map((t) => t.id)).toEqual([1, 2, 3]);
+    expect(resend.eligible.map((t) => t.emails)).toEqual([
+      ["a@example.com"],
+      ["b@example.com"],
+      ["c@example.com"],
+    ]);
+    expect(resend.skippedAlready).toBe(0);
+    expect(resend.skippedNoEmail).toBe(1);
+    expect(resend.skippedAnswered).toBe(0);
+
+    // The flag never affects reminders (24h cooldown and answered filter stay on).
+    await log(2, "recordatorio", new Date(NOW - 60_000).toISOString());
+    const reminders = await planInvitationMails(env.DB, "recordatorio", NOW, [1, 2, 3], {
+      resend: true,
+    });
+    expect(reminders.eligible.map((t) => t.id)).toEqual([1]);
+    expect(reminders.skippedAlready).toBe(1);
+    expect(reminders.skippedAnswered).toBe(1);
+  });
+
+  it("resend sends the invitation template with the new image, logs a new row, and normal send still skips later", async () => {
+    await seed(1, "Pareja Resend", { emails: ["r1@example.com", "r2@example.com"] });
+    await log(1, "invitacion", "2026-12-01T00:00:00.000Z");
+
+    const resent = await sendInvitationMails(env, "invitacion", false, NOW, [1], { resend: true });
+    expect(resent).toMatchObject({
+      kind: "invitacion",
+      sent: 1,
+      failed: 0,
+      addresses: 2,
+      skippedAlready: 0,
+    });
+    expect(sentEmails).toHaveLength(1);
+    expect(sentEmails[0]?.to).toEqual(["r1@example.com", "r2@example.com"]);
+    expect(sentEmails[0]?.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
+    expect(sentEmails[0]?.html).toContain("https://vichisa.com/img/invitacion-2027.jpg");
+    expect(sentEmails[0]?.text).toContain("Invitación: Pareja Resend");
+
+    const logs = await env.DB.prepare(
+      "SELECT kind, sent_at FROM invitation_mail_log WHERE invitation_id = 1 ORDER BY sent_at",
+    )
+      .bind()
+      .all<{ kind: string; sent_at: string }>();
+    expect(logs.results).toEqual([
+      { kind: "invitacion", sent_at: "2026-12-01T00:00:00.000Z" },
+      { kind: "invitacion", sent_at: new Date(NOW).toISOString() },
+    ]);
+
+    // Once-only behavior is untouched for the regular button.
+    const normalAgain = await sendInvitationMails(env, "invitacion", false, NOW, [1]);
+    expect(normalAgain).toMatchObject({ sent: 0, skippedAlready: 1 });
+    expect(sentEmails).toHaveLength(1);
+    expect(await mailLogCount()).toBe(2);
+  });
+
+  it("a failed resend rolls back only its new log row and keeps the earlier history", async () => {
+    await seed(1, "Pareja Fallo", { emails: ["f@example.com"] });
+    await log(1, "invitacion", "2026-11-20T10:00:00.000Z");
+
+    const savedFetch = globalThis.fetch;
+    globalThis.fetch = async () => new Response("provider down", { status: 500 });
+    try {
+      const failed = await sendInvitationMails(env, "invitacion", false, NOW, [1], {
+        resend: true,
+      });
+      expect(failed).toMatchObject({ sent: 0, failed: 1 });
+    } finally {
+      globalThis.fetch = savedFetch;
+    }
+
+    expect(await mailLogCount()).toBe(1);
+    expect(await env.DB.prepare("SELECT sent_at FROM invitation_mail_log").first()).toEqual({
+      sent_at: "2026-11-20T10:00:00.000Z",
+    });
+
+    const retry = await sendInvitationMails(env, "invitacion", false, NOW, [1], { resend: true });
+    expect(retry).toMatchObject({ sent: 1, failed: 0 });
+    expect(await mailLogCount()).toBe(2);
+  });
+
+  it("admin panel shows 'Reenviar invitaciones' and runs the two-step resend flow only for the selection", async () => {
+    await seed(1, "Uno Ya", { emails: ["u1@example.com"] });
+    await seed(2, "Dos Ya Si", { emails: ["d2@example.com"], attending: true });
+    await seed(3, "Tres Sin", {});
+    await seed(4, "Cuatro Nunca", { emails: ["c4@example.com"] });
+    await log(1, "invitacion", "2026-12-01T00:00:00.000Z");
+    await log(2, "invitacion", "2026-12-02T00:00:00.000Z");
+
+    const cookie = await loginAs(ADMIN);
+    const panelHtml = await (await getPage("/admin", cookie)).text();
+    expect(panelHtml).toContain('value="preparar-reenvio-invitaciones"');
+    expect(panelHtml).toContain("Reenviar invitaciones");
+    expect(panelHtml).toContain('value="preparar-invitaciones"');
+    expect(panelHtml).toContain('value="preparar-recordatorios"');
+
+    // Step 1: confirmation includes already-invited selected groups, nothing sent yet.
+    const prepare = await postForm(
+      "/admin",
+      { action: "preparar-reenvio-invitaciones", invitation: ["1", "2"] },
+      cookie,
+    );
+    expect(prepare.status).toBe(200);
+    const confirmHtml = await prepare.text();
+    expect(confirmHtml).toContain("Reenviar invitaciones");
+    expect(confirmHtml).toContain("aunque ya la hayan recibido antes");
+    expect(confirmHtml).toContain("Confirmar reenvío");
+    expect(confirmHtml).toContain('value="enviar-reenvio-invitaciones"');
+    expect(confirmHtml).toMatch(/2<\/strong>\s*invitaciones/);
+    expect(confirmHtml).toContain('type="hidden" name="invitation" value="1"');
+    expect(confirmHtml).toContain('type="hidden" name="invitation" value="2"');
+    expect(confirmHtml).not.toContain('type="hidden" name="invitation" value="4"');
+    expect(sentEmails).toHaveLength(0);
+
+    // Step 2: confirmed send emails only the two selected (both already invited).
+    const send = await postForm(
+      "/admin",
+      { action: "enviar-reenvio-invitaciones", invitation: ["1", "2"] },
+      cookie,
+    );
+    expect(send.status).toBe(303);
+    const loc = new URL(send.headers.get("Location") ?? "", "http://localhost");
+    expect(loc.pathname).toBe("/admin");
+    expect(loc.searchParams.get("envio")).toBe("invitacion");
+    expect(loc.searchParams.get("reenvio")).toBe("1");
+    expect(loc.searchParams.get("enviados")).toBe("2");
+    expect(loc.searchParams.get("omitidos")).toBe("0");
+    expect(loc.searchParams.get("sincorreo")).toBe("0");
+    expect(sentEmails.map((m) => m.to[0]).sort()).toEqual(["d2@example.com", "u1@example.com"]);
+    for (const mail of sentEmails) {
+      expect(mail.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
+      expect(mail.html).toContain("https://vichisa.com/img/invitacion-2027.jpg");
+    }
+    expect(sentEmails.some((m) => m.to.includes("c4@example.com"))).toBe(false);
+
+    const resultPage = await (await getPage(`${loc.pathname}${loc.search}`, cookie)).text();
+    expect(resultPage).toContain("Se han reenviado 2 invitaciones.");
+    expect(resultPage).not.toContain("ya estaban enviadas");
+
+    // Selecting only no-email invitees explains why nothing goes out.
+    const noEmailConfirm = await (
+      await postForm("/admin", { action: "preparar-reenvio-invitaciones", invitation: "3" }, cookie)
+    ).text();
+    expect(noEmailConfirm).toContain("Ninguno de los invitados seleccionados");
+    expect(noEmailConfirm).not.toContain("Confirmar reenvío");
+
+    const noEmailSend = await postForm(
+      "/admin",
+      { action: "enviar-reenvio-invitaciones", invitation: "3" },
+      cookie,
+    );
+    const noEmailLoc = new URL(noEmailSend.headers.get("Location") ?? "", "http://localhost");
+    expect(noEmailLoc.searchParams.get("enviados")).toBe("0");
+    expect(noEmailLoc.searchParams.get("sincorreo")).toBe("1");
+    expect(sentEmails).toHaveLength(2);
+  });
+
+  it("refuses resends with empty selection, guests and cross-origin posts without sending mail", async () => {
+    await seed(1, "Uno", { emails: ["u1@example.com"] });
+    await seedGuest("invitado-resend@example.com", 50);
+    const adminCookie = await loginAs(ADMIN);
+
+    for (const action of ["preparar-reenvio-invitaciones", "enviar-reenvio-invitaciones"]) {
+      const empty = await postForm("/admin", { action }, adminCookie);
+      expect(empty.status).toBe(303);
+      expect(
+        new URL(empty.headers.get("Location") ?? "", "http://localhost").searchParams.get("error"),
+      ).toBe("seleccion");
+
+      const guestCookie = await loginAs("invitado-resend@example.com");
+      const guest = await postForm("/admin", { action, invitation: "1" }, guestCookie);
+      expect(guest.status).toBe(403);
+
+      const crossOrigin = await SELF.fetch("http://localhost/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Origin: "https://evil.example",
+          "Sec-Fetch-Site": "cross-site",
+          Cookie: adminCookie,
+        },
+        body: new URLSearchParams({ action, invitation: "1" }).toString(),
+        redirect: "manual",
+      });
+      expect(crossOrigin.status).toBe(403);
+    }
+    expect(sentEmails).toHaveLength(0);
   });
 });
