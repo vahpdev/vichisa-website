@@ -250,10 +250,18 @@ export function invitationEmail(label: string): EmailContent {
 
   const html = `<!doctype html>
 <html lang="es">
-  <body style="margin:0;padding:0;background-color:#1b2b04;color:#1b2b03;
-    font-family:${SANS};">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-      style="background-color:#1b2b04;">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light only">
+    <meta name="supported-color-schemes" content="light only">
+    <style>:root { color-scheme: only light; }</style>
+  </head>
+  <body bgcolor="#1b2b04" style="margin:0;padding:0;background-color:#1b2b04;color:#1b2b03;
+    font-family:${SANS};-webkit-text-size-adjust:100%;text-size-adjust:100%;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#1b2b04"
+      style="background-color:#1b2b04;-webkit-text-size-adjust:100%;text-size-adjust:100%;">
       <tr>
         <td align="center" style="padding:26px 14px 42px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
@@ -266,7 +274,7 @@ export function invitationEmail(label: string): EmailContent {
             </tr>
             <tr>
               <td>
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3f1e5"
                   style="background-color:#f3f1e5;border:1px solid #e3e1d3;border-radius:4px;">
                   <tr>
                     <td style="padding:0;line-height:0;">
@@ -299,7 +307,7 @@ export function invitationEmail(label: string): EmailContent {
                       <p style="margin:0 0 6px;font-family:${SANS};font-size:17px;line-height:22px;font-weight:500;
                         color:#232a12;">Igrexa de Santa Baia de Alcabre</p>
                       <p style="margin:0;font-family:${SANS};font-size:13px;line-height:20px;
-                        color:#6b6e5a;">Avenida da Atlántida, 112 · Alcabre, Vigo</p>
+                        color:#6b6e5a;"><a href="https://www.google.com/maps/search/?api=1&amp;query=Igrexa+de+Santa+Baia+de+Alcabre+Vigo" style="color:#6b6e5a;text-decoration:none;">Avenida da Atlántida, 112 · Alcabre, Vigo</a></p>
                     </td>
                   </tr>
                   <tr>
@@ -309,7 +317,7 @@ export function invitationEmail(label: string): EmailContent {
                       <p style="margin:0 0 6px;font-family:${SANS};font-size:17px;line-height:22px;font-weight:500;
                         color:#232a12;">Pazo Los Escudos</p>
                       <p style="margin:0;font-family:${SANS};font-size:13px;line-height:20px;
-                        color:#6b6e5a;">Avenida da Atlántida, 106 · Vigo</p>
+                        color:#6b6e5a;"><a href="https://www.google.com/maps/search/?api=1&amp;query=Pazo+Los+Escudos+Hotel+Vigo" style="color:#6b6e5a;text-decoration:none;">Avenida da Atlántida, 106 · Vigo</a></p>
                     </td>
                   </tr>
                   ${divider(38)}
