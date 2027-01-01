@@ -129,13 +129,18 @@ describe("sendInvitationMails", () => {
       [sentEmails[1]!, "Pareja A"],
     ] as const) {
       expect(mail.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
-      expect(mail.html).toContain('src="https://vichisa.com/img/invitacion-2027.jpg"');
+      expect(mail.html).toContain('src="https://vichisa.com/img/invitacion-2027-v2.jpg"');
       expect(mail.html).not.toContain('src="https://vichisa.com/img/invitacion.jpg"');
+      expect(mail.html).not.toContain('src="https://vichisa.com/img/invitacion-2027.jpg"');
+      expect(mail.html).toContain("¡Nos casamos!");
+      expect(mail.html).toContain("Igrexa de Santa Baia de Alcabre");
+      expect(mail.html).toContain("Pazo Los Escudos");
+      expect(mail.html).toContain("15 de mayo de 2027");
+      expect(mail.html).toContain(`Invitación: ${label}`);
       expect(mail.html).toContain('href="https://vichisa.com/rsvp"');
-      expect(mail.html).toContain(">RSVP</a>");
-      expect(mail.text).toBe("RSVP: https://vichisa.com/rsvp");
-      expect(mail.html).not.toContain(label);
-      expect(mail.text).not.toContain(label);
+      expect(mail.html).toContain(">Confirmar asistencia</a>");
+      expect(mail.text).toContain(`Invitación: ${label}`);
+      expect(mail.text).toContain("Igrexa de Santa Baia de Alcabre");
     }
     expect(await mailLogCount()).toBe(2);
 
@@ -160,6 +165,7 @@ describe("sendInvitationMails", () => {
     expect(sentEmails[0]?.html).toContain("Confirmar asistencia");
     expect(sentEmails[0]?.html).not.toContain("invitacion.jpg");
     expect(sentEmails[0]?.html).not.toContain("invitacion-2027.jpg");
+    expect(sentEmails[0]?.html).not.toContain("invitacion-2027-v2.jpg");
 
     // A double click right after must not send a second reminder.
     const again = await sendInvitationMails(env, "recordatorio", false, NOW);
@@ -210,31 +216,40 @@ describe("invitation email image", () => {
     };
   }
 
-  it("serves the new portrait card publicly at its fresh URL for new and resent emails", async () => {
-    const img = await fetchImageSha("/img/invitacion-2027.jpg");
+  it("serves the updated portrait card (PAZO MIRANDA) publicly at its fresh URL", async () => {
+    const img = await fetchImageSha("/img/invitacion-2027-v2.jpg");
     expect(img.status).toBe(200);
     expect(img.type).toContain("image/jpeg");
-    expect(img.bytes).toBe(201_104);
+    expect(img.bytes).toBe(210_828);
     // Exact 1200x1440 JPEG uploaded by Vicente (no recompression).
-    expect(img.sha).toBe("691976bd93a187fe90a7a1fd3daa8c78341c7b0440046a1419994c022175818f");
+    expect(img.sha).toBe("4773bb8df00ba5c588f5d383e87b3c9abcc1564f2fcb16fc49e0db0edb8582cb");
   });
 
-  it("keeps the old landscape card at its original URL so already-sent emails stay unchanged", async () => {
+  it("keeps previous card URLs unchanged so already-sent emails stay as they were", async () => {
     const oldImg = await fetchImageSha("/img/invitacion.jpg");
     expect(oldImg.status).toBe(200);
     expect(oldImg.type).toContain("image/jpeg");
     expect(oldImg.bytes).toBe(188_835);
     expect(oldImg.sha).toBe("a5544065d84e8e3b39200dffe37bfc7ef9bc218a3b52613c22a62acea9e6ac87");
+
+    const prevImg = await fetchImageSha("/img/invitacion-2027.jpg");
+    expect(prevImg.status).toBe(200);
+    expect(prevImg.type).toContain("image/jpeg");
+    expect(prevImg.bytes).toBe(201_104);
+    expect(prevImg.sha).toBe("691976bd93a187fe90a7a1fd3daa8c78341c7b0440046a1419994c022175818f");
   });
 });
 
 describe("personalized labels", () => {
-  it("keeps the invitation email label-free while reminders still escape the label", async () => {
+  it("escapes the label in HTML and keeps it raw in text for both invites and reminders", async () => {
     await seed(1, 'Familia <b>López</b> & "Hijos"', { emails: ["l@example.com"] });
 
     await sendInvitationMails(env, "invitacion", false, NOW);
-    expect(sentEmails[0]?.html).not.toContain("López");
-    expect(sentEmails[0]?.text).not.toContain("López");
+    expect(sentEmails[0]?.html).toContain(
+      "Invitación: Familia &lt;b&gt;López&lt;/b&gt; &amp; &quot;Hijos&quot;",
+    );
+    expect(sentEmails[0]?.html).not.toContain("<b>López</b>");
+    expect(sentEmails[0]?.text).toContain('Invitación: Familia <b>López</b> & "Hijos"');
 
     await sendInvitationMails(env, "recordatorio", false, NOW);
     expect(sentEmails[1]?.html).toContain("&lt;b&gt;López&lt;/b&gt;");
@@ -243,30 +258,41 @@ describe("personalized labels", () => {
   });
 });
 
-describe("minimal image-only invitation template (PP-60)", () => {
-  it("renders only the image and an RSVP button to /rsvp, with no other visible HTML text", () => {
-    const mail = invitationEmail();
+describe("invitation email layout (PP-61 mockup)", () => {
+  it("renders the dark olive frame, cream card, new image, venues, label and CTA from the mockup", () => {
+    const mail = invitationEmail("Isabel Pazo");
     expect(mail.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
 
-    const body = mail.html.match(/<body[^>]*>([\s\S]*)<\/body>/)?.[1] ?? "";
-    const withoutImages = body.replace(/<img\b[^>]*>/g, "");
-    const visibleText = withoutImages
-      .replace(/<[^>]+>/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    expect(visibleText).toBe("RSVP");
-    expect(body.match(/<img\b/g)).toHaveLength(1);
-    expect(body.match(/<a\s/g)).toHaveLength(1);
-    expect(mail.html).not.toContain("<p");
-    expect(mail.html).not.toContain("<h1");
-    expect(mail.html).not.toContain("mailto:");
-    expect(mail.html).not.toContain("¡Nos casamos!");
-    expect(mail.html).not.toContain("15 de mayo");
-    expect(mail.html).toContain('src="https://vichisa.com/img/invitacion-2027.jpg"');
+    expect(mail.html).toContain("background-color:#1b2b04");
+    expect(mail.html).toContain("background-color:#f3f1e5");
+    expect(mail.html).toContain("ISABEL Y VICENTE");
+    expect(mail.html).toContain('src="https://vichisa.com/img/invitacion-2027-v2.jpg"');
     expect(mail.html).toContain('alt="Invitación de boda de Isabel América y Vicente Andrés');
-    expect(mail.html).toContain('href="https://vichisa.com/rsvp"');
-    expect(mail.text).toBe("RSVP: https://vichisa.com/rsvp");
+    expect(mail.html).toContain("¡Nos casamos!");
+    expect(mail.html).toContain(
+      "Nos encantaría contar con ustedes en este día tan especial para nosotros.",
+    );
+    expect(mail.html).toContain("VIERNES 9 DE JULIO DE 2027");
+    expect(mail.html).toContain("5:00 P. M.");
+    expect(mail.html).toContain("CEREMONIA");
+    expect(mail.html).toContain("Igrexa de Santa Baia de Alcabre");
+    expect(mail.html).toContain("Avenida da Atlántida, 112 · Alcabre, Vigo");
+    expect(mail.html).toContain("RECEPCIÓN");
+    expect(mail.html).toContain("Pazo Los Escudos");
+    expect(mail.html).toContain("Avenida da Atlántida, 106 · Vigo");
+    expect(mail.html).toContain("Invitación: Isabel Pazo");
+    expect(mail.html).toContain('bgcolor="#1b2b03"');
+    expect(mail.html).toContain("Confirmar asistencia");
+    expect(mail.html).toContain("15 de mayo de 2027");
+    expect(mail.html).toContain(">vichisa.com/login</a>");
+    expect(mail.html).toContain("boda@vichisa.com");
+    expect(mail.html).toContain("¡Los esperamos!");
+
+    expect(mail.html.match(/<img\b/g)).toHaveLength(1);
+    expect(mail.text).toContain("Invitación: Isabel Pazo");
+    expect(mail.text).toContain("Igrexa de Santa Baia de Alcabre");
+    expect(mail.text).toContain("Pazo Los Escudos");
+    expect(mail.text).toContain("https://vichisa.com/login");
   });
 
   it("the RSVP button target routes through login back to /rsvp when logged out", async () => {
@@ -361,10 +387,10 @@ describe("resending invitations (PP-59)", () => {
     expect(sentEmails).toHaveLength(1);
     expect(sentEmails[0]?.to).toEqual(["r1@example.com", "r2@example.com"]);
     expect(sentEmails[0]?.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
-    expect(sentEmails[0]?.html).toContain("https://vichisa.com/img/invitacion-2027.jpg");
+    expect(sentEmails[0]?.html).toContain("https://vichisa.com/img/invitacion-2027-v2.jpg");
     expect(sentEmails[0]?.html).toContain('href="https://vichisa.com/rsvp"');
-    expect(sentEmails[0]?.text).toBe("RSVP: https://vichisa.com/rsvp");
-    expect(sentEmails[0]?.html).not.toContain("Pareja Resend");
+    expect(sentEmails[0]?.text).toContain("Invitación: Pareja Resend");
+    expect(sentEmails[0]?.html).toContain("Invitación: Pareja Resend");
 
     const logs = await env.DB.prepare(
       "SELECT kind, sent_at FROM invitation_mail_log WHERE invitation_id = 1 ORDER BY sent_at",
@@ -458,7 +484,7 @@ describe("resending invitations (PP-59)", () => {
     expect(sentEmails.map((m) => m.to[0]).sort()).toEqual(["d2@example.com", "u1@example.com"]);
     for (const mail of sentEmails) {
       expect(mail.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
-      expect(mail.html).toContain("https://vichisa.com/img/invitacion-2027.jpg");
+      expect(mail.html).toContain("https://vichisa.com/img/invitacion-2027-v2.jpg");
     }
     expect(sentEmails.some((m) => m.to.includes("c4@example.com"))).toBe(false);
 
