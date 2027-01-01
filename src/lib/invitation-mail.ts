@@ -166,8 +166,7 @@ export async function sendInvitationMails(
     )
       .bind(target.id, kind, sentAt)
       .run();
-    const content =
-      kind === "invitacion" ? invitationEmail(target.label) : reminderEmail(target.label);
+    const content = kind === "invitacion" ? invitationEmail() : reminderEmail(target.label);
     claimed.push({
       logId: Number(insert.meta.last_row_id),
       message: { to: target.emails, content },
