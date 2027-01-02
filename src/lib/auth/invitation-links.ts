@@ -6,23 +6,51 @@ import { generateSessionToken, sha256Hex } from "./session";
  * carries an opaque token; only its SHA-256 hash is stored, exactly like a
  * session cookie. Revoking keeps the row (audit trail) and sets revoked_at.
  * An invitation deactivated by the CSV import also stops resolving.
+ *
+ * PP-64 · the same links are now sent inside the invitation email, so a guest
+ * is one click away from the site. `source` records where a link came from.
  */
+export type InvitationLinkSource = "email" | "manual";
+
 export interface InvitationLinkRow {
   id: number;
   invitationId: number;
   label: string;
   createdAt: string;
   revokedAt: string | null;
+  source: InvitationLinkSource;
 }
 
-/** Creates a token and returns it once; it cannot be recovered later. */
-export async function createInvitationLink(db: D1Database, invitationId: number): Promise<string> {
+/**
+ * Creates a token and returns it once; it cannot be recovered later. Only its
+ * hash is stored, so a new token is minted for every send rather than reusing
+ * a previous one: an older email keeps working, and each send carries a
+ * distinct link the couple can revoke from /admin/enlaces.
+ */
+export async function createInvitationLink(
+  db: D1Database,
+  invitationId: number,
+  source: InvitationLinkSource = "manual",
+): Promise<string> {
   const token = generateSessionToken();
   await db
-    .prepare("INSERT INTO invitation_tokens (invitation_id, token_hash) VALUES (?1, ?2)")
-    .bind(invitationId, await sha256Hex(token))
+    .prepare(
+      "INSERT INTO invitation_tokens (invitation_id, token_hash, source) VALUES (?1, ?2, ?3)",
+    )
+    .bind(invitationId, await sha256Hex(token), source)
     .run();
   return token;
+}
+
+/**
+ * The absolute URL a guest clicks to enter the site. The token is the
+ * credential, so it travels as a query parameter on the public /invitacion
+ * route, which the middleware already allowlists.
+ */
+export function invitationLinkUrl(base: string, token: string): string {
+  const url = new URL("/invitacion", base);
+  url.searchParams.set("token", token);
+  return url.toString();
 }
 
 /** Resolves a link token to an active invitation, or null when unusable. */
@@ -67,7 +95,7 @@ export async function listInvitationLinks(db: D1Database): Promise<InvitationLin
   const { results } = await db
     .prepare(
       `SELECT t.id AS id, t.invitation_id AS invitationId, i.label AS label,
-              t.created_at AS createdAt, t.revoked_at AS revokedAt
+              t.created_at AS createdAt, t.revoked_at AS revokedAt, t.source AS source
          FROM invitation_tokens t
          JOIN invitations i ON i.id = t.invitation_id
         ORDER BY t.revoked_at IS NULL DESC, t.id DESC`,

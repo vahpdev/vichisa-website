@@ -1,8 +1,9 @@
 # Guía para Isabel y Vicente
 
 Todo lo que necesitáis para llevar la web sin ayuda de nadie. La web es
-**vichisa.com** y es privada: solo entran los invitados cuyo correo está en la
-hoja.
+**vichisa.com** y es privada: solo entran los invitados, con el enlace que
+lleva su invitación o, si no les funciona, con un código que les llega por
+correo.
 
 Si algo falla o no os sale, escribidnos a **boda@vichisa.com** y lo arreglamos.
 
@@ -55,6 +56,9 @@ Con algo seleccionado se encienden los tres botones:
   dirigido a los invitados seleccionados que tienen correo y que aún no la han
   recibido.
   Es seguro de pulsar varias veces: no vuelve a escribir a quien ya la recibió.
+  El botón lleva un **enlace de acceso**: quien lo pulse entra directamente en
+  la web, sin escribir nada. Si el enlace no le funciona, en el mismo correo hay
+  la alternativa de entrar con el correo electrónico y un código.
 - **Enviar recordatorios**: manda un recordatorio de texto (sin la tarjeta en
   imagen) a los seleccionados que todavía no han contestado y tienen correo.
 - **Reenviar invitaciones**: vuelve a mandar la invitación completa (con la
@@ -181,21 +185,34 @@ envía el aviso por correo igual que si lo hubieran hecho ellos.
 Desde ahí también se rellena su **alergia o intolerancia**, que os llega a
 vosotros por correo (a ellos no, para que no se lo lleve el móvil a la mesa).
 
-## 6. Reenviar un código de acceso
+## 6. Si un invitado no entra
 
-Si alguien no entra:
+Cada invitación lleva su propio **enlace de acceso**, en el correo de
+invitación. Con ese enlace el invitado entra en la web directamente, sin escribir
+nada: es la forma normal de entrar.
 
-1. Que entre en <https://vichisa.com/login> y pulse **Enviar código**.
+Si a alguien **no le funciona el enlace** (o no lo ha abierto), que entre en
+<https://vichisa.com/login> y pulse **Enviar código**:
+
+1. Escribe su correo y pulsa **Enviar código**.
 2. Os llega un código nuevo por correo (se puede pedir varias veces).
 3. El código anterior queda invalidado en cuanto se pide uno nuevo.
+4. En la siguiente pantalla solo tiene que escribir el código de 6 dígitos; el
+   correo ya está escrito, así que no vuelve a escribirlo.
 
 Si el problema es que **ya no os llega ningún correo**, comprobad que la casilla
 no esté llena de spam, y si sigue igual, escribidnos.
 
-## 7. Invitados sin correo
+## 7. Enlaces de invitación
 
-Para los invitados que no tienen email (o a quien prefieráis no darle el suyo),
-el panel tiene **Enlaces de invitación**:
+En **Enlaces de invitación** están los enlaces de acceso de cada invitación:
+
+- Los que se enviaron **por correo** se marcan como «enviado por correo». Son los
+  que lleva el botón del correo de invitación.
+- Los que creasteis **a mano** se marcan como «creado a mano».
+
+Para los invitados que **no tienen correo** (o a quien prefieráis no darle el
+suyo):
 
 1. Elegid la invitación y pulsad **Crear enlace**.
 2. Os aparece el enlace **una sola vez**: copiádelo y envíaselo por el medio que
@@ -203,6 +220,10 @@ el panel tiene **Enlaces de invitación**:
 3. Ese enlace abre su invitación directamente. Si se pierde o se filtra, cread
    uno nuevo y revocad el viejo con **Revocar**: el enlace deja de funcionar al
    instante y las sesiones que abrió también.
+
+Cada reenvío de la invitación genera un enlace nuevo, así que el enlace del
+correo anterior **sigue funcionando**. Si queréis cortar el acceso de alguien,
+revocad su enlace aquí.
 
 ## 8. Cambiar el correo de Zelle
 
@@ -243,13 +264,14 @@ aparte.
 
 ## 11. Si algo falla
 
-| Síntoma                               | Qué hacer                                                                                                                                                                 |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No os llega el código                 | Pedid otro en `/login`. Si persiste, es probable que el correo esté en spam.                                                                                              |
-| Un invitado no puede entrar           | Comprobad en **Editar** (o en la hoja) que su correo es exactamente ese y que la invitación está activa (no eliminada). Si no tiene correo, usad un enlace de invitación. |
-| La sincronización falla               | Revisad las filas que os marque el aviso (ID o nombre vacío, email inválido, plazas distintas entre filas del mismo grupo) y corregid la hoja.                            |
-| Un invitado no aparece                | Mirad **Ver eliminados** debajo de la lista: si está ahí, pulsad **Reactivar**. Si tiene «Editado a mano», revisadlo con **Editar** en vez de la hoja.                    |
-| No os cuadra el número de confirmados | Comprobad que las **plazas** y las personas confirmadas de cada invitación son las correctas (en la hoja o con **Editar**).                                               |
+| Síntoma                               | Qué hacer                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No os llega el código                 | Pedid otro en `/login`. Si persiste, es probable que el correo esté en spam.                                                                                                                                                                                                                                                           |
+| Un invitado no puede entrar           | Lo normal es que pulse el enlace del correo de invitación: así entra sin escribir nada. Si no le funciona, que use el código (`/login` → **Enviar código**). Comprobad en **Editar** (o en la hoja) que su correo es exactamente ese y que la invitación está activa (no eliminada). Si no tiene correo, usad un enlace de invitación. |
+| Un enlace se ha filtrado              | En **Enlaces de invitación**, localizad el de esa invitación y pulsad **Revocar**: deja de funcionar al instante y cierra las sesiones que abrió.                                                                                                                                                                                      |
+| La sincronización falla               | Revisad las filas que os marque el aviso (ID o nombre vacío, email inválido, plazas distintas entre filas del mismo grupo) y corregid la hoja.                                                                                                                                                                                         |
+| Un invitado no aparece                | Mirad **Ver eliminados** debajo de la lista: si está ahí, pulsad **Reactivar**. Si tiene «Editado a mano», revisadlo con **Editar** en vez de la hoja.                                                                                                                                                                                 |
+| No os cuadra el número de confirmados | Comprobad que las **plazas** y las personas confirmadas de cada invitación son las correctas (en la hoja o con **Editar**).                                                                                                                                                                                                            |
 
 Si nada de esto lo resuelve, escribidnos a **boda@vichisa.com** con lo que
 veáis en pantalla.

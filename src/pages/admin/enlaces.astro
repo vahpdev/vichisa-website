@@ -32,7 +32,7 @@ if (Astro.request.method === "POST") {
       : null;
     if (!invitation) return back({ error: "invitacion" });
 
-    const token = await createInvitationLink(env.DB, invitationId);
+    const token = await createInvitationLink(env.DB, invitationId, "manual");
     const link = new URL("/invitacion", Astro.url);
     link.searchParams.set("token", token);
     return back({ nuevo: link.toString() });
@@ -63,6 +63,7 @@ const { results: invitations } = await env.DB.prepare(
   .all<InvitationOption>();
 
 const links = await listInvitationLinks(env.DB);
+const activeLinks = links.filter((link) => !link.revokedAt).length;
 const params = Astro.url.searchParams;
 const expectedPrefix = new URL("/invitacion", Astro.url).toString();
 const newLink = (params.get("nuevo") ?? "").startsWith(expectedPrefix) ? params.get("nuevo") : null;
@@ -71,8 +72,10 @@ const created = links.length > 0 ? new Intl.DateTimeFormat("es-ES", { dateStyle:
 
 <MinimalLayout title="Enlaces de invitación" wide>
   <p class="muted small">
-    Para invitados sin correo: el enlace abre su invitación directamente. Solo guardamos su hash; si
-    se pierde, crea uno nuevo y revoca el anterior.
+    Cada invitación lleva su propio enlace de acceso: es el botón del correo de invitación y deja al
+    invitado dentro de la web sin escribir ningún código. Aquí puedes ver esos enlaces y revocar los
+    que quieras. Para invitados sin correo, crea uno a mano y envíaselo por el medio que prefieras.
+    Solo guardamos su hash.
   </p>
 
   {newLink && (
@@ -91,6 +94,9 @@ const created = links.length > 0 ? new Intl.DateTimeFormat("es-ES", { dateStyle:
 
   <section class="panel">
     <h2>Crear enlace</h2>
+    <p class="muted small">
+      Para un invitado sin correo, o para reenviarle un enlace por otro medio.
+    </p>
     {invitations && invitations.length > 0 ? (
       <form method="post">
         <input type="hidden" name="action" value="create" />
@@ -119,29 +125,36 @@ const created = links.length > 0 ? new Intl.DateTimeFormat("es-ES", { dateStyle:
     {links.length === 0 ? (
       <p class="muted small">Todavía no hay enlaces.</p>
     ) : (
-      <ul class="link-list">
-        {links.map((link) => (
-          <li class="link-row">
-            <span>
-              <strong>{link.label}</strong>
-              <br />
-              <small class="muted">
-                {created?.format(new Date(link.createdAt))}
-                {link.revokedAt ? " · revocado" : " · activo"}
-              </small>
-            </span>
-            {!link.revokedAt && (
-              <form method="post">
-                <input type="hidden" name="action" value="revoke" />
-                <input type="hidden" name="id" value={link.id} />
-                <button class="cta ghost" type="submit">
-                  Revocar
-                </button>
-              </form>
-            )}
-          </li>
-        ))}
-      </ul>
+      <>
+        <p class="muted small">
+          {activeLinks} {activeLinks === 1 ? "enlace activo" : "enlaces activos"}. Revocar uno corta
+          el acceso de quien lo tenga abierto.
+        </p>
+        <ul class="link-list">
+          {links.map((link) => (
+            <li class="link-row">
+              <span>
+                <strong>{link.label}</strong>
+                <br />
+                <small class="muted">
+                  {created?.format(new Date(link.createdAt))}
+                  {link.source === "email" ? " · enviado por correo" : " · creado a mano"}
+                  {link.revokedAt ? " · revocado" : " · activo"}
+                </small>
+              </span>
+              {!link.revokedAt && (
+                <form method="post">
+                  <input type="hidden" name="action" value="revoke" />
+                  <input type="hidden" name="id" value={link.id} />
+                  <button class="cta ghost" type="submit">
+                    Revocar
+                  </button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+      </>
     )}
   </section>
 

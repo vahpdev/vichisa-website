@@ -28,8 +28,9 @@ and opens on La boda — so the links that were sent out keep working.
 | `#vigo`      | Plans, beaches and restaurants                |
 | `#regalo`    | Gift details                                  |
 
-Two routes are not sections: `/login` (email + 6-digit code) and `/admin`
-(private panel for the couple).
+Three routes are not sections: `/login` (email + 6-digit code, the fallback when
+the access link does not work), `/invitacion` (exchanges an access link for a
+session) and `/admin` (private panel for the couple).
 
 ## Stack
 
@@ -56,16 +57,26 @@ npm run db:reset:local     # wipe local state, migrate and seed
 
 The local database is separate from production; never seed the remote one.
 
-## Auth (PP-13 / PP-14)
+## Auth (PP-13 / PP-14 / PP-64)
 
-Every route except `/login`, `/api/auth/*` and the static assets requires a
-session; the middleware in `src/middleware.ts` redirects anonymous visitors to
-`/login?next=…` and answers `401` to API/fetch calls. `/admin` additionally
-requires an `ADMIN_EMAILS` address and returns `403` otherwise.
+Every route except `/login`, `/invitacion`, `/api/auth/*` and the static
+assets requires a session; the middleware in `src/middleware.ts` redirects
+anonymous visitors to `/login?next=…` and answers `401` to API/fetch calls.
+`/admin` additionally requires an `ADMIN_EMAILS` address and returns `403`
+otherwise.
 
-Login is a 6-digit code emailed through Resend (10 minutes, single use, five
-attempts, throttled to 5/hour per email and 20/hour per IP). The session cookie
-is opaque and only its SHA-256 hash is stored, so logout and deactivating an
+Guests normally enter with **one click**: the invitation email carries an
+access link (`/invitacion?token=…`) that exchanges for a session and lands them
+on Inicio with their invitation attached. Only the SHA-256 hash of the token is
+stored, a deactivated invitation stops resolving it, and revoking a link kills
+the sessions it minted. Each send mints a fresh token, so an older email keeps
+working and every link can be revoked on its own from `/admin/enlaces`.
+
+The 6-digit code by email is the **fallback** for when the link does not work:
+the guest types their email on `/login`, gets a code by email (10 minutes,
+single use, five attempts, throttled to 5/hour per email and 20/hour per IP),
+and the login screen then asks only for the code. The session cookie is opaque
+and only its SHA-256 hash is stored, so logout and deactivating an
 invitation both revoke access. `docs/database.md` has the SQL contracts.
 
 ```bash

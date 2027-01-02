@@ -58,8 +58,13 @@ describe("invitation links", () => {
 
     const exchange = await getPage(`/invitacion?token=${encodeURIComponent(token)}`);
     expect(exchange.status).toBe(303);
-    expect(exchange.headers.get("Location")).toBe("/rsvp");
+    // PP-64 · the guest lands on Inicio, the top of the single page.
+    expect(exchange.headers.get("Location")).toBe("/");
     const guestCookie = sessionCookie(exchange);
+
+    const home = await getPage("/", guestCookie);
+    expect(home.status).toBe(200);
+    expect(await home.text()).toContain("Invitado Sin Correo");
 
     const rsvp = await getPage("/rsvp", guestCookie);
     expect(rsvp.status).toBe(200);

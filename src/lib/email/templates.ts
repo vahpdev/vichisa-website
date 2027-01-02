@@ -182,7 +182,6 @@ export function rsvpCoupleEmail(content: RsvpEmailContent): EmailContent {
 }
 
 const LOGIN_URL = "https://vichisa.com/login";
-const RSVP_URL = "https://vichisa.com/rsvp";
 const CONTACT_URL = "mailto:boda@vichisa.com";
 const INVITATION_IMAGE = {
   // PP-61/PP-63 · lossless-cropped card (912x1312, jpegtran pure block copy — no
@@ -215,8 +214,13 @@ const SANS = "system-ui, -apple-system, 'Segoe UI', sans-serif";
  * serif/italic typography, hairline dividers and wide dark button styling,
  * enlarged to a 600px card so the card image is bigger, with ONLY Vicente's
  * requested body lines. Keeps PP-62 Gmail `light only` dark-mode opt-out.
+ *
+ * PP-64 · `accessUrl` carries the access link: the guest clicks it and is
+ * already inside the site, on their own invitation. The button keeps the
+ * "Confirmar asistencia" wording; the login line below becomes the fallback
+ * for when the link does not work.
  */
-export function invitationEmail(label: string): EmailContent {
+export function invitationEmail(label: string, accessUrl: string): EmailContent {
   const subject = "Invitación de boda - Isabel America y Vicente Andrés";
   const text = [
     "¡Nos casamos!",
@@ -225,9 +229,9 @@ export function invitationEmail(label: string): EmailContent {
     "",
     `Invitación: ${label}`,
     "",
-    `CONFIRMAR ASISTENCIA: ${RSVP_URL}`,
+    `CONFIRMAR ASISTENCIA: ${accessUrl}`,
     "",
-    `Confirmen su asistencia antes del 15 de mayo de 2027 en ${LOGIN_URL} con su correo electrónico.`,
+    `Confirmen su asistencia antes del 15 de mayo de 2027. Si el enlace no funciona, entren en ${LOGIN_URL} con su correo electrónico.`,
     "",
     "¿Preguntas? Escríbannos a boda@vichisa.com",
   ].join("\n");
@@ -289,7 +293,7 @@ export function invitationEmail(label: string): EmailContent {
                     style="width:100%;table-layout:fixed;">
                     <tr>
                       <td align="center" bgcolor="#1b2b03" style="border-radius:2px;">
-                        <a href="${RSVP_URL}" target="_blank"
+                        <a href="${accessUrl}" target="_blank"
                           style="display:block;padding:17px 18px;font-family:${SANS};font-size:14px;line-height:20px;
                             font-weight:500;letter-spacing:0.18em;text-transform:uppercase;
                             color:#f2f1e9;text-decoration:none;">Confirmar asistencia</a>
@@ -303,7 +307,7 @@ export function invitationEmail(label: string): EmailContent {
             <tr>
               <td align="center" style="padding:28px 32px 44px;">
                 <p style="margin:0 0 20px;font-family:${SERIF};font-size:15px;line-height:1.75;
-                  color:#454a34;">Confirmen su asistencia antes del <strong>15 de mayo de 2027</strong> en <a href="${LOGIN_URL}?next=/rsvp" style="color:#56631b;text-decoration:underline;">vichisa.com/login</a> con su correo electrónico.</p>
+                  color:#454a34;">Confirmen su asistencia antes del <strong>15 de mayo de 2027.</strong> Si el enlace no funciona, entren en <a href="${LOGIN_URL}" style="color:#56631b;text-decoration:underline;">vichisa.com/login</a> con su correo electrónico.</p>
                 <p style="margin:0;font-family:${SERIF};font-size:15px;line-height:1.75;
                   color:#454a34;">¿Preguntas? Escríbannos a <a href="${CONTACT_URL}" style="color:#56631b;text-decoration:underline;">boda@vichisa.com</a></p>
               </td>
@@ -317,8 +321,12 @@ export function invitationEmail(label: string): EmailContent {
   return { subject, html, text };
 }
 
-/** Reminder for invitations that have not answered yet. */
-export function reminderEmail(label: string): EmailContent {
+/**
+ * Reminder for invitations that have not answered yet. PP-64 · carries the
+ * same access link as the original invitation, so a reminder is also one
+ * click away from the site.
+ */
+export function reminderEmail(label: string, accessUrl: string): EmailContent {
   const subject = "Recordatorio: confírmennos su asistencia · Isabel y Vicente";
   const text = [
     "Hola,",
@@ -326,6 +334,8 @@ export function reminderEmail(label: string): EmailContent {
     "Todavía no hemos recibido su confirmación para nuestra boda del viernes 9 de julio de 2027 en Vigo.",
     "",
     `Invitación: ${label}`,
+    "",
+    `CONFIRMAR ASISTENCIA: ${accessUrl}`,
     "",
     `Entren a ${LOGIN_URL} con su correo electrónico y déjennos saber si podrán acompañarnos antes del 15 de mayo de 2027.`,
     "",
@@ -337,8 +347,8 @@ export function reminderEmail(label: string): EmailContent {
   const html = shell("Confirmen su asistencia", [
     `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Todavía no hemos recibido su confirmación para nuestra boda del viernes <strong>9 de julio de 2027</strong> en <strong>Vigo</strong>.</p>`,
     `<p style="margin:0;font-size:14px;line-height:1.6;">Invitación: <strong>${escapeHtml(label)}</strong></p>`,
-    ctaButton("Confirmar asistencia", LOGIN_URL),
-    `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;">Entren a <a href="${LOGIN_URL}" style="color:#6b801c;">vichisa.com/login</a> con su correo electrónico y déjennos saber si podrán acompañarnos antes del <strong>15 de mayo de 2027</strong>.</p>`,
+    ctaButton("Confirmar asistencia", accessUrl),
+    `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;">Si el enlace no funciona, entren en <a href="${LOGIN_URL}" style="color:#6b801c;">vichisa.com/login</a> con su correo electrónico y déjennos saber si podrán acompañarnos antes del <strong>15 de mayo de 2027</strong>.</p>`,
     `<p style="margin:0;font-size:14px;line-height:1.6;color:#5c6152;">Si ya nos avisaron por otra vía, ignoren este correo.</p>`,
   ]);
   return { subject, html, text };
