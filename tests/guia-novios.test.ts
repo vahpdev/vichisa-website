@@ -76,7 +76,35 @@ describe("handover guide", () => {
 
   it("is written in Spanish for the couple", () => {
     expect(guide).toContain("# Guía para Isabel y Vicente");
-    expect(guide).toMatch(/os lleváis|necesitáis|pulsad|os cuadra/i);
+    expect(guide).toMatch(/les llega|llevan al catering|les cuadra|necesitan/i);
     expect(guide).not.toMatch(/\bthe couple\b|\byou\b/i);
+  });
+
+  it("uses neutral Spanish, not peninsular vosotros forms", () => {
+    // The guide addresses the couple, so it must not slip back into vosotros.
+    // Whole words only: "marcadas" (the marked rows) is not the imperative.
+    for (const form of [
+      "Podéis",
+      "podéis",
+      "necesitáis",
+      "queráis",
+      "pulsad",
+      "marcad",
+      "mirad",
+      "pedid",
+      "elegid",
+      "escribid",
+      "escribidnos",
+      "habéis",
+      "vuestro",
+      "vosotros",
+      "tenéis",
+      "usasteis",
+      "creasteis",
+      "editasteis",
+      "quitasteis",
+    ]) {
+      expect(guide, form).not.toMatch(new RegExp(`\\b${form}\\b`));
+    }
   });
 });

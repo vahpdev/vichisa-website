@@ -224,6 +224,10 @@ refuses an empty selection.
   `max-width: 600px`), serif heading/italic subtitle, hairline dividers
   (`#d9d7cb`) and wide dark olive CTA button (`#1b2b03`). Copy is Spanish in a
   neutral Latin American / Venezuelan register (`ustedes`, tuteo, no `vosotros`).
+  The same register is used by the guest-facing RSVP block in
+  `src/components/SinglePage.astro` and by the couple's guide in
+  `docs/guia-novios.md`; `tests/email-templates.test.ts` and
+  `tests/guia-novios.test.ts` guard against the peninsular forms returning.
   Only `invitationEmail` includes the card image, a lossless `jpegtran` block
   crop (`public/img/invitacion-2027-crop.jpg`, `912×1312` at offset `+144+64` —
   pure JPEG coefficient copy with no re-encoding, ~166 KB vs ~211 KB) served at a
