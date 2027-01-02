@@ -135,12 +135,15 @@ describe("sendInvitationMails", () => {
       expect(mail.html).toContain("¡Nos casamos!");
       expect(mail.html).toContain("15 de mayo de 2027");
       expect(mail.html).toContain(`Invitación: ${label}`);
-      expect(mail.html).toContain('href="https://vichisa.com/rsvp"');
+      // PP-64 · the button carries the access link, not the plain RSVP path.
+      expect(mail.html).toContain('href="https://vichisa.com/invitacion?token=');
+      expect(mail.html).not.toContain('href="https://vichisa.com/rsvp"');
       expect(mail.html).toContain(">Confirmar asistencia</a>");
       expect(mail.html).not.toContain("Igrexa de Santa Baia");
       expect(mail.html).not.toContain("¡Los esperamos!");
       expect(mail.text).toContain(`Invitación: ${label}`);
       expect(mail.text).not.toContain("Igrexa de Santa Baia");
+      expect(mail.text).toContain("https://vichisa.com/invitacion?token=");
     }
     expect(await mailLogCount()).toBe(2);
 
@@ -267,7 +270,7 @@ describe("personalized labels", () => {
 
 describe("invitation email layout (PP-63 concise copy, larger image)", () => {
   it("keeps the mockup styling at 600px width with ONLY Vicente's requested body text", () => {
-    const mail = invitationEmail("Isabel Pazo");
+    const mail = invitationEmail("Isabel Pazo", "https://vichisa.com/invitacion?token=abc123");
     expect(mail.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
 
     // Styling + larger image container
@@ -296,7 +299,7 @@ describe("invitation email layout (PP-63 concise copy, larger image)", () => {
         "Nos encantaría contar con ustedes en este día tan especial para nosotros.",
         "Invitación: Isabel Pazo",
         "Confirmar asistencia",
-        "Confirmen su asistencia antes del 15 de mayo de 2027 en vichisa.com/login con su correo electrónico.",
+        "Confirmen su asistencia antes del 15 de mayo de 2027. Si el enlace no funciona, entren en vichisa.com/login con su correo electrónico.",
         "¿Preguntas? Escríbannos a boda@vichisa.com",
       ].join(" "),
     );
@@ -329,7 +332,33 @@ describe("invitation email layout (PP-63 concise copy, larger image)", () => {
     expect(mail.html).toContain("-webkit-text-size-adjust:100%");
   });
 
-  it("the RSVP button target routes through login back to /rsvp when logged out", async () => {
+  it("shares the invitation frame with reminders, and only the invitation carries artwork", async () => {
+    await seed(1, "Familia Uno", { emails: ["uno@example.com"] });
+    await sendInvitationMails(env, "invitacion", false, NOW);
+    await sendInvitationMails(env, "recordatorio", false, NOW);
+
+    const [invite, reminder] = sentEmails;
+    expect(reminder).toBeDefined();
+
+    for (const mail of [invite, reminder]) {
+      expect(mail?.html).toContain('bgcolor="#1b2b04"');
+      expect(mail?.html).toContain("background-color:#1b2b04");
+      expect(mail?.html).toContain('bgcolor="#f3f1e5"');
+      expect(mail?.html).toContain("background-color:#f3f1e5");
+      expect(mail?.html).toContain("max-width:600px");
+      expect(mail?.html).toContain('bgcolor="#1b2b03"');
+      expect(mail?.html).toContain('<meta name="color-scheme" content="light only">');
+      expect(mail?.html).toContain('<meta name="supported-color-schemes" content="light only">');
+      expect(mail?.html).toContain("color-scheme: only light;");
+      expect(mail?.html).toContain("-webkit-text-size-adjust:100%");
+      expect(mail?.html).toContain("Georgia, 'Times New Roman', serif");
+    }
+
+    expect(invite?.html).toContain('src="https://vichisa.com/img/invitacion-2027-crop.jpg"');
+    expect(reminder?.html).not.toContain("<img");
+  });
+
+  it("the RSVP route still routes through login back to /rsvp when logged out", async () => {
     await seed(1, "Familia RSVP", { emails: ["rsvp-target@example.com"] });
 
     const anonymous = await getPage("/rsvp");
@@ -422,7 +451,7 @@ describe("resending invitations (PP-59)", () => {
     expect(sentEmails[0]?.to).toEqual(["r1@example.com", "r2@example.com"]);
     expect(sentEmails[0]?.subject).toBe("Invitación de boda - Isabel America y Vicente Andrés");
     expect(sentEmails[0]?.html).toContain("https://vichisa.com/img/invitacion-2027-crop.jpg");
-    expect(sentEmails[0]?.html).toContain('href="https://vichisa.com/rsvp"');
+    expect(sentEmails[0]?.html).toContain('href="https://vichisa.com/invitacion?token=');
     expect(sentEmails[0]?.text).toContain("Invitación: Pareja Resend");
     expect(sentEmails[0]?.html).toContain("Invitación: Pareja Resend");
 

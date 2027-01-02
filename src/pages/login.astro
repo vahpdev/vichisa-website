@@ -40,10 +40,9 @@ const errorMessage = ERRORS[params.get("error") ?? ""];
       )}
       <form method="post" action="/api/auth/verify">
         <input type="hidden" name="next" value={next} />
-        <label class="field">
-          Correo electrónico
-          <input type="email" name="email" required value={email} autocomplete="email" />
-        </label>
+        {/* PP-64 · the address is already known, so the code is the only thing
+            left to type: a wrong code does not mean retyping the email. */}
+        <input type="hidden" name="email" value={email} />
         <label class="field">
           Código de acceso
           <input
@@ -62,7 +61,7 @@ const errorMessage = ERRORS[params.get("error") ?? ""];
         </button>
       </form>
       <p class="small">
-        <a href="/login">Usar otro correo</a>
+        <a href="/login">Usar otro correo o pedir un código nuevo</a>
       </p>
     </>
   ) : (

@@ -1,3 +1,4 @@
+import { createInvitationLink, invitationLinkUrl } from "./auth/invitation-links";
 import { sendEmailBatch, type OutboundEmail } from "./email/send";
 import { invitationEmail, reminderEmail } from "./email/templates";
 
@@ -14,6 +15,9 @@ import { invitationEmail, reminderEmail } from "./email/templates";
  * its own newly claimed log row by id, never earlier history.
  */
 export type InvitationMailKind = "invitacion" | "recordatorio";
+
+/** The public site the access links point at. */
+const SITE_URL = "https://vichisa.com";
 
 export interface InvitationMailOptions {
   /** Only used with kind = "invitacion": include already-invited groups (PP-59). */
@@ -166,8 +170,16 @@ export async function sendInvitationMails(
     )
       .bind(target.id, kind, sentAt)
       .run();
+    // PP-64 · every email carries its own access link, so the guest is one
+    // click from the site. The token is fresh per send: only its hash is
+    // stored, so an older email keeps working and each link can be revoked
+    // on its own from /admin/enlaces.
+    const token = await createInvitationLink(env.DB, target.id, "email");
+    const accessUrl = invitationLinkUrl(SITE_URL, token);
     const content =
-      kind === "invitacion" ? invitationEmail(target.label) : reminderEmail(target.label);
+      kind === "invitacion"
+        ? invitationEmail(target.label, accessUrl)
+        : reminderEmail(target.label, accessUrl);
     claimed.push({
       logId: Number(insert.meta.last_row_id),
       message: { to: target.emails, content },

@@ -55,11 +55,16 @@ npm run deploy   # manual alternative: astro build && wrangler deploy
 
 ## 3. Apply the remote migration
 
-The remote D1 stays empty until now. Apply the schema (0001–0005):
+The remote D1 stays empty until now. Apply the schema (0001–0008):
 
 ```bash
 npm run db:migrate:remote
 ```
+
+> [!IMPORTANT]
+> Apply the migration **before** merging the code that reads it. PP-64's
+> `0008_invitation_token_source.sql` adds `invitation_tokens.source`, and the
+> admin links page selects that column.
 
 ## 4. Import the guest list
 
@@ -81,6 +86,9 @@ then log in and RSVP.
 - [ ] **Responder por un invitado** saves an answer on someone's behalf with the
       same seat-limit validation, and **Enlaces de invitación** logs in a guest
       without email; a revoked link stops working (PP-16).
+- [ ] **Enviar invitaciones** sends an invitation email whose button carries an
+      access link; clicking it lands the guest on Inicio with their invitation
+      attached, and no code is needed (PP-64).
 - [ ] A second sync on an unchanged sheet reports "no ha cambiado" (content-hash
       skip).
 - [ ] `https://vichisa.com` serves the site and `https://www.vichisa.com` does

@@ -10,6 +10,10 @@ import { loginLocation, redirect } from "../lib/http";
  * (allowlisted in the middleware) but only a valid, unrevoked token on an
  * active invitation exchanges for a session; anything else goes to /login with
  * a generic error and gets no cookie.
+ *
+ * PP-64 · the guest lands on Inicio (the top of the single page) with their
+ * invitation already attached, not scrolled to the RSVP section: the RSVP
+ * form is one click away, through the hero button or the menu.
  */
 export const GET: APIRoute = async ({ url, cookies }) => {
   const env = getEnv();
@@ -18,5 +22,5 @@ export const GET: APIRoute = async ({ url, cookies }) => {
 
   const { token } = await createSession(env.DB, null, invitationId);
   cookies.set(SESSION_COOKIE, token, sessionCookieOptions(url));
-  return redirect("/rsvp");
+  return redirect("/");
 };

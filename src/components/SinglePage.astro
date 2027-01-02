@@ -277,10 +277,10 @@ const {
               <p class="group-title">Tu respuesta</p>
               {attending ? (
                 <p>
-                  Sí, venís: <strong>{savedAttendees.join(", ")}</strong>.
+                  Sí, asistirán: <strong>{savedAttendees.join(", ")}</strong>.
                 </p>
               ) : (
-                <p>No podréis venir.</p>
+                <p>No podrán acompañarnos.</p>
               )}
             </div>
           )}
@@ -292,7 +292,7 @@ const {
               <strong>¡Respuesta guardada!</strong>{" "}
               {attending ? (
                 <>
-                  Venís: <strong>{savedAttendees.join(", ")}</strong>.
+                  Asistirán: <strong>{savedAttendees.join(", ")}</strong>.
                 </>
               ) : (
                 <>Nos da mucha pena, pero gracias por avisar.</>
