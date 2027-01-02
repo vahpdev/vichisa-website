@@ -60,7 +60,7 @@ describe("notifyRsvpChange", () => {
     await notifyRsvpChange(env, 1, PENDING, YES, false);
     expect(sentEmails).toHaveLength(2);
     expect(sentEmails[0]?.to).toEqual(["ana@example.com", "pedro@example.com"]);
-    expect(sentEmails[0]?.text).toContain("Venís: Ana, Pedro.");
+    expect(sentEmails[0]?.text).toContain("Asistirán: Ana, Pedro.");
     expect(sentEmails[1]?.to).toEqual(["admin1@example.com", "admin2@example.com"]);
     expect(sentEmails[1]?.subject).toContain("Nueva respuesta");
     expect(sentEmails[1]?.text).toContain("Pareja <Prueba>");

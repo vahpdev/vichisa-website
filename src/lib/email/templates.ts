@@ -4,7 +4,179 @@ export interface EmailContent {
   text: string;
 }
 
-/** Spanish only, and readable as plain text on any client. */
+const SERIF = "Georgia, 'Times New Roman', serif";
+const SANS = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+
+const LOGIN_URL = "https://vichisa.com/login";
+const RSVP_URL = "https://vichisa.com/rsvp";
+const ADMIN_URL = "https://vichisa.com/admin";
+const CONTACT_URL = "mailto:boda@vichisa.com";
+const RSVP_DEADLINE = "15 de mayo de 2027";
+const LINK_STYLE = "color:#56631b;text-decoration:underline;";
+
+const INVITATION_IMAGE = {
+  // PP-61/PP-63 · lossless-cropped card (912x1312, jpegtran pure block copy — no
+  // re-encoding) on a fresh URL so Gmail never serves older cached artwork and
+  // the paper card fills ~89% of image width instead of ~67%. All earlier card
+  // URLs stay on the server unchanged for emails already delivered.
+  src: "https://vichisa.com/img/invitacion-2027-crop.jpg",
+  alt: "Invitación de boda de Isabel América y Vicente Andrés: viernes 9 de julio de 2027, 5:00 p. m.",
+};
+
+/** Guest names and invitation labels are user data: never inject them raw. */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Hairline divider between sections of the cream card. */
+function divider(topSpace: number): string {
+  return `<tr>
+              <td style="padding:${topSpace}px 36px 0;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="border-top:1px solid #d9d7cb;height:1px;line-height:1px;font-size:0;">&nbsp;</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>`;
+}
+
+/** Centered serif label row (invitation label, guest count summary). */
+function labelRow(html: string, topSpace = 28): string {
+  return `<tr>
+              <td align="center" style="padding:${topSpace}px 24px 0;">
+                <p style="margin:0;font-family:${SERIF};font-size:18px;line-height:26px;
+                  color:#2d3320;">${html}</p>
+              </td>
+            </tr>`;
+}
+
+/** Body copy paragraph inside the cream card. */
+function paragraphRow(html: string, topSpace = 20): string {
+  return `<tr>
+              <td align="center" style="padding:${topSpace}px 32px 0;">
+                <p style="margin:0;font-family:${SERIF};font-size:15px;line-height:1.75;
+                  color:#454a34;">${html}</p>
+              </td>
+            </tr>`;
+}
+
+/** Footer copy block at the bottom of the cream card (HTML lines, already escaped). */
+function footerRow(lines: string[]): string {
+  const paragraphs = lines
+    .map(
+      (line, index) =>
+        `<p style="margin:0${index < lines.length - 1 ? " 0 20px" : ""};font-family:${SERIF};font-size:15px;line-height:1.75;
+                  color:#454a34;">${line}</p>`,
+    )
+    .join("\n                ");
+  return `<tr>
+              <td align="center" style="padding:28px 32px 44px;">
+                ${paragraphs}
+              </td>
+            </tr>`;
+}
+
+/** Wide dark button row matching the invitation CTA. */
+function ctaButton(label: string, href: string): string {
+  return `<tr>
+              <td align="center" style="padding:24px 16px 0;">
+                <div style="max-width:430px;margin:0 auto;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                    style="width:100%;table-layout:fixed;">
+                    <tr>
+                      <td align="center" bgcolor="#1b2b03" style="border-radius:2px;">
+                        <a href="${href}" target="_blank"
+                          style="display:block;padding:17px 18px;font-family:${SANS};font-size:14px;line-height:20px;
+                            font-weight:500;letter-spacing:0.18em;text-transform:uppercase;
+                            color:#f2f1e9;text-decoration:none;">${escapeHtml(label)}</a>
+                      </td>
+                    </tr>
+                  </table>
+                </div>
+              </td>
+            </tr>`;
+}
+
+/** Prominent one-time login code block. */
+function codeRow(code: string): string {
+  return `<tr>
+              <td align="center" style="padding:28px 24px 0;">
+                <p style="margin:0;font-family:'Courier New',monospace;font-size:34px;line-height:40px;
+                  letter-spacing:10px;font-weight:bold;color:#1b2b03;">${escapeHtml(code)}</p>
+              </td>
+            </tr>`;
+}
+
+interface MailFrameOptions {
+  heading: string;
+  subtitle?: string;
+  image?: { src: string; alt: string };
+  rows: string[];
+}
+
+/**
+ * Shared layout for every email, based on the invitation design (PP-63):
+ * dark olive frame (`#1b2b04`), cream card (`#f3f1e5`, 600px), serif typography,
+ * hairline dividers and PP-62 Gmail `light only` dark-mode opt-out.
+ * Only `invitationEmail` passes `image`.
+ */
+function mailFrame({ heading, subtitle, image, rows }: MailFrameOptions): string {
+  const imageRow = image
+    ? `<tr>
+              <td style="padding:0;line-height:0;">
+                <img src="${image.src}" alt="${escapeHtml(image.alt)}" width="598"
+                  style="display:block;width:100%;max-width:100%;height:auto;border:0;
+                    border-radius:3px 3px 0 0;" />
+              </td>
+            </tr>`
+    : "";
+  const subtitleHtml = subtitle
+    ? `<p style="margin:0 auto;max-width:480px;font-family:${SERIF};font-style:italic;
+                  font-size:19px;line-height:28px;color:#555843;">${escapeHtml(subtitle)}</p>`
+    : "";
+
+  return `<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light only">
+    <meta name="supported-color-schemes" content="light only">
+    <style>:root { color-scheme: only light; }</style>
+  </head>
+  <body bgcolor="#1b2b04" style="margin:0;padding:0;background-color:#1b2b04;color:#1b2b03;
+    font-family:${SANS};-webkit-text-size-adjust:100%;text-size-adjust:100%;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#1b2b04"
+      style="width:100%;table-layout:fixed;background-color:#1b2b04;-webkit-text-size-adjust:100%;text-size-adjust:100%;">
+      <tr>
+        <td align="center" style="padding:22px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3f1e5"
+            style="width:100%;max-width:600px;table-layout:fixed;background-color:#f3f1e5;border:1px solid #e3e1d3;border-radius:4px;">
+            ${imageRow}
+            <tr>
+              <td align="center" style="padding:40px 32px 0;">
+                <p style="margin:0${subtitle ? " 0 16px" : ""};font-family:${SERIF};font-size:34px;line-height:40px;
+                  font-weight:normal;color:#1b2b03;">${escapeHtml(heading)}</p>
+                ${subtitleHtml}
+              </td>
+            </tr>
+            ${rows.join("\n            ")}
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
+
+/** Spanish (neutral Latin American) only, and readable as plain text on any client. */
 export function loginCodeEmail(code: string): EmailContent {
   const subject = "Tu código de acceso · Isabel y Vicente";
   const text = [
@@ -19,45 +191,20 @@ export function loginCodeEmail(code: string): EmailContent {
     "boda@vichisa.com",
   ].join("\n");
 
-  const html = `<!doctype html>
-<html lang="es">
-  <body style="margin:0;padding:24px;background:#f7f6f1;color:#1b2b03;
-    font-family:system-ui,-apple-system,'Segoe UI',sans-serif;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      <tr>
-        <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-            style="max-width:520px;background:#ffffff;border:1px solid #e2e0d6;border-radius:12px;
-              padding:32px;">
-            <tr>
-              <td>
-                <p style="margin:0 0 4px;font-size:12px;letter-spacing:2px;text-transform:uppercase;
-                  color:#6b801c;">Isabel y Vicente</p>
-                <h1 style="margin:0 0 16px;font-size:22px;font-weight:500;">Tu código de acceso</h1>
-                <p style="margin:0 0 24px;font-size:15px;line-height:1.6;">
-                  Escribe este código en vichisa.com para ver la invitación y confirmar asistencia.
-                </p>
-                <p style="margin:0 0 24px;font-size:34px;letter-spacing:10px;font-weight:600;
-                  font-family:'Courier New',monospace;">${code}</p>
-                <p style="margin:0 0 8px;font-size:14px;line-height:1.6;">
-                  Caduca en <strong>10 minutos</strong> y solo se puede usar una vez.
-                </p>
-                <p style="margin:0;font-size:13px;line-height:1.6;color:#5c6152;">
-                  Si no has solicitado este código, puedes ignorar este correo.
-                </p>
-                <hr style="border:0;border-top:1px solid #e2e0d6;margin:28px 0 16px;" />
-                <p style="margin:0;font-size:12px;color:#5c6152;">
-                  9 de julio de 2027 · Vigo · <a href="mailto:boda@vichisa.com"
-                    style="color:#6b801c;">boda@vichisa.com</a>
-                </p>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`;
+  const html = mailFrame({
+    heading: "Tu código de acceso",
+    subtitle: "Escribe este código en vichisa.com para ver la invitación y confirmar asistencia.",
+    rows: [
+      divider(30),
+      codeRow(code),
+      paragraphRow("Caduca en <strong>10 minutos</strong> y solo se puede usar una vez.", 20),
+      paragraphRow("Si no has solicitado este código, puedes ignorar este correo.", 12),
+      divider(32),
+      footerRow([
+        `9 de julio de 2027 · Vigo · <a href="${CONTACT_URL}" style="${LINK_STYLE}">boda@vichisa.com</a>`,
+      ]),
+    ],
+  });
 
   return { subject, html, text };
 }
@@ -76,84 +223,45 @@ const KIND_LABEL = {
   cancelada: "Respuesta cancelada",
 } as const;
 
-/** Guest names and invitation labels are user data: never inject them raw. */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 function answerText(content: RsvpEmailContent): string {
-  if (!content.attending) return "No podréis venir.";
-  return `Venís: ${content.attendees.join(", ")}.`;
-}
-
-function shell(title: string, lines: string[], image?: { src: string; alt: string }): string {
-  const imageRow = image
-    ? `<tr>
-                <td style="padding:0;line-height:0;">
-                  <img src="${image.src}" alt="${escapeHtml(image.alt)}" width="520"
-                    style="display:block;width:100%;max-width:520px;height:auto;border:0;
-                      border-radius:11px 11px 0 0;" />
-                </td>
-              </tr>`
-    : "";
-  return `<!doctype html>
-<html lang="es">
-  <body style="margin:0;padding:24px;background:#f7f6f1;color:#1b2b03;
-    font-family:system-ui,-apple-system,'Segoe UI',sans-serif;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      <tr>
-        <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-            style="max-width:520px;background:#ffffff;border:1px solid #e2e0d6;border-radius:12px;">
-            ${imageRow}
-            <tr>
-              <td style="padding:32px;">
-                <p style="margin:0 0 4px;font-size:12px;letter-spacing:2px;text-transform:uppercase;
-                  color:#6b801c;">Isabel y Vicente</p>
-                <h1 style="margin:0 0 16px;font-size:22px;font-weight:500;">${escapeHtml(title)}</h1>
-                ${lines.join("\n                ")}
-                <hr style="border:0;border-top:1px solid #e2e0d6;margin:28px 0 16px;" />
-                <p style="margin:0;font-size:12px;color:#5c6152;">
-                  9 de julio de 2027 · Vigo · <a href="mailto:boda@vichisa.com"
-                    style="color:#6b801c;">boda@vichisa.com</a>
-                </p>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`;
+  if (!content.attending) return "No podrán acompañarnos.";
+  return `Asistirán: ${content.attendees.join(", ")}.`;
 }
 
 /** Guest confirmation; also sent when the couple answers on their behalf. */
 export function rsvpGuestEmail(content: RsvpEmailContent): EmailContent {
   const answer = answerText(content);
   const subject = content.attending
-    ? "Vuestra confirmación está guardada · Isabel y Vicente"
-    : "Hemos registrado vuestra respuesta · Isabel y Vicente";
+    ? "Confirmación guardada · Isabel y Vicente"
+    : "Respuesta registrada · Isabel y Vicente";
   const text = [
     "Hola:",
     "",
-    `Hemos guardado la respuesta de «${content.label}».`,
+    `Guardamos su respuesta para «${content.label}».`,
     answer,
     "",
-    "Podéis cambiarla hasta el 15 de mayo de 2027 en https://vichisa.com/rsvp",
-    "Si no esperabais este correo, escribidnos a boda@vichisa.com.",
+    `Pueden cambiarla hasta el ${RSVP_DEADLINE} en ${RSVP_URL}`,
+    "Si no esperaba este correo, escríbanos a boda@vichisa.com.",
     "",
     "Isabel y Vicente · 9 de julio de 2027 · Vigo",
   ].join("\n");
-  const html = shell("Respuesta guardada", [
-    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Invitación: <strong>${escapeHtml(content.label)}</strong></p>`,
-    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">${escapeHtml(answer)}</p>`,
-    `<p style="margin:0;font-size:14px;line-height:1.6;">Podéis cambiarla hasta el <strong>15 de mayo de 2027</strong> en <a href="https://vichisa.com/rsvp" style="color:#6b801c;">vichisa.com/rsvp</a>.</p>`,
-  ]);
+
+  const html = mailFrame({
+    heading: "Respuesta guardada",
+    subtitle: "Gracias por responder.",
+    rows: [
+      divider(30),
+      labelRow(`Invitación: ${escapeHtml(content.label)}`),
+      paragraphRow(escapeHtml(answer), 16),
+      ctaButton("Cambiar mi respuesta", RSVP_URL),
+      divider(32),
+      footerRow([
+        `Pueden cambiar su respuesta hasta el <strong>${RSVP_DEADLINE}</strong> en <a href="${RSVP_URL}" style="${LINK_STYLE}">vichisa.com/rsvp</a>.`,
+        `Si no esperaba este correo, escríbanos a <a href="${CONTACT_URL}" style="${LINK_STYLE}">boda@vichisa.com</a>.`,
+      ]),
+    ],
+  });
+
   return { subject, html, text };
 }
 
@@ -167,46 +275,37 @@ export function rsvpCoupleEmail(content: RsvpEmailContent): EmailContent {
     answer,
     ...(content.dietaryNotes ? ["", `Alergias e intolerancias: ${content.dietaryNotes}`] : []),
     "",
-    "Panel: https://vichisa.com/admin",
+    `Panel: ${ADMIN_URL}`,
   ].join("\n");
-  const dietaryNotesHtml = content.dietaryNotes
-    ? `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;"><strong>Alergias e intolerancias:</strong> ${escapeHtml(content.dietaryNotes).replace(/\r?\n/g, "<br>")}</p>`
-    : null;
-  const html = shell(KIND_LABEL[content.kind], [
-    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;"><strong>${escapeHtml(content.label)}</strong></p>`,
-    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">${escapeHtml(answer)}</p>`,
-    ...(dietaryNotesHtml ? [dietaryNotesHtml] : []),
-    `<p style="margin:0;font-size:14px;line-height:1.6;"><a href="https://vichisa.com/admin" style="color:#6b801c;">Abrir el panel</a></p>`,
-  ]);
+
+  const rows = [
+    divider(30),
+    labelRow(`Invitación: ${escapeHtml(content.label)}`),
+    paragraphRow(escapeHtml(answer), 16),
+  ];
+  if (content.dietaryNotes) {
+    rows.push(
+      paragraphRow(
+        `<strong>Alergias e intolerancias:</strong> ${escapeHtml(content.dietaryNotes).replace(/\r?\n/g, "<br>")}`,
+        16,
+      ),
+    );
+  }
+  rows.push(
+    ctaButton("Abrir el panel", ADMIN_URL),
+    divider(32),
+    footerRow([
+      `9 de julio de 2027 · Vigo · <a href="${CONTACT_URL}" style="${LINK_STYLE}">boda@vichisa.com</a>`,
+    ]),
+  );
+
+  const html = mailFrame({
+    heading: KIND_LABEL[content.kind],
+    rows,
+  });
+
   return { subject, html, text };
 }
-
-const LOGIN_URL = "https://vichisa.com/login";
-const CONTACT_URL = "mailto:boda@vichisa.com";
-const INVITATION_IMAGE = {
-  // PP-61/PP-63 · lossless-cropped card (912x1312, jpegtran pure block copy — no
-  // re-encoding) on a fresh URL so Gmail never serves older cached artwork and
-  // the paper card fills ~89% of image width instead of ~67%. All earlier card
-  // URLs stay on the server unchanged for emails already delivered.
-  src: "https://vichisa.com/img/invitacion-2027-crop.jpg",
-  alt: "Invitación de boda de Isabel América y Vicente Andrés: viernes 9 de julio de 2027, 5:00 p. m.",
-};
-
-/** Table-based CTA that renders reliably in email clients. */
-function ctaButton(label: string, href: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 24px;">
-                  <tr>
-                    <td align="center" bgcolor="#6b801c" style="border-radius:8px;">
-                      <a href="${href}" target="_blank"
-                        style="display:inline-block;padding:14px 30px;font-size:16px;font-weight:600;
-                          color:#ffffff;text-decoration:none;border-radius:8px;">${escapeHtml(label)}</a>
-                    </td>
-                  </tr>
-                </table>`;
-}
-
-const SERIF = "Georgia, 'Times New Roman', serif";
-const SANS = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 
 /**
  * Invitation email sent from the admin panel (both "Enviar invitaciones" and
@@ -231,93 +330,27 @@ export function invitationEmail(label: string, accessUrl: string): EmailContent 
     "",
     `CONFIRMAR ASISTENCIA: ${accessUrl}`,
     "",
-    `Confirmen su asistencia antes del 15 de mayo de 2027. Si el enlace no funciona, entren en ${LOGIN_URL} con su correo electrónico.`,
+    `Confirmen su asistencia antes del ${RSVP_DEADLINE}. Si el enlace no funciona, entren en ${LOGIN_URL} con su correo electrónico.`,
     "",
     "¿Preguntas? Escríbannos a boda@vichisa.com",
   ].join("\n");
 
-  const divider = (topSpace: number) => `<tr>
-                <td style="padding:${topSpace}px 36px 0;">
-                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                    <tr>
-                      <td style="border-top:1px solid #d9d7cb;height:1px;line-height:1px;font-size:0;">&nbsp;</td>
-                    </tr>
-                  </table>
-                </td>
-              </tr>`;
+  const html = mailFrame({
+    heading: "¡Nos casamos!",
+    subtitle: "Nos encantaría contar con ustedes en este día tan especial para nosotros.",
+    image: INVITATION_IMAGE,
+    rows: [
+      divider(30),
+      labelRow(`Invitación: ${escapeHtml(label)}`),
+      ctaButton("Confirmar asistencia", accessUrl),
+      divider(32),
+      footerRow([
+        `Confirmen su asistencia antes del <strong>${RSVP_DEADLINE}.</strong> Si el enlace no funciona, entren en <a href="${LOGIN_URL}" style="${LINK_STYLE}">vichisa.com/login</a> con su correo electrónico.`,
+        `¿Preguntas? Escríbannos a <a href="${CONTACT_URL}" style="${LINK_STYLE}">boda@vichisa.com</a>`,
+      ]),
+    ],
+  });
 
-  const html = `<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="x-apple-disable-message-reformatting">
-    <meta name="color-scheme" content="light only">
-    <meta name="supported-color-schemes" content="light only">
-    <style>:root { color-scheme: only light; }</style>
-  </head>
-  <body bgcolor="#1b2b04" style="margin:0;padding:0;background-color:#1b2b04;color:#1b2b03;
-    font-family:${SANS};-webkit-text-size-adjust:100%;text-size-adjust:100%;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#1b2b04"
-      style="width:100%;table-layout:fixed;background-color:#1b2b04;-webkit-text-size-adjust:100%;text-size-adjust:100%;">
-      <tr>
-        <td align="center" style="padding:22px 12px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3f1e5"
-            style="width:100%;max-width:600px;table-layout:fixed;background-color:#f3f1e5;border:1px solid #e3e1d3;border-radius:4px;">
-            <tr>
-              <td style="padding:0;line-height:0;">
-                <img src="${INVITATION_IMAGE.src}" alt="${escapeHtml(INVITATION_IMAGE.alt)}" width="598"
-                  style="display:block;width:100%;max-width:100%;height:auto;border:0;
-                    border-radius:3px 3px 0 0;" />
-              </td>
-            </tr>
-            <tr>
-              <td align="center" style="padding:40px 32px 0;">
-                <p style="margin:0 0 16px;font-family:${SERIF};font-size:34px;line-height:40px;
-                  font-weight:normal;color:#1b2b03;">¡Nos casamos!</p>
-                <p style="margin:0 auto;max-width:480px;font-family:${SERIF};font-style:italic;
-                  font-size:19px;line-height:28px;color:#555843;">Nos encantaría contar con ustedes en este día tan especial para nosotros.</p>
-              </td>
-            </tr>
-            ${divider(30)}
-            <tr>
-              <td align="center" style="padding:28px 24px 0;">
-                <p style="margin:0;font-family:${SERIF};font-size:18px;line-height:26px;
-                  color:#2d3320;">Invitación: ${escapeHtml(label)}</p>
-              </td>
-            </tr>
-            <tr>
-              <td align="center" style="padding:24px 16px 0;">
-                <div style="max-width:430px;margin:0 auto;">
-                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-                    style="width:100%;table-layout:fixed;">
-                    <tr>
-                      <td align="center" bgcolor="#1b2b03" style="border-radius:2px;">
-                        <a href="${accessUrl}" target="_blank"
-                          style="display:block;padding:17px 18px;font-family:${SANS};font-size:14px;line-height:20px;
-                            font-weight:500;letter-spacing:0.18em;text-transform:uppercase;
-                            color:#f2f1e9;text-decoration:none;">Confirmar asistencia</a>
-                      </td>
-                    </tr>
-                  </table>
-                </div>
-              </td>
-            </tr>
-            ${divider(32)}
-            <tr>
-              <td align="center" style="padding:28px 32px 44px;">
-                <p style="margin:0 0 20px;font-family:${SERIF};font-size:15px;line-height:1.75;
-                  color:#454a34;">Confirmen su asistencia antes del <strong>15 de mayo de 2027.</strong> Si el enlace no funciona, entren en <a href="${LOGIN_URL}" style="color:#56631b;text-decoration:underline;">vichisa.com/login</a> con su correo electrónico.</p>
-                <p style="margin:0;font-family:${SERIF};font-size:15px;line-height:1.75;
-                  color:#454a34;">¿Preguntas? Escríbannos a <a href="${CONTACT_URL}" style="color:#56631b;text-decoration:underline;">boda@vichisa.com</a></p>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`;
   return { subject, html, text };
 }
 
@@ -329,7 +362,7 @@ export function invitationEmail(label: string, accessUrl: string): EmailContent 
 export function reminderEmail(label: string, accessUrl: string): EmailContent {
   const subject = "Recordatorio: confírmennos su asistencia · Isabel y Vicente";
   const text = [
-    "Hola,",
+    "Hola:",
     "",
     "Todavía no hemos recibido su confirmación para nuestra boda del viernes 9 de julio de 2027 en Vigo.",
     "",
@@ -337,19 +370,30 @@ export function reminderEmail(label: string, accessUrl: string): EmailContent {
     "",
     `CONFIRMAR ASISTENCIA: ${accessUrl}`,
     "",
-    `Entren a ${LOGIN_URL} con su correo electrónico y déjennos saber si podrán acompañarnos antes del 15 de mayo de 2027.`,
+    `Si el enlace no funciona, entren en ${LOGIN_URL} con su correo electrónico y dígannos si podrán acompañarnos antes del ${RSVP_DEADLINE}.`,
     "",
     "Si ya nos avisaron por otra vía, ignoren este correo.",
     "",
-    "¡Los esperamos!",
+    "¿Preguntas? Escríbannos a boda@vichisa.com",
     "Isabel y Vicente · 9 de julio de 2027 · Vigo",
   ].join("\n");
-  const html = shell("Confirmen su asistencia", [
-    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Todavía no hemos recibido su confirmación para nuestra boda del viernes <strong>9 de julio de 2027</strong> en <strong>Vigo</strong>.</p>`,
-    `<p style="margin:0;font-size:14px;line-height:1.6;">Invitación: <strong>${escapeHtml(label)}</strong></p>`,
-    ctaButton("Confirmar asistencia", accessUrl),
-    `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;">Si el enlace no funciona, entren en <a href="${LOGIN_URL}" style="color:#6b801c;">vichisa.com/login</a> con su correo electrónico y déjennos saber si podrán acompañarnos antes del <strong>15 de mayo de 2027</strong>.</p>`,
-    `<p style="margin:0;font-size:14px;line-height:1.6;color:#5c6152;">Si ya nos avisaron por otra vía, ignoren este correo.</p>`,
-  ]);
+
+  const html = mailFrame({
+    heading: "Confirmen su asistencia",
+    subtitle:
+      "Todavía no hemos recibido su confirmación para nuestra boda del viernes 9 de julio de 2027 en Vigo.",
+    rows: [
+      divider(30),
+      labelRow(`Invitación: ${escapeHtml(label)}`),
+      ctaButton("Confirmar asistencia", accessUrl),
+      divider(32),
+      footerRow([
+        `Si el enlace no funciona, entren en <a href="${LOGIN_URL}" style="${LINK_STYLE}">vichisa.com/login</a> con su correo electrónico y dígannos si podrán acompañarnos antes del <strong>${RSVP_DEADLINE}</strong>.`,
+        "Si ya nos avisaron por otra vía, ignoren este correo.",
+        `¿Preguntas? Escríbannos a <a href="${CONTACT_URL}" style="${LINK_STYLE}">boda@vichisa.com</a>`,
+      ]),
+    ],
+  });
+
   return { subject, html, text };
 }

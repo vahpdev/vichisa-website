@@ -332,6 +332,32 @@ describe("invitation email layout (PP-63 concise copy, larger image)", () => {
     expect(mail.html).toContain("-webkit-text-size-adjust:100%");
   });
 
+  it("shares the invitation frame with reminders, and only the invitation carries artwork", async () => {
+    await seed(1, "Familia Uno", { emails: ["uno@example.com"] });
+    await sendInvitationMails(env, "invitacion", false, NOW);
+    await sendInvitationMails(env, "recordatorio", false, NOW);
+
+    const [invite, reminder] = sentEmails;
+    expect(reminder).toBeDefined();
+
+    for (const mail of [invite, reminder]) {
+      expect(mail?.html).toContain('bgcolor="#1b2b04"');
+      expect(mail?.html).toContain("background-color:#1b2b04");
+      expect(mail?.html).toContain('bgcolor="#f3f1e5"');
+      expect(mail?.html).toContain("background-color:#f3f1e5");
+      expect(mail?.html).toContain("max-width:600px");
+      expect(mail?.html).toContain('bgcolor="#1b2b03"');
+      expect(mail?.html).toContain('<meta name="color-scheme" content="light only">');
+      expect(mail?.html).toContain('<meta name="supported-color-schemes" content="light only">');
+      expect(mail?.html).toContain("color-scheme: only light;");
+      expect(mail?.html).toContain("-webkit-text-size-adjust:100%");
+      expect(mail?.html).toContain("Georgia, 'Times New Roman', serif");
+    }
+
+    expect(invite?.html).toContain('src="https://vichisa.com/img/invitacion-2027-crop.jpg"');
+    expect(reminder?.html).not.toContain("<img");
+  });
+
   it("the RSVP route still routes through login back to /rsvp when logged out", async () => {
     await seed(1, "Familia RSVP", { emails: ["rsvp-target@example.com"] });
 

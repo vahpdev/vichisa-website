@@ -217,35 +217,35 @@ refuses an empty selection.
   send), are refused with an empty selection or once the RSVP deadline has
   passed, and confirm with the invitation and address counts of that
   selection.
-- **Invitation artwork & concise layout (PP-59 / PP-63):** `invitationEmail(label)`
-  keeps the mockup styling — dark olive frame (`#1b2b04`), cream card (`#f3f1e5`),
-  serif heading/italic, hairline dividers and wide dark olive `Confirmar
-asistencia` button (`#1b2b03`) linking to `https://vichisa.com/rsvp` — widened to
-  `max-width: 600px` so the full-bleed card image renders larger, and uses a
-  lossless `jpegtran` block crop (`public/img/invitacion-2027-crop.jpg`,
-  `912×1312` at offset `+144+64` — pure JPEG coefficient copy with no
-  re-encoding, ~166 KB vs ~211 KB) served at a fresh URL
-  (`https://vichisa.com/img/invitacion-2027-crop.jpg`). Cropping away excess outer
-  background margin makes the inner paper invite fill ~89% of image width
-  instead of ~67% (~31% larger on screen at the same display width, at native
-  pixel sharpness). Body text is limited to
-  Vicente's exact lines: `¡Nos casamos!`, the italic invitation sentence, escaped
-  `Invitación: ${escapeHtml(label)}`, the button label, the deadline sentence with
-  `vichisa.com/login` (`href` to `/login?next=/rsvp`) and `¿Preguntas? Escríbannos a
+- **Shared email layout & invitation artwork (PP-59 / PP-63 / PP-64):** all five
+  templates in `src/lib/email/templates.ts` (`invitationEmail`, `reminderEmail`,
+  `loginCodeEmail`, `rsvpGuestEmail`, `rsvpCoupleEmail`) render through the same
+  `mailFrame` helper: dark olive frame (`#1b2b04`), cream card (`#f3f1e5`,
+  `max-width: 600px`), serif heading/italic subtitle, hairline dividers
+  (`#d9d7cb`) and wide dark olive CTA button (`#1b2b03`). Copy is Spanish in a
+  neutral Latin American / Venezuelan register (`ustedes`, tuteo, no `vosotros`).
+  Only `invitationEmail` includes the card image, a lossless `jpegtran` block
+  crop (`public/img/invitacion-2027-crop.jpg`, `912×1312` at offset `+144+64` —
+  pure JPEG coefficient copy with no re-encoding, ~166 KB vs ~211 KB) served at a
+  fresh URL (`https://vichisa.com/img/invitacion-2027-crop.jpg`). Cropping away
+  excess outer background margin makes the inner paper invite fill ~89% of image
+  width instead of ~67% (~31% larger on screen at the same display width, at
+  native pixel sharpness). Invitation body text is limited to Vicente's exact
+  lines: `¡Nos casamos!`, the italic invitation sentence, escaped
+  `Invitación: ${escapeHtml(label)}`, the `Confirmar asistencia` button (linking
+  to the per-guest `accessUrl`), the deadline sentence with the `vichisa.com/login`
+  fallback (`href` to `https://vichisa.com/login`) and `¿Preguntas? Escríbannos a
 boda@vichisa.com` (no outer header/footer text, no date/venue blocks, no
-  `¡Los esperamos!`). Uses table-based inline CSS and web-safe serif/sans stacks.
-  Older image URLs (`/img/invitacion.jpg` and `/img/invitacion-2027.jpg`) stay on
-  the server unchanged for previously delivered emails. `reminderEmail` is
-  unchanged and has no image.
+  `¡Los esperamos!`). Older image URLs (`/img/invitacion.jpg` and
+  `/img/invitacion-2027.jpg`) stay on the server unchanged for previously
+  delivered emails.
 - **Gmail dark-mode opt-out (PP-62):** Gmail iOS dark mode does full luminance
   inversion (turns light cream dark _and_ dark olive backgrounds/buttons pale
-  green). `invitationEmail` therefore ships `<meta name="color-scheme"
+  green). Every template therefore ships `<meta name="color-scheme"
 content="light only">` and `<meta name="supported-color-schemes"
 content="light only">` (exact lowercase values per Google's 2026 spec for
   Google accounts) plus `:root { color-scheme: only light; }`, matching `bgcolor`
-  attributes and `-webkit-text-size-adjust:100%`. Venue address lines are wrapped
-  in links to the site's Google Maps URLs with `color:#6b6e5a;text-decoration:none;`
-  so mail clients do not auto-link them as blue underlined links.
+  attributes and `-webkit-text-size-adjust:100%`.
 - Sends go through Resend's `/emails/batch` endpoint (100 emails per request).
   Each log row is claimed before the request; a rejected batch deletes only
   those rows, so the next attempt retries the failed invitations and never
