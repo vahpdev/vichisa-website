@@ -29,6 +29,12 @@ export function telUri(phone: string): string {
   return `tel:${phone.replace(/\D/g, "")}`;
 }
 
+/** Returns a Google Maps search URL for a place name or street address. */
+export function mapsUrl(query: string): string {
+  const encoded = encodeURIComponent(query).replace(/%20/g, "+");
+  return `https://www.google.com/maps/search/?api=1&query=${encoded}`;
+}
+
 /**
  * Palette keys; each maps to a `:root[data-page="…"]` block in tokens.css.
  *

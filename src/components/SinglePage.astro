@@ -4,7 +4,7 @@ import BackToTop from "./BackToTop.astro";
 import Countdown from "./Countdown.astro";
 import Palette from "./Palette.astro";
 import Reveal from "./Reveal.astro";
-import { CONTACT_EMAIL, telUri, ZELLE } from "../config";
+import { CONTACT_EMAIL, mapsUrl, telUri, ZELLE } from "../config";
 
 /**
  * The single scrolling page.
@@ -429,6 +429,26 @@ const {
             El más cercano. Vuelos directos desde Madrid, Barcelona y algunas rutas más según
             temporada. Desde aquí, taxi hasta Alcabre.
           </p>
+          <div class="item-links">
+            <a
+              class="cta ghost"
+              href="https://www.aena.es/es/vigo.html"
+              target="_blank"
+              rel="noopener"
+              aria-label="Web del aeropuerto: Vigo (VGO), Aena (se abre en una pestaña nueva)"
+            >
+              Web del aeropuerto
+            </a>
+            <a
+              class="cta ghost"
+              href={mapsUrl("Aeropuerto de Vigo")}
+              target="_blank"
+              rel="noopener"
+              aria-label="Ver en el mapa: Aeropuerto de Vigo (se abre en una pestaña nueva)"
+            >
+              Ver en el mapa
+            </a>
+          </div>
         </div>
         <div class="item">
           <div class="item-head">
@@ -438,6 +458,26 @@ const {
           <p class="muted">
             Más conexiones nacionales y europeas. Hay autobús y tren a Vigo, o alquiler de carro.
           </p>
+          <div class="item-links">
+            <a
+              class="cta ghost"
+              href="https://www.aena.es/es/santiago-rosalia-de-castro.html"
+              target="_blank"
+              rel="noopener"
+              aria-label="Web del aeropuerto: Santiago (SCQ), Aena (se abre en una pestaña nueva)"
+            >
+              Web del aeropuerto
+            </a>
+            <a
+              class="cta ghost"
+              href={mapsUrl("Aeropuerto de Santiago de Compostela")}
+              target="_blank"
+              rel="noopener"
+              aria-label="Ver en el mapa: Aeropuerto de Santiago (se abre en una pestaña nueva)"
+            >
+              Ver en el mapa
+            </a>
+          </div>
         </div>
         <div class="item">
           <div class="item-head">
@@ -448,6 +488,26 @@ const {
             Otra opción con vuelos desde Madrid, Barcelona y otras ciudades. Del aeropuerto, taxi o
             bus a la estación de A Coruña y tren directo a Vigo por el Eje Atlántico (≈ 1 h 20).
           </p>
+          <div class="item-links">
+            <a
+              class="cta ghost"
+              href="https://www.aena.es/es/a-coruna.html"
+              target="_blank"
+              rel="noopener"
+              aria-label="Web del aeropuerto: A Coruña (LCG), Aena (se abre en una pestaña nueva)"
+            >
+              Web del aeropuerto
+            </a>
+            <a
+              class="cta ghost"
+              href={mapsUrl("Aeropuerto de A Coruña")}
+              target="_blank"
+              rel="noopener"
+              aria-label="Ver en el mapa: Aeropuerto de A Coruña (se abre en una pestaña nueva)"
+            >
+              Ver en el mapa
+            </a>
+          </div>
         </div>
         <div class="item">
           <div class="item-head">
@@ -458,6 +518,26 @@ const {
             La mejor opción si vienes de fuera de España: muchas rutas internacionales y low cost.
             Hay traslados y autobuses directos a Vigo.
           </p>
+          <div class="item-links">
+            <a
+              class="cta ghost"
+              href="https://www.portoairport.pt/es/opo/home"
+              target="_blank"
+              rel="noopener"
+              aria-label="Web del aeropuerto: Oporto (OPO) (se abre en una pestaña nueva)"
+            >
+              Web del aeropuerto
+            </a>
+            <a
+              class="cta ghost"
+              href={mapsUrl("Aeropuerto de Oporto")}
+              target="_blank"
+              rel="noopener"
+              aria-label="Ver en el mapa: Aeropuerto de Oporto (se abre en una pestaña nueva)"
+            >
+              Ver en el mapa
+            </a>
+          </div>
         </div>
         <div class="item">
           <div class="item-head">
@@ -468,6 +548,26 @@ const {
             Alta velocidad desde Madrid en unas 4 horas. La estación está en el centro, a 10–15
             minutos en taxi del pazo.
           </p>
+          <div class="item-links">
+            <a
+              class="cta ghost"
+              href="https://www.renfe.com/es/es"
+              target="_blank"
+              rel="noopener"
+              aria-label="Web de Renfe: horarios y billetes (se abre en una pestaña nueva)"
+            >
+              Web de Renfe
+            </a>
+            <a
+              class="cta ghost"
+              href={mapsUrl("Estación de Vigo-Urzáiz")}
+              target="_blank"
+              rel="noopener"
+              aria-label="Estación en el mapa: Vigo-Urzáiz (se abre en una pestaña nueva)"
+            >
+              Estación en el mapa
+            </a>
+          </div>
         </div>
         <div class="item">
           <div class="item-head">
@@ -478,6 +578,17 @@ const {
             Puedes dejar el carro en el propio pazo. Si bebes, vuelve en taxi (te lo piden en
             recepción) y recógelo al día siguiente.
           </p>
+          <div class="item-links">
+            <a
+              class="cta ghost"
+              href={mapsUrl("Pazo Los Escudos, Avenida da Atlántida 106, Vigo")}
+              target="_blank"
+              rel="noopener"
+              aria-label="Ver en el mapa: estacionamiento del Pazo Los Escudos (se abre en una pestaña nueva)"
+            >
+              Ver en el mapa
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -508,6 +619,26 @@ const {
                 Dormir donde es la fiesta, con spa y vistas a la ría. Tarifa especial para invitados
                 con desayuno incluido (menciona la boda al reservar).
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://www.pazolosescudos.com/"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Web oficial: Pazo Los Escudos (se abre en una pestaña nueva)"
+                >
+                  Web oficial
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Pazo Los Escudos, Avenida da Atlántida 106, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Pazo Los Escudos (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -515,6 +646,26 @@ const {
                 <span class="tag">5★ · Centro</span>
               </div>
               <p class="muted">Boutique con spa en pleno centro.</p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://granhotelnagari.com/"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Web oficial: Gran Hotel Nagari (se abre en una pestaña nueva)"
+                >
+                  Web oficial
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Gran Hotel Nagari, Praza de Compostela 21, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Gran Hotel Nagari (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -524,9 +675,32 @@ const {
               <p class="muted">
                 Muy cerca del pazo. Tarifa especial para nuestros invitados: escribe a{" "}
                 <a href="mailto:info.vigo@attica21hotels.com">info.vigo@attica21hotels.com</a> o
-                llama al <span class="num">986 46 21 21</span> con la referencia «BODA ISABEL Y
-                VICENTE nº 7547».
+                llama al{" "}
+                <a class="num" href={telUri("+34 986 46 21 21")}>
+                  986 46 21 21
+                </a>{" "}
+                con la referencia «BODA ISABEL Y VICENTE nº 7547».
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://www.attica21hotels.com/hotel-attica21-vigo-4s"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Web oficial: Attica21 Vigo (se abre en una pestaña nueva)"
+                >
+                  Web oficial
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Attica21 Vigo, Avenida de Samil 15, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Attica21 Vigo (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -538,6 +712,26 @@ const {
                 código: <span class="todo">ISAYVICE</span> - Válido desde hoy hasta el{" "}
                 <span class="num">08/06/2027</span>.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://www.eurostarshotels.com/eurostars-mar-de-vigo.html"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Web oficial: Eurostars Mar de Vigo (se abre en una pestaña nueva)"
+                >
+                  Web oficial
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Eurostars Mar de Vigo, Avenida de Beiramar 57, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Eurostars Mar de Vigo (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -548,6 +742,26 @@ const {
                 AC Hotel Palacio Universal, junto al puerto y la estación Marítima, con acceso
                 directo al ferry a las Islas Cíes.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://www.marriott.com/es/hotels/vgopa-ac-hotel-palacio-universal/overview/"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Web oficial: AC Hotel Palacio Universal (se abre en una pestaña nueva)"
+                >
+                  Web oficial
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("AC Hotel Palacio Universal, Cánovas del Castillo 28, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: AC Hotel Palacio Universal (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -558,6 +772,26 @@ const {
                 Boutique de cuatro estrellas junto a la Alameda, con terraza en la azotea y vistas a
                 la ría.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://maroahotel.com/"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Web oficial: Hotel Maroa (se abre en una pestaña nueva)"
+                >
+                  Web oficial
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Hotel Maroa, Rúa Pablo Morillo 6, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Hotel Maroa (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -568,6 +802,26 @@ const {
                 Edificio de principios del XX con fachada neoclásica, en la zona financiera y
                 comercial, a cinco minutos andando del puerto.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://www.nh-collection.com/es/hotel/nh-collection-vigo"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Web oficial: NH Collection Vigo (se abre en una pestaña nueva)"
+                >
+                  Web oficial
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("NH Collection Vigo, Avenida de García Barbón 17, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: NH Collection Vigo (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -583,15 +837,17 @@ const {
                 Guardamos una lista con apartamentos en Vigo y las Rías Baixas para los invitados
                 que prefieran quedarse en casa.
               </p>
-              <a
-                class="cta ghost"
-                href="https://www.airbnb.com/l/6jZZFPGO"
-                target="_blank"
-                rel="noopener"
-                aria-label="Abrir la lista de Airbnb (se abre en una pestaña nueva)"
-              >
-                Ver la lista
-              </a>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://www.airbnb.com/l/LZewcKRu"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver la lista de Airbnb (se abre en una pestaña nueva)"
+                >
+                  Ver la lista
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -631,6 +887,26 @@ const {
           </a>{" "}
           · <a href="mailto:progreso@salonyoy.com">progreso@salonyoy.com</a>
         </p>
+        <div class="item-links">
+          <a
+            class="cta ghost"
+            href="https://www.yoypeluqueria.com/salon-de-belleza-en-los-escudos-vigo/"
+            target="_blank"
+            rel="noopener"
+            aria-label="Web oficial: Salón Yoy en Pazo Los Escudos (se abre en una pestaña nueva)"
+          >
+            Web oficial
+          </a>
+          <a
+            class="cta ghost"
+            href="https://www.instagram.com/salonyoy/"
+            target="_blank"
+            rel="noopener"
+            aria-label="Instagram: @salonyoy (se abre en una pestaña nueva)"
+          >
+            Instagram
+          </a>
+        </div>
       </div>
       <div class="item">
         <div class="item-head">
@@ -651,6 +927,17 @@ const {
             @srta.b_hairsalon
           </a>
         </p>
+        <div class="item-links">
+          <a
+            class="cta ghost"
+            href="https://www.senoritab.com/"
+            target="_blank"
+            rel="noopener"
+            aria-label="Web oficial: Señorita B (se abre en una pestaña nueva)"
+          >
+            Web oficial
+          </a>
+        </div>
       </div>
       <div class="item">
         <div class="item-head">
@@ -675,6 +962,26 @@ const {
           <span class="tag">Maquillaje y peinado</span>
         </div>
         <p class="muted">Maquilladora y peluquera especializada en novias.</p>
+        <div class="item-links">
+          <a
+            class="cta ghost"
+            href="https://ariadnapazos.com/"
+            target="_blank"
+            rel="noopener"
+            aria-label="Web oficial: Ariadna Pazos (se abre en una pestaña nueva)"
+          >
+            Web oficial
+          </a>
+          <a
+            class="cta ghost"
+            href="https://www.instagram.com/ariadna.pazos/"
+            target="_blank"
+            rel="noopener"
+            aria-label="Instagram: @ariadna.pazos (se abre en una pestaña nueva)"
+          >
+            Instagram
+          </a>
+        </div>
       </div>
       <div class="item">
         <div class="item-head">
@@ -763,6 +1070,17 @@ const {
                 ), que se pide hasta 90 días antes; después tienes 2 horas para comprar el billete.
                 O reserva un barco con la autorización incluida.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Islas Cíes, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Islas Cíes (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -773,6 +1091,26 @@ const {
                 A unos pasos de la iglesia. La senda del litoral une las playas de Santa Baia, O
                 Cocho, Carril y Samil.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://museodomar.xunta.gal/es"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Web del museo: Museo do Mar de Galicia (se abre en una pestaña nueva)"
+                >
+                  Web del museo
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Museo do Mar de Galicia, Avenida da Atlántida 160, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Museo do Mar (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -783,6 +1121,26 @@ const {
                 Paseo por el casco viejo, ostras en la Rúa da Pescadería y la mejor vista de la ría
                 desde el monte de O Castro.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Casco Vello, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Casco Vello en el mapa: Casco Vello de Vigo (se abre en una pestaña nueva)"
+                >
+                  Casco Vello en el mapa
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Monte de O Castro, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="O Castro en el mapa: monte de O Castro (se abre en una pestaña nueva)"
+                >
+                  O Castro en el mapa
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -798,6 +1156,17 @@ const {
               <p class="muted">
                 Villa marinera con el Parador dentro de una fortaleza y playas preciosas.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Baiona, Pontevedra")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Baiona (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -805,6 +1174,26 @@ const {
                 <span class="tag">≈ 50 min</span>
               </div>
               <p class="muted">Cambados y O Grove para bodegas, marisco y la isla de A Toxa.</p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://www.rutadelvinoriasbaixas.com/"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ruta del Vino: web oficial de la Ruta del Vino Rías Baixas (se abre en una pestaña nueva)"
+                >
+                  Ruta del Vino
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Cambados, Pontevedra")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Cambados en el mapa: Cambados (se abre en una pestaña nueva)"
+                >
+                  Cambados en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -815,6 +1204,17 @@ const {
                 La Torre de Hércules, el paseo marítimo y las galerías de la Marina. Se puede ir y
                 volver en el día en tren.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("A Coruña")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: A Coruña (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -822,6 +1222,26 @@ const {
                 <span class="tag">≈ 1 h 30</span>
               </div>
               <p class="muted">Si alargas el viaje, merece la pena una escapada de un día.</p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://www.visitporto.travel/"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Guía de Oporto: web turística oficial (se abre en una pestaña nueva)"
+                >
+                  Guía de Oporto
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Oporto, Portugal")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Oporto (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -878,6 +1298,26 @@ const {
                 Cocina casera, tapas y raciones; la especialidad son las empanadillas. Rúa do
                 Xuncal, 19.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Bar Patacas, Rúa do Xuncal 19, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Bar Patacas (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+                <a
+                  class="cta ghost"
+                  href="https://www.instagram.com/bar.patacas/"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Instagram: @bar.patacas (se abre en una pestaña nueva)"
+                >
+                  Instagram
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -888,6 +1328,26 @@ const {
                 Tapas tradicionales con un toque creativo y terraza con vistas a la ría. Paseo de
                 Alfonso XII, 2.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Bar El Castro, Paseo de Alfonso XII 2, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Bar El Castro (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+                <a
+                  class="cta ghost"
+                  href="https://www.instagram.com/elcastrobar/"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Instagram: @elcastrobar (se abre en una pestaña nueva)"
+                >
+                  Instagram
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -896,8 +1356,30 @@ const {
               </div>
               <p class="muted">
                 Cocina tradicional en un palacio del casco viejo. Rúa Oliva, 2 ·{" "}
-                <span class="num">886 25 10 85</span>
+                <a class="num" href={telUri("+34 886 25 10 85")}>
+                  886 25 10 85
+                </a>
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://www.palaciodelaoliva.com/restaurante-el-olivo"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Web y reservas: restaurante del Palacio de la Oliva (se abre en una pestaña nueva)"
+                >
+                  Web y reservas
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Palacio de la Oliva, Rúa Oliva 2, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Palacio de la Oliva (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -908,6 +1390,17 @@ const {
                 Ostras recién abiertas en los puestos de la Rúa da Pescadería, con un albariño en
                 las terrazas de alrededor.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Ostras de A Pedra, Rúa da Pescadería, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Ostras de A Pedra, Rúa da Pescadería (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -923,6 +1416,26 @@ const {
               <p class="muted">
                 Cocina gallega reinterpretada, cerca del Náutico. Rúa Montero Ríos, 4.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://www.marujalimon.es/"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Web y reservas: Maruja Limón (se abre en una pestaña nueva)"
+                >
+                  Web y reservas
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Maruja Limón, Rúa Montero Ríos 4, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Maruja Limón (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -930,6 +1443,26 @@ const {
                 <span class="tag">Estrella Michelin</span>
               </div>
               <p class="muted">Recetario gallego con sello de autor. Rúa do Príncipe, 44.</p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://silabario.gal/es"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Web y reservas: Silabario (se abre en una pestaña nueva)"
+                >
+                  Web y reservas
+                </a>
+                <a
+                  class="cta ghost"
+                  href={mapsUrl("Silabario, Rúa do Príncipe 44, Vigo")}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ver en el mapa: Silabario (se abre en una pestaña nueva)"
+                >
+                  Ver en el mapa
+                </a>
+              </div>
             </div>
             <div class="item">
               <div class="item-head">
@@ -940,6 +1473,26 @@ const {
                 Muy buena cocina a precio razonable: informal y creativa en Morrofino, clásica en
                 Casa Marco.
               </p>
+              <div class="item-links">
+                <a
+                  class="cta ghost"
+                  href="https://www.mfgastronomia.es/morrofino"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Morrofino: web oficial (se abre en una pestaña nueva)"
+                >
+                  Morrofino
+                </a>
+                <a
+                  class="cta ghost"
+                  href="https://www.restaurantecasamarco.es/"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Casa Marco: web oficial (se abre en una pestaña nueva)"
+                >
+                  Casa Marco
+                </a>
+              </div>
             </div>
           </div>
         </div>

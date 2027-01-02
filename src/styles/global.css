@@ -705,6 +705,23 @@ h2.small {
   gap: 4px 12px;
 }
 
+/* Action links for a recommendation listing (website, map, profile).
+   Compact ghost pills in a wrapping row so two links fit on a phone and
+   every target stays at least 44 px tall. */
+.item-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.item-links .cta.ghost {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
 /* The palette crosses over into the edges of the cards, not only into the
    page behind them. */
 .item,
